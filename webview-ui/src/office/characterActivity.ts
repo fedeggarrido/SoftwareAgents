@@ -58,7 +58,8 @@ export function characterActivityLabel(
     return `En espera desde hace ${minutes} min`;
   }
   const tool = [...tools].reverse().find((row) => !row.done) ?? tools.at(-1);
-  const activity = tool && knownText(spanishToolStatus(tool.status));
+  // The label names the kind of tool; a command's full text belongs in the agent card.
+  const activity = tool && knownText(spanishToolStatus(tool.status).split(':')[0]);
   return activity
     ? `${CHARACTER_ACTIVITY_TEXT.working} · ${activity}`
     : CHARACTER_ACTIVITY_TEXT.working;

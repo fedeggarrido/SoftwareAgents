@@ -27,7 +27,9 @@ referents:
   sharp: { name: Byron Sharp, lens: crecimiento por alcance y disponibilidad mental }
   levels: { name: Pieter Levels }
   gerber: { name: Michael E. Gerber }
-  report: { name: Informe de visión de SoftwareAgents (Market Analyst) }
+  report:
+    name: Informe de visión de SoftwareAgents (deep-research-report.md, 2026-10-01; no está en el repo)
+    locator: 'Resumido en el doc ClickUp «SoftwareAgents · Roadmap incremental», página «Agente de Mercado (lente emprendedora)», §16'
 
 principles:
   P1: # Camino de venta
@@ -43,7 +45,7 @@ principles:
       source: 'Entrevista en eExcellence (misma URL que P1): oferta frente a relato'
     - referent: bezos
       strength: direct
-      source: 'Working backwards: nota de prensa y FAQ escritas antes de construir (proceso documentado de Amazon)'
+      source: 'Colin Bryar y Bill Carr, Working Backwards (2021), cap. «Working Backwards: Start with the Desired Customer Experience» (PR/FAQ)'
   P3: # Trabajo del cliente
     - referent: christensen
       strength: direct
@@ -85,23 +87,27 @@ principles:
       strength: extrapolated
       note: Margen y caja como extensión del marco de supervivencia.
   P9: # Números explícitos
+    - referent: report
+      strength: extrapolated
+      source: 'https://app.clickup.com/90121540513/docs/2kxuk4x1-792/2kxuk4x1-432 (§16: el informe pide evidencia en las decisiones críticas)'
     - referent: null
       strength: own_rule
-      note: El informe pide evidencia en las decisiones críticas.
+      note: Moneda, periodo y clase en cada cifra es una regla propia derivada de esa exigencia.
   P10: # A favor y en contra
     - referent: report
       strength: direct
-      source: 'Informe de visión, especificación del Market Analyst'
+      source: 'https://app.clickup.com/90121540513/docs/2kxuk4x1-792/2kxuk4x1-432 (§16: Market Analyst del informe busca evidencia a favor y en contra)'
     - referent: blank
       strength: direct
       source: 'The Four Steps to the Epiphany (2005)'
     - referent: nsb
-      strength: direct
+      strength: extrapolated
       source: 'Entrevista en eExcellence (misma URL que P1): desconfiar de los gurús'
+      note: La fuente habla de desconfiar de promesas; extenderlo a buscar contraevidencia con el mismo esfuerzo es extrapolación.
   P11: # Escuchar sin someterse
     - referent: nsb
       strength: direct
-      source: 'https://1000diasparaunnegocio.com/ (FODA y crear demanda)'
+      source: 'Entrevista en eExcellence (misma URL que P1): análisis FODA y crear demanda'
     - referent: null
       strength: own_rule
       note: Estimar cuánto cuesta crear la demanda es un añadido propio.
@@ -123,5 +129,6 @@ principles:
       strength: direct
       source: 'The E-Myth Revisited (1995)'
     - referent: nsb
-      strength: direct
-      source: 'https://1000diasparaunnegocio.com/ (el método antes de crecer)'
+      strength: extrapolated
+      source: 'https://1000diasparaunnegocio.com/ (presentación del método)'
+      note: La portada presenta un método para el negocio; que la venta y la entrega no dependan de una persona es extrapolación.

@@ -1015,7 +1015,25 @@ body:has(.dock-urgent-notice) [role='dialog'][aria-modal='true']:not(.dock-sheet
   background: none;
   box-shadow: none;
 }
-.agent-label[data-collapsed] .character-hover-label > :not(.agent-needs-mark) {
+/* At rest an agent shows only a pixel state icon above its head; tone matches StatusChip. */
+.agent-state-icon {
+  display: inline-flex;
+  padding: 1px;
+  background: var(--color-bg-dark);
+  border: var(--border-thin) solid currentColor;
+}
+.agent-state-icon[data-tone='active'] {
+  color: var(--color-status-active);
+}
+.agent-state-icon[data-tone='muted'] {
+  color: var(--color-text-muted);
+}
+.agent-state-icon[data-tone='attention'] {
+  color: var(--color-warning);
+}
+.agent-label[data-collapsed]
+  .character-hover-label
+  > :not(.agent-needs-mark):not(.agent-state-icon) {
   position: absolute;
   width: 1px;
   height: 1px;

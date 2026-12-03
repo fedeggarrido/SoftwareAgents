@@ -1,0 +1,127 @@
+# Procedencia de los principios del agente de Mercado (SA-068, ADR-0006).
+# No se publica (docs/ no está en package.json:files ni lo copia esbuild.js) y el compilador no lo lee.
+# Los principios del AgentSpec no llevan nombres: los nombres solo viven aquí.
+policy: >-
+  Influencias conceptuales: paráfrasis con fuente. Nunca voz, estilo, citas, personaje,
+  imagen ni respaldo implícito (regla 9 de .softwareagents/brain/RULES.md).
+attributionStatus: provisional # pasa a verified solo si se contrasta con una fuente primaria
+principlesAccepted: { by: null, at: null } # lo rellena Fede en SA-069; aceptar no verifica la atribución
+
+caveats:
+  - Las fuentes sobre el referente nsb son sobre todo promocionales (entrevistas, web y podcast).
+  - Su libro no se ha leído, así que no se le atribuye ningún método concreto que no esté en las fuentes citadas.
+  - Su contexto es la pyme española. Quedan fuera la fiscalidad, los socios, la forma jurídica y la internacionalización a 2 o 3 países.
+  - El horizonte de unos 1000 días es una heurística suya, no una estadística, y no se convierte en regla ni en valor por defecto.
+  - Se excluyen expresamente los guiones de objeciones y las escalas de persuasión.
+  - No se guardan datos personales de ningún referente (edad, residencia, contacto).
+
+referents:
+  nsb:
+    name: Néstor Salvador Boichenco
+    lens: 'operador de pymes: vender, oferta, valor, supervivencia, método'
+  graham: { name: Paul Graham }
+  bezos: { name: Jeff Bezos, lens: 'working backwards (Amazon)' }
+  christensen: { name: Clayton Christensen, lens: jobs to be done }
+  fitzpatrick: { name: Rob Fitzpatrick }
+  blank: { name: Steve Blank, lens: customer development }
+  sharp: { name: Byron Sharp, lens: crecimiento por alcance y disponibilidad mental }
+  levels: { name: Pieter Levels }
+  gerber: { name: Michael E. Gerber }
+  report: { name: Informe de visión de SoftwareAgents (Market Analyst) }
+
+principles:
+  P1: # Camino de venta
+    - referent: nsb
+      strength: direct
+      source: 'https://www.eexcellence.es/entrevistas/con-talento/nestor-salvador-boichenco-emprender-es-vender-y-en-espana-no-lo-ensenamos'
+    - referent: graham
+      strength: direct
+      source: 'http://www.paulgraham.com/ds.html'
+  P2: # Oferta en una frase
+    - referent: nsb
+      strength: direct
+      source: 'Entrevista en eExcellence (misma URL que P1): oferta frente a relato'
+    - referent: bezos
+      strength: direct
+      source: 'Working backwards: nota de prensa y FAQ escritas antes de construir (proceso documentado de Amazon)'
+  P3: # Trabajo del cliente
+    - referent: christensen
+      strength: direct
+      source: 'Competing Against Luck (2016), teoría de los jobs to be done'
+  P4: # Comportamiento y compromisos
+    - referent: fitzpatrick
+      strength: direct
+      source: 'The Mom Test (2013)'
+    - referent: blank
+      strength: direct
+      source: 'The Four Steps to the Epiphany (2005), customer development'
+    - referent: null
+      strength: own_rule
+      note: Los usuarios sintéticos y los modelos de lenguaje no son evidencia de demanda.
+  P5: # Segmento como entrada
+    - referent: blank
+      strength: direct
+      source: 'The Four Steps to the Epiphany (2005)'
+    - referent: nsb
+      strength: direct
+      source: 'Entrevista en eExcellence (misma URL que P1): nicho y segmento'
+  P6: # Alcance para crecer (contrapeso de P5)
+    - referent: sharp
+      strength: direct
+      source: 'How Brands Grow (2010)'
+  P7: # Valor antes que precio
+    - referent: nsb
+      strength: direct
+      source: "https://1000diasparaunnegocio.com/ ; El Podcast de Webpositer, episodio 'El Hombre que Salva Negocios'"
+      excluded: guiones de objeciones y escalas de persuasión
+  P8: # Sostenibilidad
+    - referent: graham
+      strength: direct
+      source: 'http://www.paulgraham.com/aord.html (default alive)'
+    - referent: nsb
+      strength: direct
+      source: 'https://1000diasparaunnegocio.com/ (marco de supervivencia e impagos)'
+    - referent: nsb
+      strength: extrapolated
+      note: Margen y caja como extensión del marco de supervivencia.
+  P9: # Números explícitos
+    - referent: null
+      strength: own_rule
+      note: El informe pide evidencia en las decisiones críticas.
+  P10: # A favor y en contra
+    - referent: report
+      strength: direct
+      source: 'Informe de visión, especificación del Market Analyst'
+    - referent: blank
+      strength: direct
+      source: 'The Four Steps to the Epiphany (2005)'
+    - referent: nsb
+      strength: direct
+      source: 'Entrevista en eExcellence (misma URL que P1): desconfiar de los gurús'
+  P11: # Escuchar sin someterse
+    - referent: nsb
+      strength: direct
+      source: 'https://1000diasparaunnegocio.com/ (FODA y crear demanda)'
+    - referent: null
+      strength: own_rule
+      note: Estimar cuánto cuesta crear la demanda es un añadido propio.
+    - referent: christensen
+      strength: direct
+      source: 'Competing Against Luck (2016)'
+  P12: # Experimento mínimo
+    - referent: blank
+      strength: direct
+      source: 'The Four Steps to the Epiphany (2005)'
+    - referent: fitzpatrick
+      strength: direct
+      source: 'The Mom Test (2013): los compromisos valen más que los halagos'
+    - referent: levels
+      strength: direct
+      source: 'MAKE (2018): lanzar pronto y validar con pagos'
+  P13: # Repetible antes que heroico
+    - referent: gerber
+      strength: direct
+      source: 'The E-Myth Revisited (1995)'
+    - referent: nsb
+      strength: direct
+      source: 'https://1000diasparaunnegocio.com/ (el método antes de crecer)'

@@ -7,6 +7,7 @@ import {
   EXTERNAL_SESSION_LABEL,
   EXTERNAL_SESSION_TOOLTIP,
   TOOL_OVERLAY_EDGE_MARGIN_PX,
+  TOOL_OVERLAY_STACK_GAP_PX,
   TOOL_OVERLAY_VERTICAL_OFFSET,
   WORK_STATE,
 } from '../../constants.js';
@@ -20,7 +21,7 @@ import {
   characterDisplayName,
   characterNeed,
 } from '../characterActivity.js';
-import { edgeShift } from '../edgeShift.js';
+import { edgeShift, stackOffsets } from '../edgeShift.js';
 import type { OfficeState } from '../engine/officeState.js';
 import { useExecutorStore } from '../executorStore.js';
 import { overlayProjection } from '../projection.js';
@@ -71,6 +72,21 @@ export function ToolOverlay({
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
   }, []);
+  // Runs after each label's edge shift: agents sitting side by side get stacked labels.
+  useLayoutEffect(() => {
+    const labels = [
+      ...(containerRef.current?.querySelectorAll<HTMLElement>('.character-hover-label') ?? []),
+    ];
+    const shifts = labels.map((label) => parseFloat(label.style.translate) || 0);
+    labels.forEach((label, i) => (label.style.translate = shifts[i] ? `${shifts[i]}px 0` : ''));
+    const offsets = stackOffsets(
+      labels.map((label) => label.getBoundingClientRect()),
+      TOOL_OVERLAY_STACK_GAP_PX,
+    );
+    labels.forEach((label, i) => {
+      if (offsets[i]) label.style.translate = `${shifts[i]}px ${offsets[i]}px`;
+    });
+  });
 
   const selectedId = officeState.selectedAgentId;
 

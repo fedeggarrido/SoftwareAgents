@@ -271,6 +271,8 @@ export const CHARACTER_HIT_HEIGHT = 24;
 export const TOOL_OVERLAY_VERTICAL_OFFSET = 32;
 /** Gap kept between an agent label and the office edge when the agent stands near it. */
 export const TOOL_OVERLAY_EDGE_MARGIN_PX = 8;
+/** Vertical gap between stacked labels of agents sitting side by side. */
+export const TOOL_OVERLAY_STACK_GAP_PX = 4;
 
 // ── Greeter + Intro bubble ──────────────────────────────────
 /** Reserved character id for the Intro's greeter. Far outside both real agent

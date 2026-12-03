@@ -31,10 +31,13 @@ test('the office answers who works and who needs you at a glance @area:standalon
   });
 
   // Labels open on hover so they never cover the agents; a pending need keeps its «!».
-  // Only the agent that needs you shows anything without hover: its collapsed «!».
+  // At rest each agent shows only a state icon (or the «!» of a need); text opens on hover.
   const labels = page.locator('.agent-label .character-hover-label');
-  await expect(labels).toHaveCount(1);
-  await expect(page.locator('.agent-label[data-collapsed]')).toHaveCount(1);
+  await expect(labels).toHaveCount(2);
+  await expect(page.locator('.agent-label[data-collapsed]')).toHaveCount(2);
+  await expect(page.locator('.agent-label[data-activity="working"] .agent-state-icon')).toHaveCount(
+    1,
+  );
   const needs = page.locator('.agent-label[data-activity="needs_you"]');
   await expect(needs).toHaveCount(1);
   // The need is told by a mark and by text, not only by colour.

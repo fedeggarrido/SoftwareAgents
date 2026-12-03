@@ -3,13 +3,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CharacterDetailPanel } from '../../components/CharacterDetailPanel.js';
 import { ContextGauge } from '../../components/ContextGauge.js';
 import {
+  CHARACTER_ACTIVITY_TEXT,
   CHARACTER_SITTING_OFFSET_PX,
-  EXTERNAL_SESSION_LABEL,
-  EXTERNAL_SESSION_TOOLTIP,
+  DOCK_ICON_SIZE_PX,
+  STATUS_ICONS,
   TOOL_OVERLAY_EDGE_MARGIN_PX,
   TOOL_OVERLAY_STACK_GAP_PX,
   TOOL_OVERLAY_VERTICAL_OFFSET,
-  WORK_STATE,
 } from '../../constants.js';
 import type { SubagentCharacter } from '../../hooks/useExtensionMessages.js';
 import type { AgentHistory } from '../agentHistory.js';
@@ -25,6 +25,7 @@ import { edgeShift, stackOffsets } from '../edgeShift.js';
 import type { OfficeState } from '../engine/officeState.js';
 import { useExecutorStore } from '../executorStore.js';
 import { overlayProjection } from '../projection.js';
+import { statusPresentation } from '../statusPresentation.js';
 import { assignmentReason, getAgentRole, getProviderLabel, modelTierLabel } from '../toolUtils.js';
 import type { ToolActivity } from '../types.js';
 import { CharacterState } from '../types.js';
@@ -166,27 +167,27 @@ export function ToolOverlay({
         if (!ch) return null;
         const isSelected = selectedId === id;
         const isHovered = hoveredId === id;
-        const workState = officeState.workStates.get(id) ?? WORK_STATE.AVAILABLE;
-        const hasWork = workState !== WORK_STATE.AVAILABLE;
-        const needsYou = characterActivity(ch) === 'needs_you';
-        if (!alwaysShowOverlay && !isSelected && !isHovered && !hasWork && !needsYou) return null;
+        // Every Session shows a small state icon; sub-agents only when pointed at.
+        if (ch.isSubagent && !isSelected && !isHovered) return null;
         const sittingOffset = ch.state === CharacterState.TYPE ? CHARACTER_SITTING_OFFSET_PX : 0;
         const screenX = project.toScreenX(ch.x);
         const screenY = project.toScreenY(ch.y + sittingOffset - TOOL_OVERLAY_VERTICAL_OFFSET);
         // The card owns selected details. Keep a marker for projection/automation only.
-        const hideLabel =
-          isSelected ||
-          (ch.isSubagent && !isHovered) ||
-          (ch.bubbleType === 'waiting' && !ch.waitingAwaitingInput && !isHovered && !hasWork);
+        const hideLabel = isSelected;
+        const state = characterActivity(ch);
+        const status = statusPresentation(state);
         const role = getAgentRole(id);
         const sub = subagentCharacters.find((row) => row.id === id);
         const tools = sub ? subagentTools[sub.parentAgentId]?.[sub.parentToolId] : agentTools[id];
-        const activity = characterActivityLabel(ch, tools);
+        // The hover label says who and what they do; waiting minutes and how the Session was
+        // opened live in the agent card.
+        const activity =
+          state === 'waiting' && !ch.waitingAwaitingInput
+            ? CHARACTER_ACTIVITY_TEXT.waiting
+            : characterActivityLabel(ch, tools);
         const name = characterDisplayName(ch, role?.label, getProviderLabel(id), sub?.label);
-        const external =
-          !ch.isSubagent && assignmentReason(role, managedProject) === EXTERNAL_SESSION_LABEL;
-        // Labels open on hover so they never hide the agent; a pending need keeps its «!» mark.
-        // Collapsed text stays in the DOM, visually hidden, for assistive tech.
+        // Labels open on hover so they never hide the agent; at rest only the state icon
+        // (or the «!» of a pending need) shows. Collapsed text stays readable by assistive tech.
         const collapsed = !alwaysShowOverlay && !isHovered;
         return (
           <div
@@ -195,15 +196,27 @@ export function ToolOverlay({
             style={{ left: screenX, top: screenY, pointerEvents: 'none' }}
             data-testid="agent-overlay"
             data-agent-id={id}
-            data-activity={characterActivity(ch)}
+            data-activity={state}
             data-collapsed={collapsed || undefined}
           >
             {!hideLabel && (
               <>
                 <EdgeSafeLabel container={containerRef}>
-                  {characterActivity(ch) === 'needs_you' && (
+                  {state === 'needs_you' ? (
                     <span className="agent-needs-mark" aria-hidden="true">
                       !
+                    </span>
+                  ) : (
+                    <span className="agent-state-icon" data-tone={status.tone} aria-hidden="true">
+                      <svg
+                        width={DOCK_ICON_SIZE_PX}
+                        height={DOCK_ICON_SIZE_PX}
+                        viewBox="0 0 16 16"
+                        fill="currentColor"
+                        shapeRendering="crispEdges"
+                      >
+                        <path d={STATUS_ICONS[status.icon]} />
+                      </svg>
                     </span>
                   )}
                   <span className="agent-name" data-testid="agent-pill">
@@ -211,16 +224,6 @@ export function ToolOverlay({
                   </span>
                   <span> · </span>
                   <span data-testid="agent-activity">{activity}</span>
-                  {external && (
-                    <span
-                      className="external-session-chip"
-                      data-testid="agent-assignment-reason"
-                      title={EXTERNAL_SESSION_TOOLTIP}
-                      style={{ pointerEvents: 'auto' }}
-                    >
-                      {EXTERNAL_SESSION_LABEL}
-                    </span>
-                  )}
                 </EdgeSafeLabel>
                 {!collapsed && !ch.isSubagent && ch.contextTokens > 0 && (
                   <ContextGauge used={ch.contextTokens} limit={ch.maxContextTokens} />

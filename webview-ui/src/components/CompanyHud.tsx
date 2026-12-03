@@ -8,6 +8,7 @@ import { backlogPulse } from '../office/backlogGroups.js';
 import type { ProviderQuota } from '../office/boardStore.js';
 import { useBoard, useCompanyNotice } from '../office/boardStore.js';
 import { capacityHudView, capacityView, visibleProviderCounts } from '../office/capacityView.js';
+import { characterActivity } from '../office/characterActivity.js';
 import { criticalBlockers } from '../office/criticalBlockers.js';
 import { decisionsHudView } from '../office/decisionsHudView.js';
 import type { OfficeState } from '../office/engine/officeState.js';
@@ -80,10 +81,18 @@ const AUTOPILOT_TEXT: Record<string, string> = {
 };
 
 /**
- * «Trabajando» counts live Sessions in the office; «en curso» counts board tasks
- * whose phase is in progress, which may have nobody on them right now.
+ * «Trabajando» counts Sessions doing something right now (waiting ones are open, not
+ * working); «en curso» counts board tasks in progress, which may have nobody on them.
  */
-function HudPulse({ phases, sessions }: { phases: readonly string[]; sessions: number }) {
+function HudPulse({
+  phases,
+  sessions,
+  working,
+}: {
+  phases: readonly string[];
+  sessions: number;
+  working: number;
+}) {
   const pulse = backlogPulse(phases);
   const idle = pulse.inProgress === 0 && pulse.needsYou === 0 && pulse.blocked === 0;
   return (
@@ -92,7 +101,7 @@ function HudPulse({ phases, sessions }: { phases: readonly string[]; sessions: n
         `${sessions === 0 ? 'Nadie trabajando' : `${sessions} ${sessions === 1 ? 'sesión abierta' : 'sesiones abiertas'}`} · nada espera tu revisión`
       ) : (
         <>
-          <strong>{sessions}</strong> trabajando · <strong>{pulse.inProgress}</strong> en curso ·{' '}
+          <strong>{working}</strong> trabajando · <strong>{pulse.inProgress}</strong> en curso ·{' '}
           <strong>{pulse.needsYou}</strong> te necesitan · <strong>{pulse.blocked}</strong>{' '}
           bloqueadas
         </>
@@ -222,6 +231,10 @@ function CompanyHudContent({
     </button>
   );
   const counts = visibleProviderCounts(agents);
+  const workingSessions = agents.filter((id) => {
+    const character = officeState.characters.get(id);
+    return character !== undefined && characterActivity(character) === 'working';
+  }).length;
   if (capacity.minimal) {
     return (
       <>
@@ -237,7 +250,11 @@ function CompanyHudContent({
           {decisionsControl}
           {meetingControl}
         </div>
-        <HudPulse phases={board.items.map((item) => item.phase)} sessions={agents.length} />
+        <HudPulse
+          phases={board.items.map((item) => item.phase)}
+          sessions={agents.length}
+          working={workingSessions}
+        />
         {open && executorPanel}
         {open && board.quota && (
           <>
@@ -297,7 +314,11 @@ function CompanyHudContent({
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-5">
         <div className="flex min-w-0 flex-wrap items-center gap-4">
-          <HudPulse phases={board.items.map((item) => item.phase)} sessions={agents.length} />
+          <HudPulse
+            phases={board.items.map((item) => item.phase)}
+            sessions={agents.length}
+            working={workingSessions}
+          />
           {board.manager?.stale && (
             <StatusChip text={es.vocabulary.managerNoHeartbeat} color={PHASE_COLORS.BLOCKED} />
           )}

@@ -1008,3 +1008,18 @@ body:has(.dock-urgent-notice) [role='dialog'][aria-modal='true']:not(.dock-sheet
   min-width: var(--control-target);
   min-height: var(--control-target);
 }
+/* Hover-only labels: a collapsed label shows just the «!» of a pending need. */
+.agent-label[data-collapsed] .character-hover-label {
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+.agent-label[data-collapsed] .character-hover-label > :not(.agent-needs-mark) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -168,7 +168,8 @@ export function ToolOverlay({
         const isHovered = hoveredId === id;
         const workState = officeState.workStates.get(id) ?? WORK_STATE.AVAILABLE;
         const hasWork = workState !== WORK_STATE.AVAILABLE;
-        if (!alwaysShowOverlay && !isSelected && !isHovered && !hasWork) return null;
+        const needsYou = characterActivity(ch) === 'needs_you';
+        if (!alwaysShowOverlay && !isSelected && !isHovered && !hasWork && !needsYou) return null;
         const sittingOffset = ch.state === CharacterState.TYPE ? CHARACTER_SITTING_OFFSET_PX : 0;
         const screenX = project.toScreenX(ch.x);
         const screenY = project.toScreenY(ch.y + sittingOffset - TOOL_OVERLAY_VERTICAL_OFFSET);
@@ -184,14 +185,18 @@ export function ToolOverlay({
         const name = characterDisplayName(ch, role?.label, getProviderLabel(id), sub?.label);
         const external =
           !ch.isSubagent && assignmentReason(role, managedProject) === EXTERNAL_SESSION_LABEL;
+        // Labels open on hover so they never hide the agent; a pending need keeps its «!» mark.
+        // Collapsed text stays in the DOM, visually hidden, for assistive tech.
+        const collapsed = !alwaysShowOverlay && !isHovered;
         return (
           <div
             key={id}
-            className="agent-label absolute -translate-x-1/2 layer-hud"
+            className="agent-label absolute -translate-x-1/2 -translate-y-full layer-hud"
             style={{ left: screenX, top: screenY, pointerEvents: 'none' }}
             data-testid="agent-overlay"
             data-agent-id={id}
             data-activity={characterActivity(ch)}
+            data-collapsed={collapsed || undefined}
           >
             {!hideLabel && (
               <>
@@ -217,7 +222,7 @@ export function ToolOverlay({
                     </span>
                   )}
                 </EdgeSafeLabel>
-                {!ch.isSubagent && ch.contextTokens > 0 && (
+                {!collapsed && !ch.isSubagent && ch.contextTokens > 0 && (
                   <ContextGauge used={ch.contextTokens} limit={ch.maxContextTokens} />
                 )}
               </>

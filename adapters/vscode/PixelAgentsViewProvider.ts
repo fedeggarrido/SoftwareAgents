@@ -654,7 +654,7 @@ export class PixelAgentsViewProvider implements vscode.WebviewViewProvider {
         );
         const alwaysShowLabels = this.adapter.getSetting<boolean>(
           GLOBAL_KEY_ALWAYS_SHOW_LABELS,
-          true,
+          false,
         );
         const ghostHeadlessAgents = this.adapter.getSetting<boolean>(
           GLOBAL_KEY_GHOST_HEADLESS_AGENTS,

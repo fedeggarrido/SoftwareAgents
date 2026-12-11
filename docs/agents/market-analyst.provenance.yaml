@@ -5,7 +5,8 @@ policy: >-
   Influencias conceptuales: paráfrasis con fuente. Nunca voz, estilo, citas, personaje,
   imagen ni respaldo implícito (regla 9 de .softwareagents/brain/RULES.md).
 attributionStatus: provisional # pasa a verified solo si se contrasta con una fuente primaria
-principlesAccepted: { by: null, at: null } # lo rellena Fede en SA-069; aceptar no verifica la atribución
+principlesAccepted: { by: fede, at: 2026-12-11 } # SA-069; aceptar no verifica la atribución
+sourcesReviewed: 2026-12-11 # entrevista eExcellence (12/2025), portada de 1000diasparaunnegocio.com, ensayos ds y aord de Graham
 
 caveats:
   - Las fuentes sobre el referente nsb son sobre todo promocionales (entrevistas, web y podcast).
@@ -27,6 +28,7 @@ referents:
   sharp: { name: Byron Sharp, lens: crecimiento por alcance y disponibilidad mental }
   levels: { name: Pieter Levels }
   gerber: { name: Michael E. Gerber }
+  simon: { name: Hermann Simon, lens: fijación de precios por valor }
   report:
     name: Informe de visión de SoftwareAgents (deep-research-report.md, 2026-10-01; no está en el repo)
     locator: 'Resumido en el doc ClickUp «SoftwareAgents · Roadmap incremental», página «Agente de Mercado (lente emprendedora)», §16'
@@ -65,17 +67,21 @@ principles:
       strength: direct
       source: 'The Four Steps to the Epiphany (2005)'
     - referent: nsb
-      strength: direct
-      source: 'Entrevista en eExcellence (misma URL que P1): nicho y segmento'
+      strength: extrapolated
+      source: 'https://1000diasparaunnegocio.com/ (temario: «encontrar tu segmento», sin desarrollo)'
+      note: La entrevista no trata el segmento; la web solo lo enumera.
   P6: # Alcance para crecer (contrapeso de P5)
     - referent: sharp
       strength: direct
       source: 'How Brands Grow (2010)'
   P7: # Valor antes que precio
     - referent: nsb
-      strength: direct
-      source: "https://1000diasparaunnegocio.com/ ; El Podcast de Webpositer, episodio 'El Hombre que Salva Negocios'"
+      strength: extrapolated
+      source: "https://1000diasparaunnegocio.com/ (temario: «no vender por precio», sin desarrollo); El Podcast de Webpositer, episodio 'El Hombre que Salva Negocios' (no escuchado)"
       excluded: guiones de objeciones y escalas de persuasión
+    - referent: simon
+      strength: direct
+      source: 'Confessions of the Pricing Man (2015): el precio se fija por el valor percibido'
   P8: # Sostenibilidad
     - referent: graham
       strength: direct
@@ -101,16 +107,16 @@ principles:
       strength: direct
       source: 'The Four Steps to the Epiphany (2005)'
     - referent: nsb
-      strength: extrapolated
-      source: 'Entrevista en eExcellence (misma URL que P1): desconfiar de los gurús'
-      note: La fuente habla de desconfiar de promesas; extenderlo a buscar contraevidencia con el mismo esfuerzo es extrapolación.
+      strength: direct
+      source: 'Entrevista en eExcellence (misma URL que P1): crítica al «rosa chicle», a las promesas rápidas y a quien vende miedo'
+      note: Respalda directamente desconfiar del miedo, la urgencia y las promesas; buscar contraevidencia con el mismo esfuerzo viene del informe y de Blank.
   P11: # Escuchar sin someterse
     - referent: nsb
       strength: direct
-      source: 'Entrevista en eExcellence (misma URL que P1): análisis FODA y crear demanda'
+      source: 'Entrevista en eExcellence (misma URL que P1): critica que el DAFO empiece por las debilidades'
     - referent: null
       strength: own_rule
-      note: Estimar cuánto cuesta crear la demanda es un añadido propio.
+      note: Decir si hay que crear la demanda y estimar su coste es una regla propia; ninguna fuente revisada lo trata.
     - referent: christensen
       strength: direct
       source: 'Competing Against Luck (2016)'
@@ -129,6 +135,6 @@ principles:
       strength: direct
       source: 'The E-Myth Revisited (1995)'
     - referent: nsb
-      strength: extrapolated
-      source: 'https://1000diasparaunnegocio.com/ (presentación del método)'
-      note: La portada presenta un método para el negocio; que la venta y la entrega no dependan de una persona es extrapolación.
+      strength: direct
+      source: 'Entrevista en eExcellence (misma URL que P1): el método es la base para crecer, no algo para después'
+      note: Que la venta y la entrega no dependan de una persona solo está insinuado («no saben delegar»); lo sostiene Gerber.

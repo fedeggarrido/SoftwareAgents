@@ -1,5 +1,5 @@
 ---
-Status: Proposed
+Status: Accepted
 Date: 2026-12-03
 Owner: Fede
 Related Feature: []
@@ -48,9 +48,9 @@ Activar el agente en cuanto cierre el MVP. Valida la infraestructura, pero no de
 
 ## Decision
 
-Propuesta, pendiente de que Fede la acepte en SA-069:
+Aceptada por Fede el 2026-12-11 (SA-069), con P11 reescrito tras revisar las fuentes:
 
-1. **Un solo rol, `market-analyst`.** En la oficina se llama «Mercado», departamento Análisis. Complementa al PO, pero no tiene su autoridad. La etiqueta «Mercado» frente a «Emprendedor» la decide Fede en SA-069.
+1. **Un solo rol, `market-analyst`.** En la oficina se llama «Mercado», departamento Análisis. Complementa al PO, pero no tiene su autoridad. Etiqueta decidida por Fede en SA-069 (2026-12-11): «Mercado».
 2. **Referentes como principios.** El agente sigue 13 principios parafraseados (P1–P13), sin nombres. Cada principio tiene en [la procedencia](../agents/market-analyst.provenance.yaml) al menos una influencia, con su fuerza y su fuente. La regla común de referentes vive en [RULES.md](../../.softwareagents/brain/RULES.md).
 3. **Autoridad advisory.** El veredicto es `proceed`, `proceed_with_changes`, `test_first` o `park`. Un warning (`recommendation.attention: true`) es una marca visible, no un gate. El agente nunca bloquea. No hay umbrales automáticos.
 4. **Entrada por fases** (Option D). La fase A queda en F1 con prioridad low; la fase B en Later, colgando de SA-047.
@@ -158,7 +158,7 @@ Hasta que SA-072 añada el parser de `projects.<id>.market`, estos valores viven
 - La fase A no gasta ruta crítica. Si la checklist no aporta usada a mano, automatizarla con un agente tampoco aportará (SA-069 lo comprueba).
 - El comando voluntario permite medir el valor del brief antes de meterlo en `feature run`.
 - La procedencia fuera del prompt y del paquete evita imitar a una persona real y evita publicar nombres en npm.
-- Repartir la influencia evita el sesgo de un solo referente: el principal aparece en 8 de 13 principios y solo en uno (P7) es la única influencia. P6 y P10 actúan de contrapeso.
+- Repartir la influencia evita el sesgo de un solo referente. Tras revisar las fuentes (SA-069), el principal tiene respaldo directo en 6 principios y solo extrapolado en 2 (P5 y P7); ninguno depende solo de él. P4, P6 y P10 actúan de contrapeso.
 
 ## Consequences
 

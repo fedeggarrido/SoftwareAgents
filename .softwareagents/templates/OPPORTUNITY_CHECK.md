@@ -37,7 +37,7 @@ Reglas al rellenarla:
 | P8  | ¿Cómo se sostiene además de cómo arranca (margen, caja, cobros e impagos) en escenarios pesimista, base y optimista? ¿Qué horizonte uso? (`sustainability`)  |           |                   |
 | P9  | ¿Todas las cifras tienen moneda, periodo y clase?                                                                                                            |           |                   |
 | P10 | ¿Qué evidencia hay **en contra**? Si no encontré nada, ¿qué 3 búsquedas hice? (`evidence`, `noCounterEvidence`)                                              |           |                   |
-| P11 | ¿Qué fortalezas tiene la propuesta? ¿Hay que crear la demanda y cuánto cuesta crearla?                                                                       |           |                   |
+| P11 | ¿Qué fortalezas tiene la propuesta (antes que sus debilidades)? Si la demanda aún no existe, ¿cuánto costaría crearla?                                       |           |                   |
 | P12 | ¿Cuál es la suposición más arriesgada y el experimento más barato que podría refutarla? (`riskiestAssumption`, `experiments`)                                |           |                   |
 | P13 | ¿La venta y la entrega pueden repetirse sin depender de una persona?                                                                                         |           |                   |
 

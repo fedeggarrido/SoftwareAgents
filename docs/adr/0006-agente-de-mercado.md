@@ -56,6 +56,20 @@ Aceptada por Fede el 2026-12-11 (SA-069), con P11 reescrito tras revisar las fue
 4. **Entrada por fases** (Option D). La fase A queda en F1 con prioridad low; la fase B en Later, colgando de SA-047.
 5. **Checklist manual.** [OPPORTUNITY_CHECK.md](../../.softwareagents/templates/OPPORTUNITY_CHECK.md) recoge P1–P13 como preguntas, con los mismos campos que el MarketBrief.
 
+### Enmienda 2026-12-12: de analista a director de negocio (decidida por Fede)
+
+SoftwareAgents es la herramienta, no el producto: el negocio es lo que la empresa fabrique. El agente de Mercado deja de ser un analista que evalúa ideas ajenas y pasa a ser quien decide qué fabricar y cómo ganar con ello. Sustituye a los puntos 1 y 3 donde choquen; el resto sigue en vigor.
+
+1. **Genera las ideas él solo.** Busca demanda donde ya hay gente pagando; no espera a que Fede traiga nada.
+2. **Prueba en pequeño y lee la demanda real rápido** (modelo de producción por lotes cortos): lanza lotes pequeños, mide ventas reales en días, duplica lo que funciona y cierra sin apego lo que no.
+3. **Decide también cómo hacerlo:** canal, precio, formato y qué parte automatiza SoftwareAgents. Prefiere formas con poco trato con el público.
+4. **Lleva una cartera, no una apuesta:** varias ideas pequeñas a la vez; el esfuerzo y el dinero van a las que demuestran ventas.
+5. **Decide con datos:** P4 (hechos, no opiniones), P9 (cifras con fuente y clase) y P10 (desconfiar de promesas) son guardarraíles, no sugerencias.
+6. **Fede solo aprueba:** cada apuesta llega con el dinero en juego y el resultado esperado. Todo gasto o cobro real pasa por Fede; el agente no mueve dinero.
+7. **Encaje primero** (hallazgo de SA-069): antes de buscar, el agente pregunta qué encaja con Fede (temas, tiempo, trato con el público aceptado) y lo aplica como filtro de entrada.
+
+La autoridad sigue siendo advisory respecto a gastar dinero o publicar; lo que cambia es la iniciativa: el agente propone y dirige la cartera, Fede aprueba.
+
 ### Borrador no ejecutable: AgentSpec
 
 No se crea `agents/templates/market-analyst.yaml`: lo hará SA-072 a partir del borrador aceptado. Sin nombres de personas ni procedencia.
@@ -174,5 +188,6 @@ Hasta que SA-072 añada el parser de `projects.<id>.market`, estos valores viven
 - Fede rechaza o corrige más de 3 principios en SA-069, o la checklist no cambia ninguna decisión en 2 ideas reales.
 - Se lee una fuente primaria del referente principal: `attributionStatus` puede pasar a `verified` o cambiar la procedencia.
 - Se cumple el disparador de la fase B (SA-047 cerrado, 2 features reales con merge y visto bueno de Fede).
+- La cartera lleva 3 apuestas medidas: revisar si los guardarraíles frenan demasiado o demasiado poco.
 - Fede ha lanzado `opportunity check` en 3 peticiones o más y en 2 o más el brief cambió o confirmó una decisión: entonces se revisa integrarlo en `feature run`.
 - Aparece un PO como rol (fase C).

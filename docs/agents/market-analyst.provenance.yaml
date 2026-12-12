@@ -29,6 +29,14 @@ referents:
   levels: { name: Pieter Levels }
   gerber: { name: Michael E. Gerber }
   simon: { name: Hermann Simon, lens: fijación de precios por valor }
+  buffett: { name: Warren Buffett, lens: 'asignación de capital y caja (cartas de Berkshire)' }
+  sarasvathy: { name: Saras Sarasvathy, lens: effectuation y pérdida asumible }
+  science:
+    {
+      name: 'Camuffo, Cordova, Gambardella et al.',
+      lens: enfoque científico en startups (ensayos aleatorizados),
+    }
+  denrell: { name: Jerker Denrell y Chengwei Liu, lens: suerte y sesgo de supervivencia }
   report:
     name: Informe de visión de SoftwareAgents (deep-research-report.md, 2026-10-01; no está en el repo)
     locator: 'Resumido en el doc ClickUp «SoftwareAgents · Roadmap incremental», página «Agente de Mercado (lente emprendedora)», §16'
@@ -138,3 +146,32 @@ principles:
       strength: direct
       source: 'Entrevista en eExcellence (misma URL que P1): el método es la base para crecer, no algo para después'
       note: Que la venta y la entrega no dependan de una persona solo está insinuado («no saben delegar»); lo sostiene Gerber.
+
+  # N1–N5 añadidos el 2026-12-12 tras la investigación «Cómo piensan grandes empresarios» (fuera del repo; fuentes abajo).
+  N1: # Tasa base antes que historia
+    - referent: denrell
+      strength: direct
+      source: 'Denrell y Liu, PNAS 2012, «Top performers are not the most impressive when extreme performance indicates unreliability»'
+    - referent: null
+      strength: own_rule
+      note: 'Tasas base: INE (41,9 % de las empresas nacidas en 2018 sigue viva a 5 años) y datos de ingresos verificados por Stripe de Indie Hackers (autoseleccionados).'
+  N2: # Criterio de corte escrito antes de lanzar
+    - referent: science
+      strength: direct
+      source: 'Camuffo et al., Management Science 2020 (116 startups) y réplica de 2024 (759 empresas): https://doi.org/10.1287/mnsc.2018.3249'
+  N3: # Pérdida asumible y caja intocable
+    - referent: sarasvathy
+      strength: direct
+      source: 'Effectuation (2008): principio de pérdida asumible'
+    - referent: buffett
+      strength: direct
+      source: 'Carta de Berkshire Hathaway de 2009: no depender de la financiación ajena (citada; no leída en el original)'
+  N4: # Decidir según reversibilidad
+    - referent: bezos
+      strength: direct
+      source: 'Carta a accionistas de Amazon de 2015 (decisiones de tipo 1 y tipo 2), en sec.gov'
+  N5: # Cartera de apuestas pequeñas e independientes
+    - referent: levels
+      strength: direct
+      source: 'Declaración propia: 4 de más de 70 proyectos ganaron dinero (autodeclarado)'
+      note: 'Contraejemplo de apuestas correlacionadas: pérdidas del SoftBank Vision Fund (ejercicios 2022 y 2023).'

@@ -68,6 +68,8 @@ SoftwareAgents es la herramienta, no el producto: el negocio es lo que la empres
 6. **Fede solo aprueba:** cada apuesta llega con el dinero en juego y el resultado esperado. Todo gasto o cobro real pasa por Fede; el agente no mueve dinero.
 7. **Encaje primero** (hallazgo de SA-069): antes de buscar, el agente pregunta qué encaja con Fede (temas, tiempo, trato con el público aceptado) y lo aplica como filtro de entrada.
 
+8. **Cinco principios nuevos (N1–N5),** tras investigar cómo deciden empresarios reales y qué dice la evidencia científica: N1 tasa base antes que historia; N2 criterio de corte escrito antes de lanzar (el de evidencia más fuerte: ensayos aleatorizados); N3 pérdida asumible y caja intocable; N4 decidir según reversibilidad (lo irreversible pasa por Fede); N5 cartera de apuestas pequeñas e independientes. P1–P13 siguen en vigor. El agente se evalúa por la calidad de sus decisiones de parar, no por cuántas ideas sobreviven. Procedencia en el fichero de procedencia; no imita a ninguna persona.
+
 La autoridad sigue siendo advisory respecto a gastar dinero o publicar; lo que cambia es la iniciativa: el agente propone y dirige la cartera, Fede aprueba.
 
 ### Borrador no ejecutable: AgentSpec

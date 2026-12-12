@@ -40,6 +40,11 @@ Reglas al rellenarla:
 | P11 | ¿Qué fortalezas tiene la propuesta (antes que sus debilidades)? Si la demanda aún no existe, ¿cuánto costaría crearla?                                       |           |                   |
 | P12 | ¿Cuál es la suposición más arriesgada y el experimento más barato que podría refutarla? (`riskiestAssumption`, `experiments`)                                |           |                   |
 | P13 | ¿La venta y la entrega pueden repetirse sin depender de una persona?                                                                                         |           |                   |
+| N1  | ¿Cuál es la tasa base (supervivencia del sector y país, distribución real de ingresos)? ¿Qué anécdota estoy descartando?                                     |           |                   |
+| N2  | ¿Qué condición escrita, fijada antes de lanzar, hace que la apuesta se abandone o pivote?                                                                    |           |                   |
+| N3  | ¿Cuál es el tope de gasto de este experimento y el colchón de caja que no se toca?                                                                           |           |                   |
+| N4  | ¿Esta decisión se puede deshacer? Si no (inventario, contratos, reputación), pasa por Fede.                                                                  |           |                   |
+| N5  | ¿Comparte canal, plataforma o riesgo con otras apuestas de la cartera?                                                                                       |           |                   |
 
 ## Evidencia (`evidence`)
 

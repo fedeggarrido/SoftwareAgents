@@ -14,6 +14,8 @@ import {
 import { extractJsonObject } from '../agentOutput.js';
 import { claudeConfigEnvironment } from '../claudeConfig.js';
 import {
+  MARKET_CONTEXT_ROOT,
+  USAGE_BUDGET_MINUTE_MS,
   WEB_SCOUT_ENV_ALLOWLIST,
   WEB_SCOUT_ENV_PREFIX_ALLOWLIST,
   WEB_SCOUT_MAX_TURNS,
@@ -33,6 +35,7 @@ import {
 } from './agentContainment.js';
 import type { ExecutionEvent, ExecutionHandle, ExecutionRequest, Executor } from './executor.js';
 import { snapshotExecutionRequest } from './executor.js';
+import { marketToolAccess } from './marketContainment.js';
 import { processCancellation } from './processCancellation.js';
 import { spawnRegisteredProcess } from './registeredProcess.js';
 
@@ -183,7 +186,7 @@ export class ClaudeCliExecutor implements Executor {
             throw new Error('Runtime settings must be outside the worktree');
           }
           directory = fs.mkdtempSync(path.join(options.runtimeDirectory, 'claude-'));
-          if (req.role === 'web-scout') assertScoutHasNoManagedMemory();
+          if (['web-scout', 'market-analyst'].includes(req.role)) assertScoutHasNoManagedMemory();
           const settings = path.join(directory, compiled.claude.settingsFile);
           const mcp = path.join(directory, 'mcp.json');
           const hooksAvailable = fs.existsSync(getHookScriptPath());
@@ -192,6 +195,21 @@ export class ClaudeCliExecutor implements Executor {
           if (!fs.statSync(containmentScript, { throwIfNoEntry: false })?.isFile())
             throw new Error('Containment hook is not built; refusing to launch Claude');
           const contextFile = path.join(directory, 'containment.json');
+          if (compiled.claude.research) {
+            const counterFile = path.join(directory, 'web-calls');
+            fs.writeFileSync(counterFile, '0', { mode: 0o600 });
+            containment.research = {
+              ...compiled.claude.research,
+              brainPaths: compiled.claude.research.brainPaths.map((file) =>
+                path.join(MARKET_CONTEXT_ROOT, file),
+              ),
+              counterFile,
+              deadline:
+                Date.now() +
+                Math.min(req.timeoutMin, compiled.claude.research.maxMinutesPerRun) *
+                  USAGE_BUDGET_MINUTE_MS,
+            };
+          }
           fs.writeFileSync(contextFile, JSON.stringify(containment), { mode: 0o600 });
           const office: Record<string, unknown[]> = hooksAvailable
             ? Object.fromEntries(
@@ -201,7 +219,7 @@ export class ClaudeCliExecutor implements Executor {
           fs.writeFileSync(
             settings,
             JSON.stringify({
-              ...(['web-scout', 'researcher', 'tech-lead'].includes(req.role)
+              ...(['web-scout', 'researcher', 'tech-lead', 'market-analyst'].includes(req.role)
                 ? {
                     claudeMdExcludes: ['**'],
                     autoMemoryEnabled: false,
@@ -232,7 +250,7 @@ export class ClaudeCliExecutor implements Executor {
           const args = [
             ...(options.binaryArgs ?? []),
             // Keep subscription OAuth: --bare would require an API key.
-            ...(['web-scout', 'researcher', 'tech-lead'].includes(req.role)
+            ...(['web-scout', 'researcher', 'tech-lead', 'market-analyst'].includes(req.role)
               ? ['--no-session-persistence']
               : []),
             ...(req.role === 'web-scout' ? ['--max-turns', String(WEB_SCOUT_MAX_TURNS)] : []),
@@ -252,10 +270,10 @@ export class ClaudeCliExecutor implements Executor {
             '--allowedTools',
             tools,
             '--tools',
-            tools,
+            compiled.claude.allowedTools.map((tool) => tool.split('(')[0]).join(','),
             '--disallowedTools',
             compiled.claude.disallowedTools.join(','),
-            ['web-scout', 'researcher', 'tech-lead'].includes(req.role)
+            ['web-scout', 'researcher', 'tech-lead', 'market-analyst'].includes(req.role)
               ? '--system-prompt'
               : '--append-system-prompt',
             compiled.claude.appendSystemPrompt,
@@ -268,26 +286,25 @@ export class ClaudeCliExecutor implements Executor {
             ...(costBudget ? ['--max-budget-usd', String(costBudget.maxCostUsd)] : []),
           ];
           const configEnvironment = claudeConfigEnvironment(options.configDir);
-          const environment =
-            req.role === 'web-scout'
-              ? Object.fromEntries(
-                  Object.entries({ ...process.env, ...configEnvironment }).filter(([key]) => {
-                    const name = key.toUpperCase();
-                    return (
-                      WEB_SCOUT_ENV_ALLOWLIST.some((allowed) => name === allowed) ||
-                      WEB_SCOUT_ENV_PREFIX_ALLOWLIST.some((prefix) => name.startsWith(prefix))
-                    );
-                  }),
-                )
-              : configEnvironment;
+          const environment = ['web-scout', 'market-analyst'].includes(req.role)
+            ? Object.fromEntries(
+                Object.entries({ ...process.env, ...configEnvironment }).filter(([key]) => {
+                  const name = key.toUpperCase();
+                  return (
+                    WEB_SCOUT_ENV_ALLOWLIST.some((allowed) => name === allowed) ||
+                    WEB_SCOUT_ENV_PREFIX_ALLOWLIST.some((prefix) => name.startsWith(prefix))
+                  );
+                }),
+              )
+            : configEnvironment;
           child = spawnRegisteredProcess(
             options.binary,
             args,
-            req.role === 'web-scout' ? directory : req.worktreePath,
+            ['web-scout', 'market-analyst'].includes(req.role) ? directory : req.worktreePath,
             req.registerProcess,
             req.persistProcessClose,
             environment,
-            req.role === 'web-scout' ? 'replace' : 'inherit',
+            ['web-scout', 'market-analyst'].includes(req.role) ? 'replace' : 'inherit',
           );
           const processChild = child;
           let failure: Error | undefined;
@@ -304,14 +321,18 @@ export class ClaudeCliExecutor implements Executor {
             /* premature process exit */
           });
           processChild.stdin!.end(compiled.context);
-          timer = setTimeout(() => {
-            timedOut = !cancellation.requested;
-            try {
-              cancel();
-            } catch {
-              /* surfaced after the process closes */
-            }
-          }, req.timeoutMin * 60_000);
+          timer = setTimeout(
+            () => {
+              timedOut = !cancellation.requested;
+              try {
+                cancel();
+              } catch {
+                /* surfaced after the process closes */
+              }
+            },
+            Math.min(req.timeoutMin, compiled.claude.research?.maxMinutesPerRun ?? req.timeoutMin) *
+              USAGE_BUDGET_MINUTE_MS,
+          );
           const queue: ExecutionEvent[] = [
             { type: 'telemetry', observation: { kind: 'prefix', hash: compiled.prefixHash } },
           ];
@@ -357,6 +378,30 @@ export class ClaudeCliExecutor implements Executor {
             }
           };
           let contained: ContainmentVerdict;
+          let marketWebCalls = 0;
+          const toolContainment = (name: string, input: unknown): ContainmentVerdict => {
+            if (!containment.research) return claudeToolContainment(name, input, req.worktreePath);
+            try {
+              const access = marketToolAccess(name, input, req.worktreePath, containment.research);
+              if (!access.allowed) return access;
+              if (
+                CLAUDE_WEB_TOOLS.includes(name) &&
+                ++marketWebCalls > containment.research.maxWebCalls
+              )
+                return {
+                  allowed: false,
+                  rule: 'research_budget',
+                  reason: 'Market web call cap reached.',
+                };
+              return access;
+            } catch {
+              return {
+                allowed: false,
+                rule: 'unparseable',
+                reason: 'Invalid research tool input.',
+              };
+            }
+          };
           const readers = (['stdout', 'stderr'] as const).map(async (stream) => {
             for await (const line of createInterface({ input: processChild[stream]! })) {
               if (stream === 'stderr') {
@@ -405,7 +450,24 @@ export class ClaudeCliExecutor implements Executor {
                     violate('Web scout exposed tools outside WebSearch');
                   else if (req.role === 'tech-lead' && tools.length)
                     violate('Tech Lead exposed tools outside quarantine');
-                  else if (web.some((tool) => !compiled.claude.allowedTools.includes(String(tool))))
+                  else if (
+                    containment.research &&
+                    tools.some(
+                      (tool) =>
+                        !compiled.claude.allowedTools.some(
+                          (allowed) => allowed.split('(')[0] === tool,
+                        ),
+                    )
+                  )
+                    violate('Market exposed tools outside research_web');
+                  else if (
+                    web.some(
+                      (tool) =>
+                        !compiled.claude.allowedTools.some(
+                          (allowed) => allowed === tool || allowed.startsWith(String(tool) + '('),
+                        ),
+                    )
+                  )
                     violate(`Claude exposed ${web.join(', ')}; slice profiles have no web access`);
                   else if (mcp.length || servers.length)
                     violate(
@@ -436,7 +498,9 @@ export class ClaudeCliExecutor implements Executor {
                         violate('Tech Lead used tools outside quarantine');
                       else if (
                         CLAUDE_WEB_TOOLS.includes(content.name) &&
-                        !compiled.claude.allowedTools.includes(content.name)
+                        !compiled.claude.allowedTools.some(
+                          (tool) => tool === content.name || tool.startsWith(content.name + '('),
+                        )
                       )
                         violate(`Claude used ${content.name}; slice profiles have no web access`);
                       else if (
@@ -451,11 +515,7 @@ export class ClaudeCliExecutor implements Executor {
                           `Claude used ${content.name}; slice profiles have no delegated agents`,
                         );
                       else if (
-                        !(contained = claudeToolContainment(
-                          content.name,
-                          content.input,
-                          req.worktreePath,
-                        )).allowed
+                        !(contained = toolContainment(content.name, content.input)).allowed
                       ) {
                         // The hook denies and audits it; the input is never forwarded (may hold
                         // credentials). Its tool_result must come back as an error.

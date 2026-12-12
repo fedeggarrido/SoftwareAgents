@@ -16,6 +16,7 @@ import {
 } from './constants.js';
 import { retryFileOperation } from './fileContention.js';
 import { withLeaseLock } from './leaseLock.js';
+import { marketConfig, marketConfigSchema } from './marketConfig.js';
 import {
   MODEL_TIERS,
   ModelTierConfigError,
@@ -108,6 +109,7 @@ const validateProjectOperator = compileSchema<ProjectOperatorConfig>({
   additionalProperties: false,
   required: ['autonomyLevel', 'allowedExecutors'],
   properties: {
+    market: marketConfigSchema,
     autonomyLevel: { enum: ['A0', 'A1', 'A2', 'A3', 'A4'] },
     allowedExecutors: { type: 'array', items: nonEmptyString, uniqueItems: true },
     modelTiers: tierPolicySchema,
@@ -344,6 +346,7 @@ export function parseProjects(raw: unknown): Record<string, ProjectOperatorConfi
         );
       claudeConfigEnvironment(policy.executors?.claude?.configDir);
       out[id] = structuredClone(policy);
+      if (policy.market) out[id].market = marketConfig(policy.market);
     } catch (error) {
       const diagnostic = error as Error;
       rejected[id] = { raw: structuredClone(policy), error: diagnostic };

@@ -37,7 +37,9 @@ it.each(['FEAT-001', 'FEAT-002', 'FEAT-003'])(
   },
 );
 // Scout has a separate question-only contract tested in researchKeyless.
-const toolRoles = Object.keys(ROLE_PROFILES).filter((role) => role !== 'web-scout');
+const toolRoles = Object.keys(ROLE_PROFILES).filter(
+  (role) => !['web-scout', 'market-analyst'].includes(role),
+);
 for (const role of toolRoles) {
   it(`snapshots ${role} for both CLIs`, () => {
     const compiled = compileAgent(template(role), role, { task: { key: 'SA-020' } });

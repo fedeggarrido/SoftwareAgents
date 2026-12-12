@@ -82,7 +82,7 @@
       "additionalProperties": false,
       "properties": {
         "profile": {
-          "enum": ["read_only", "brain_write", "branch_write"],
+          "enum": ["read_only", "brain_write", "branch_write", "research_web"],
           "$comment": "Requested ceiling only: read_only reads project context; brain_write also proposes Project Brain edits; branch_write also edits code in the assigned task branch/worktree. No merge, deployment, Operator config writes or unrestricted tools. External policy must authorize and enforce access."
         }
       },

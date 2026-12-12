@@ -5,6 +5,7 @@ import {
   claudeToolContainment,
   type ContainmentContext,
 } from './agentContainment.js';
+import { marketToolContainment } from './marketContainment.js';
 
 /** SA-062 PreToolUse hook, bundled to dist/hooks/containment-hook.js and registered only in the
  * runtime's private --settings. argv[2] is the Execution context file the Executor wrote outside
@@ -60,7 +61,24 @@ function main(): void {
     );
   }
   if (hook.hook_event_name !== undefined && hook.hook_event_name !== 'PreToolUse') return;
-  const verdict = claudeToolContainment(hook.tool_name, hook.tool_input, context.worktreeRoot);
+  const verdict = (() => {
+    try {
+      return context.research
+        ? marketToolContainment(
+            String(hook.tool_name),
+            hook.tool_input,
+            context.worktreeRoot,
+            context.research,
+          )
+        : claudeToolContainment(hook.tool_name, hook.tool_input, context.worktreeRoot);
+    } catch {
+      return {
+        allowed: false,
+        rule: 'unparseable',
+        reason: 'Tool containment could not validate the request.',
+      } satisfies import('./agentContainment.js').ContainmentVerdict;
+    }
+  })();
   if (verdict.allowed) return;
   let audited = true;
   try {

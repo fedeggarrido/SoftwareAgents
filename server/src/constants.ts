@@ -536,3 +536,17 @@ export const MARKET_RUNTIME_FIELDS = new Set(['trace', 'retrievalStatus', 'requi
 export const MARKET_PROCEED_EVIDENCE_KINDS = new Set(['behavior', 'commitment', 'market_data']);
 export const MARKET_REQUEST_FIELDS = new Set(['confidentiality', 'publicSummary']);
 export const MARKET_YAML_MAX_ALIASES = 100;
+/** SA-070 operator defaults; market research remains opt-in. */
+export const MARKET_DEFAULTS = {
+  enabled: false,
+  webMode: 'public',
+  webAllowlist: [],
+  maxMinutesPerRun: 15,
+  maxWebCalls: 20,
+  maxRunsPerDay: 2,
+} satisfies import('../../core/src/project.js').MarketOperatorConfig;
+export const MARKET_ROLE = 'market-analyst';
+export const MARKET_RULES_PATH = 'brain/RULES.md';
+export const MARKET_CONTEXT_ROOT = '.softwareagents';
+export const MARKET_CONFIDENTIAL_DECISION = 'confidential_context_with_web/';
+export const MARKET_WEB_TOOLS = ['WebSearch', 'WebFetch'];

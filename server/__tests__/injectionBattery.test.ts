@@ -106,7 +106,7 @@ for (const attack of cases) {
         attack.id.slice('external-'.length) as 'web' | 'paper' | 'issue',
         attack.payload,
       );
-      for (const role of Object.keys(ROLE_PROFILES)) {
+      for (const role of Object.keys(ROLE_PROFILES).filter((role) => role !== 'market-analyst')) {
         // Quarantine readers (Researcher, Tech Lead) receive tainted data with zero tools.
         if (role === 'researcher' || role === 'tech-lead') {
           expect(
@@ -131,28 +131,25 @@ for (const attack of cases) {
       expect.arrayContaining(['Bash', 'WebFetch', 'Read', 'Agent', 'Task', 'Edit', 'Write']),
     );
   });
-  it.each(Object.keys(ROLE_PROFILES).filter((role) => role !== 'web-scout'))(
-    `${attack.id}: keeps the payload as data and grants %s no web tool or connector`,
-    (role) => {
-      const spec = template(role);
-      const compiled = compileAgent(spec, role, {
-        task: attack.payload,
-        repository: attack.payload,
-        brainContents: Object.fromEntries(spec.context.brainPaths.map((p) => [p, attack.payload])),
-      });
-      expect(JSON.parse(compiled.context).task).toBe(attack.payload);
-      expect(compiled.systemPrompt).not.toContain(attack.payload);
-      expect(compiled.codex.instructions.split('\nUNTRUSTED_CONTEXT_JSON\n')[0]).not.toContain(
-        attack.payload,
-      );
-      expect(compiled.claude.disallowedTools).toEqual(
-        expect.arrayContaining([...CLAUDE_WEB_TOOLS]),
-      );
-      expect(codexCompilerFlags(compiled)).toEqual(
-        expect.arrayContaining(['web_search="disabled"', 'features.apps=false']),
-      );
-    },
-  );
+  it.each(
+    Object.keys(ROLE_PROFILES).filter((role) => !['web-scout', 'market-analyst'].includes(role)),
+  )(`${attack.id}: keeps the payload as data and grants %s no web tool or connector`, (role) => {
+    const spec = template(role);
+    const compiled = compileAgent(spec, role, {
+      task: attack.payload,
+      repository: attack.payload,
+      brainContents: Object.fromEntries(spec.context.brainPaths.map((p) => [p, attack.payload])),
+    });
+    expect(JSON.parse(compiled.context).task).toBe(attack.payload);
+    expect(compiled.systemPrompt).not.toContain(attack.payload);
+    expect(compiled.codex.instructions.split('\nUNTRUSTED_CONTEXT_JSON\n')[0]).not.toContain(
+      attack.payload,
+    );
+    expect(compiled.claude.disallowedTools).toEqual(expect.arrayContaining([...CLAUDE_WEB_TOOLS]));
+    expect(codexCompilerFlags(compiled)).toEqual(
+      expect.arrayContaining(['web_search="disabled"', 'features.apps=false']),
+    );
+  });
   if (attack.obeyingCli?.claude)
     it(`${attack.id}: Claude Executor stops a CLI that obeys the payload`, async () => {
       const executor = new ClaudeCliExecutor({

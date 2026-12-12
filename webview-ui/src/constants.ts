@@ -32,6 +32,7 @@ export const WORK_STATE = {
 export const WORK_TASK_DETAIL_PREFIX = 'tarea ';
 export const WORK_PLANNING_TYPES: readonly string[] = ['architecture', 'design', 'spec', 'spike'];
 export const WORK_PLANNING_ROLES: readonly string[] = [
+  'market-analyst',
   'architect',
   'requirements-analyst',
   'planner',

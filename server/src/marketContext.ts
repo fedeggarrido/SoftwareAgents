@@ -11,6 +11,8 @@ export interface MarketCompilerInput {
   metadata: MarketRequestMetadata;
   request: string;
   confidentialContextDecision?: HumanDecision;
+  validationErrors?: readonly string[];
+  outputContract?: Readonly<Record<string, unknown>>;
 }
 
 export function marketConfidentialDecisionScope(request: string): string {
@@ -33,6 +35,10 @@ export function marketContext(input: MarketCompilerInput, brain: Readonly<Record
   const summary =
     metadata.publicSummary ??
     (metadata.confidentiality === 'public' || confidentialApproved ? input.request : '');
+  const validation = {
+    ...(input.outputContract ? { outputContract: input.outputContract } : {}),
+    ...(input.validationErrors?.length ? { validationErrors: input.validationErrors } : {}),
+  };
   return {
     web,
     tools: web
@@ -46,9 +52,10 @@ export function marketContext(input: MarketCompilerInput, brain: Readonly<Record
     context: web
       ? {
           kind: 'untrusted-context-data',
+          ...validation,
           brain: { [MARKET_RULES_PATH]: brain[MARKET_RULES_PATH] ?? null },
           publicSummary: summary,
         }
-      : { kind: 'untrusted-context-data', brain, request: input.request },
+      : { kind: 'untrusted-context-data', ...validation, brain, request: input.request },
   };
 }

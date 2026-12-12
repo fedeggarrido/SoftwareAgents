@@ -1,5 +1,71 @@
 # Mercado: research_web (SA-072)
 
+## Comando voluntario de oportunidad (SA-073)
+
+Desde el checkout principal del Managed Project, con la oficina en ejecución y
+el ingreso humano de SA-107 disponible:
+
+```sh
+pixel-agents opportunity check FEAT-005 --confirm
+```
+
+Esta es la ejecución real prevista para **OPP-001**, siempre que no exista ya
+otra oportunidad en el WorkStore. FEAT-005 debe estar en `main`, en
+`.softwareagents/brain/features/requests/FEAT-005.md`. También se admiten
+peticiones `IDEA-###` en ese directorio. La petición no se modifica.
+El comando pide el token del operador con entrada oculta; también admite el
+ingreso existente por `PIXEL_AGENTS_OPERATOR_TOKEN`. No se añade ningún secreto,
+variable de entorno, puerto ni script obligatorio.
+
+Antes de lanzarlo, activar `projects.<id>.market.enabled=true` en Operator config,
+habilitar Claude y configurar sus candidatos `research` en la política existente.
+La petición confidencial de FEAT-005 usa únicamente su `publicSummary` para web.
+Conservar `docs/agents/market-analyst.provenance.yaml` en el checkout: el runtime
+lee los referentes para validar la salida, sin enviarlos al prompt ni publicarlos
+en el paquete. No se debe ejecutar desde un proceso gestionado de un agente.
+Este comando consume cuota real y propone publicar una rama; **los tests usan
+ejecutores y publicación falsos**. SA-073 no ejecuta la prueba real automáticamente.
+
+El ingreso pasa por `runWorker`: una Task `OPP-###`, lease, AgentSpec compilado,
+admisión de máquina, quota gate, auditoría y ledger propios. No modifica
+`feature run`. Sin capacidad devuelve `skipped`, audita y sale con código **3**,
+sin override ni cola. Cada intento registrado cuenta para el límite diario de
+SA-072, incluida la única corrección de validación. Ambos intentos comparten el
+plazo y el saldo de llamadas web; no se amplían los topes para corregir.
+Dos salidas inválidas dejan la Task en `FAILED_RETRYABLE`.
+
+El runtime normaliza el contrato SA-071, calcula `requiresHuman`, identidad,
+fechas y `trace.budgetUsed` (estimación USD reportada por el ejecutor; `unknown`
+si falta). No introduce umbrales de negocio ni decisiones humanas por veredicto.
+Un nombre de referente en texto libre exige corrección; `source.url` y
+`source.title` conservan la atribución de la fuente. La trazabilidad distingue
+`fetched` (URL en entrada WebFetch), `seen_in_search` (URL en un resultado
+WebSearch correlacionado), `not_retrieved` e `internal` (documentos del Brain
+incluidos en el contexto). Ninguno de estos estados demuestra que una afirmación
+sea cierta. El documento y la PR muestran los tres recuentos de URLs. Si
+`attention=true`, la advertencia encabeza ambos.
+
+La entrega queda en `sa/OPP-###-market`, documento
+`.softwareagents/brain/opportunities/OPP-###.md`, con PR draft. WorkStore registra
+una Task de documentos con su worktree, rama, SHA y PR; no crea una Feature.
+Antes de push se aplica SA-063 como actor del runtime. Si las rutas están
+protegidas, conserva el documento local y su vinculación, deja la Task en
+`WAITING_HUMAN` y sale con código 3: el operador debe revisar y publicar por el
+flujo humano existente. La confirmación del lanzamiento no aprueba rutas protegidas.
+Nunca se hace merge automáticamente ni se ejecutan los experimentos propuestos.
+
+Después de revisar e integrar el brief en `main`:
+
+```sh
+pixel-agents feature spec FEAT-005 --context OPP-001
+```
+
+Requirements recibe la petición de `main` y el brief integrado, vigente y
+vinculado al mismo Project y petición, dentro de datos JSON delimitados. La
+petición conserva la autoridad; una contradicción se devuelve en `openQuestions`
+y usa el mecanismo SA-041. Una oportunidad sin integrar, caducada o vinculada a
+otra petición se rechaza antes de lanzar el analista.
+
 El template publicado contiene P1–P13 y N1–N5 del borrador aceptado, sin
 procedencia ni referencias a personas. La iniciativa de cartera no autoriza
 publicar, gastar, cobrar ni ejecutar experimentos externos.

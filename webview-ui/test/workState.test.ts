@@ -71,6 +71,7 @@ describe('domain character work states', () => {
     for (const type of ['architecture', 'design', 'spec', 'spike'])
       expect(state(snapshot({ type }))).toBe('PLANNING');
     expect(state(snapshot({ type: 'docs', agentRole: 'requirements-analyst' }))).toBe('PLANNING');
+    expect(state(snapshot({ type: 'docs', agentRole: 'market-analyst' }))).toBe('PLANNING');
     expect(state(snapshot({ type: 'review' }))).toBe('REVIEWING');
     expect(state(snapshot({ type: 'qa' }))).toBe('TESTING');
   });

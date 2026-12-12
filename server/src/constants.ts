@@ -546,6 +546,13 @@ export const MARKET_DEFAULTS = {
   maxRunsPerDay: 2,
 } satisfies import('../../core/src/project.js').MarketOperatorConfig;
 export const MARKET_ROLE = 'market-analyst';
+export const MARKET_BRIEF_VALIDITY_MS = 30 * 24 * 60 * 60 * 1000;
+export const MARKET_VALIDATION_ATTEMPTS = 2;
+export const MARKET_OPPORTUNITY_KEY_DIGITS = 3;
+export const MARKET_OPPORTUNITY_KEY_MAX = 999;
+export const MARKET_OPPORTUNITY_DIRECTORY = 'opportunities';
+export const MARKET_PROVENANCE_PATH = 'docs/agents/market-analyst.provenance.yaml';
+export const MARKET_ATTENTION_TEXT = 'Atención: revisar la recomendación de Mercado.';
 export const MARKET_RULES_PATH = 'brain/RULES.md';
 export const MARKET_CONTEXT_ROOT = '.softwareagents';
 export const MARKET_CONFIDENTIAL_DECISION = 'confidential_context_with_web/';

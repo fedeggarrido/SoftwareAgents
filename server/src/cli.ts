@@ -33,6 +33,7 @@ import { runClickUpCommand } from './commands/clickup.js';
 import { runDesignCommand } from './commands/design.js';
 import { runFeatureCommand } from './commands/feature.js';
 import { runLearningCommand } from './commands/learning.js';
+import { runOpportunityCommand } from './commands/opportunity.js';
 import { PROJECT_INIT_HELP, runProjectCommand } from './commands/project.js';
 import { runResearchCommand } from './commands/research.js';
 import { runReviewCommand } from './commands/review.js';
@@ -118,6 +119,7 @@ Comandos:
   open [--no-open]       Abrir la oficina con acceso de operador de un solo uso
   ${PROJECT_INIT_HELP.replace('pixel-agents ', '')}  Preparar el proyecto
   feature <acción>      Preparar requisitos y diseño, aprobar y ejecutar el flujo de una feature
+  opportunity check <REQ>  Analizar una petición y proponer un brief de mercado en PR draft
   research <acción>     Investigar una pregunta o contrastar una feature construida con su plan
   design <acción>       Revisar el diseño visual y proponer o aplicar una dirección de producto
   task <acción>         Consultar y gestionar tareas, dependencias, reintentos y vínculos a PR
@@ -237,6 +239,8 @@ export async function dispatchCli(
     await runTaskCommand(argv.slice(1));
   } else if (argv[0] === 'feature') {
     await runFeatureCommand(argv.slice(1));
+  } else if (argv[0] === 'opportunity') {
+    await runOpportunityCommand(argv.slice(1));
   } else {
     await handlers.server(argv);
   }

@@ -1,3 +1,4 @@
+import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { parse } from 'yaml';
@@ -9,10 +10,28 @@ import { CliUsageError } from './cliErrors.js';
 import { CLAUDE_OAUTH_REFRESH_CONTENTION } from './constants.js';
 import { isQaAuthorTask } from './developer.js';
 import type { SelectionSnapshot } from './executorSelection.js';
+import { withoutOperatorToken } from './featureIngress.js';
 import { resolveInside } from './pathGuard.js';
 import type { MachineQuotaPolicy } from './quotaGate.js';
 import { compileSchema, validateSchema } from './schemaValidation.js';
 import type { WorkerArgs, WorkerOptions } from './worker.js';
+
+export function requireGitIdentity(cwd: string): void {
+  try {
+    for (const identity of ['GIT_AUTHOR_IDENT', 'GIT_COMMITTER_IDENT'])
+      execFileSync('git', ['var', identity], {
+        env: withoutOperatorToken(process.env),
+        cwd,
+        encoding: 'utf8',
+        windowsHide: true,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+  } catch {
+    throw new CliUsageError(
+      'worker run requires valid Git author and committer identity; configure it before launching',
+    );
+  }
+}
 
 /** Execution roles share workflow authority while preserving their AgentSpec identity. */
 export function workerRole(options: WorkerOptions, recorded?: string | null): string {

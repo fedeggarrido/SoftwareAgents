@@ -6,11 +6,13 @@ import { architectTaskKey } from '../architect.js';
 import { AuditLog } from '../auditLog.js';
 import { CliUsageError } from '../cliErrors.js';
 import { developerRequest, lastDeveloperFailure, pushDeveloperBranch } from '../developer.js';
+import { evalGit } from '../evalTasks.js';
 import { featureDocument } from '../featureArtifacts.js';
 import { confirmHumanIngress, featureIngressActor } from '../featureIngress.js';
 import { projectFeaturePlan, StaleFeaturePlan } from '../featurePlanProjection.js';
 import { assertFeatureRunIngress, runFeature } from '../featureRun.js';
 import { featureRequestInput, readHumanFeatureInput } from '../ideaResearch.js';
+import { loadOpportunityContext } from '../opportunityContext.js';
 import { evaluatePolicy, type PolicyActor } from '../policy.js';
 import { loadProjectConfig } from '../projectConfig.js';
 import {
@@ -145,7 +147,7 @@ export async function runFeatureCommand(
     !(
       (command === 'spec' &&
         rest.length === 2 &&
-        ['--request', '--answers'].includes(rest[0]) &&
+        ['--request', '--answers', '--context'].includes(rest[0]) &&
         !rest[1].startsWith('-')) ||
       (command === 'run' &&
         (rest.length === 0 ||
@@ -257,7 +259,16 @@ export async function runFeatureCommand(
         log(`${key}: already registered (${feature.status}, ${feature.git_sha})`);
         return;
       }
-      const input = featureRequestInput(cwd, rest[1]);
+      const input =
+        rest[0] === '--context'
+          ? {
+              request: evalGit(config.repoRoot, [
+                'show',
+                `${config.project.repo.defaultBranch}:${config.project.brain.path}/features/requests/${key}.md`,
+              ]),
+              opportunity: loadOpportunityContext(config, rest[1], key),
+            }
+          : featureRequestInput(cwd, rest[1]);
       await runWorker(
         { task: key, selectExecutor: true },
         {

@@ -13,6 +13,8 @@ export interface PolicyDecision {
  * path, command, quota and review checks still apply after an allow.
  */
 export const POLICY_ACTIONS = Object.freeze({
+  web_research: 'A1',
+  external_experiment: null,
   launch_execution: 'A2',
   autopilot_toggle: 'A3',
   answer_decision: null,
@@ -45,6 +47,7 @@ export function evaluatePolicy(
   action: PolicyAction,
   actor: PolicyActor,
   autonomyLevel: AutonomyLevel,
+  research?: { profile: string; withinBudget: boolean },
 ): PolicyDecision {
   if (
     !Object.hasOwn(POLICY_ACTIONS, action) ||
@@ -56,6 +59,10 @@ export function evaluatePolicy(
   if (actor === 'agent' && (action === 'push_main' || action === 'bypass_permissions')) {
     return { outcome: 'deny', reason: `${action} está prohibido para agentes en cualquier nivel.` };
   }
+  if (action === 'web_research' && (research?.profile !== 'research_web' || !research.withinBudget))
+    return { outcome: 'deny', reason: 'Web research requires research_web within budget.' };
+  if (action === 'external_experiment')
+    return { outcome: 'require_human', reason: 'External experiments require a HumanDecision.' };
   if (actor === 'human') {
     return { outcome: 'allow', reason: `${action} solicitado por el operador humano autenticado.` };
   }

@@ -712,3 +712,16 @@ filesystem tampoco comparten transacción. Un crash puede dejar intención de
 auditoría, temporales o directorios pendientes de inspección. Revisar estas
 condiciones al implementar
 la separación de identidades de SA-058.
+
+## Consultas web de Mercado (SA-072): riesgo aceptado
+
+Una consulta WebSearch o URL WebFetch puede revelar información al proveedor o al
+sitio destino. La fuga por consultas es un riesgo aceptado: publicSummary limita
+el contexto web a un resumen público y RULES.md; webMode=off elimina las
+herramientas web. Una petición confidencial sin resumen público se ejecuta sin
+web salvo HumanDecision confidential_context_with_web. La allowlist de dominios
+limita lecturas WebFetch, no las consultas WebSearch. Los límites de llamadas,
+minutos y ejecuciones diarias contienen consumo, no garantizan confidencialidad.
+Las instrucciones contra inyección y la batería estática no prueban obediencia
+de un modelo real. Revisar esta aceptación antes de ampliar contexto, herramientas
+o executors; véase [perfil de Mercado](../agents/market-research-runtime.md).

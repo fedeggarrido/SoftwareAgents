@@ -11,21 +11,23 @@ const validate = compileSchema<ModelPolicy>({
   type: 'object',
   additionalProperties: false,
   properties: Object.fromEntries(
-    ['high_reasoning', 'standard_coding', 'fast_cheap', 'review', 'test_analysis'].map((key) => [
-      key,
-      {
-        type: 'array',
-        minItems: 1,
-        items: {
-          type: 'object',
-          additionalProperties: false,
-          required: ['executor'],
-          properties: {
-            executor: { enum: ['claude', 'codex'] },
+    ['high_reasoning', 'standard_coding', 'fast_cheap', 'review', 'test_analysis', 'research'].map(
+      (key) => [
+        key,
+        {
+          type: 'array',
+          minItems: 1,
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['executor'],
+            properties: {
+              executor: { enum: ['claude', 'codex'] },
+            },
           },
         },
-      },
-    ]),
+      ],
+    ),
   ),
 });
 

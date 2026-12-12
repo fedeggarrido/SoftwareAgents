@@ -1,5 +1,5 @@
 /** Requested permission ceiling; external Operator policy must authorize and enforce it. */
-export type AgentPermissionProfile = 'read_only' | 'brain_write' | 'branch_write';
+export type AgentPermissionProfile = 'read_only' | 'brain_write' | 'branch_write' | 'research_web';
 
 export const RESEARCHER_SPEC: AgentSpec = {
   apiVersion: 'softwareagents.io/v1alpha1',

@@ -15,7 +15,8 @@ export type ContainmentRule =
   | 'gh'
   | 'protected_write'
   | 'outside_worktree'
-  | 'unparseable';
+  | 'unparseable'
+  | 'research_budget';
 
 export type ContainmentVerdict =
   { allowed: true } | { allowed: false; rule: ContainmentRule; reason: string };
@@ -285,6 +286,7 @@ const RULE_ACTIONS: Readonly<Record<ContainmentRule, PolicyAction>> = {
   protected_write: 'touch_protected_path',
   outside_worktree: 'touch_protected_path',
   unparseable: 'touch_protected_path',
+  research_budget: 'web_research',
 };
 
 /** policy.ts decides for the agent actor. Both actions are level-independent for agents
@@ -298,6 +300,7 @@ export function containmentDecision(rule: ContainmentRule): PolicyDecision {
 }
 
 export interface ContainmentContext {
+  research?: import('./marketContainment.js').MarketContainment;
   worktreeRoot: string;
   projectId: string;
   taskKey: string;

@@ -6,9 +6,10 @@
 | Architect            | TechnicalDesign, ADR, TaskDAG | brain_write  | high_reasoning  |
 | Developer            | commits, tests                | branch_write | coding          |
 | Reviewer             | ReviewReport                  | read_only    | high_reasoning  |
+| Mercado              | MarketBrief                   | research_web | research        |
 | QA                   | TestReport                    | read_only    | test_analysis   |
 
-These Platform templates define the initial vertical slice; PO, Market, Designer
+These Platform templates define the initial vertical slice; PO, Designer
 and Specialist are deferred. No concrete model is selected. An externally selected
 fallback must satisfy the capability and permission checks.
 

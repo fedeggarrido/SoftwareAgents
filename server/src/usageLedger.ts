@@ -1,6 +1,15 @@
 import type { ProjectOperatorConfig, TelemetryConfig } from '../../core/src/project.js';
+import { MARKET_ROLE } from './constants.js';
 import { addTelemetryTotals, emptyTelemetryTotals } from './telemetryCommand.js';
 import type { ExecutionRecord, TaskRecord } from './workstore/WorkStore.js';
+
+/** listUsage is Project-scoped. Count all attempts, including failed/cancelled runs. */
+export function marketRunsToday(
+  entries: readonly Pick<UsageEntry, 'role' | 'day'>[],
+  day = new Date().toISOString().slice(0, 10),
+): number {
+  return entries.filter((entry) => entry.role === MARKET_ROLE && entry.day === day).length;
+}
 
 export interface UsageEntry {
   /** Absent/null in historical rows: never infer a prefix from the old prompt hash. */

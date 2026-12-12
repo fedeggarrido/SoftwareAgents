@@ -22,6 +22,8 @@ const routine: PolicyOutcome[] = [
   'allow',
 ];
 const expected: Record<PolicyAction, PolicyOutcome[]> = {
+  web_research: Array(5).fill('deny'),
+  external_experiment: gate,
   launch_execution: reversible,
   autopilot_toggle: routine,
   answer_decision: gate,
@@ -48,17 +50,21 @@ describe('deterministic policy', () => {
         actor,
         level,
         outcome:
-          actor === 'human'
-            ? 'allow'
-            : actor === 'agent' && ['push_main', 'bypass_permissions'].includes(action)
+          action === 'external_experiment'
+            ? 'require_human'
+            : action === 'web_research'
               ? 'deny'
-              : expected[action][index],
+              : actor === 'human'
+                ? 'allow'
+                : actor === 'agent' && ['push_main', 'bypass_permissions'].includes(action)
+                  ? 'deny'
+                  : expected[action][index],
       })),
     ),
   );
   it('covers the complete action catalogue', () => {
     expect(Object.keys(expected).sort()).toEqual(Object.keys(POLICY_ACTIONS).sort());
-    expect(cases).toHaveLength(240);
+    expect(cases).toHaveLength(270);
   });
   it.each(cases)('$action / $actor / $level => $outcome', ({ action, actor, level, outcome }) => {
     const decision = evaluatePolicy(action, actor, level);

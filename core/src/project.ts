@@ -49,6 +49,7 @@ export interface ClickUpMirrorConfig {
 
 /** Operator-owned policy in ~/.pixel-agents/config.json, never in Project Brain. */
 export interface ProjectOperatorConfig {
+  market?: MarketOperatorConfig;
   wip?: { running?: number; review?: number };
   research?: import('./research.js').ResearchOperatorConfig;
   autonomyLevel: AutonomyLevel;
@@ -87,6 +88,15 @@ export interface ProjectOperatorConfig {
     maxTokensPerDay?: number;
   };
   autopilot?: ProjectAutopilotConfig;
+}
+
+export interface MarketOperatorConfig {
+  enabled: boolean;
+  webMode: 'public' | 'off';
+  webAllowlist: string[];
+  maxMinutesPerRun: number;
+  maxWebCalls: number;
+  maxRunsPerDay: number;
 }
 
 export interface ProjectConfig {

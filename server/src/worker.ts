@@ -66,6 +66,7 @@ import { DeveloperGuardError, developerGuardFailure } from './developerFailure.j
 import { type CriterionResult, EvalCriterionTerminationError } from './evalCriteria.js';
 import { assertEvalRunAllowed } from './evalGuard.js';
 import { EvalIntegrityError } from './evalIntegrity.js';
+import { evalGit as git } from './evalTasks.js';
 import {
   closeAvailabilityDecisions,
   escalateUnavailable,
@@ -123,6 +124,7 @@ import {
   type TierSelection,
   validateModelTierSupport,
 } from './modelTiers.js';
+import { type OpportunityOptions, runOpportunityWorker } from './opportunityWorker.js';
 import { resolveInside } from './pathGuard.js';
 import { evaluatePolicy, type PolicyDecision } from './policy.js';
 import { loadProjectConfig } from './projectConfig.js';
@@ -191,6 +193,7 @@ import {
   failureDiagnostic,
   legacyMachinePolicy,
   loadWorkerAgentSpec,
+  requireGitIdentity,
   workerCommitSubject,
   workerRole,
 } from './workerSupport.js';
@@ -211,33 +214,13 @@ export interface WorkerArgs {
   selectExecutor?: boolean;
 }
 
-function git(cwd: string, args: string[]): string {
-  return execFileSync('git', args, {
-    env: withoutOperatorToken(process.env),
-    cwd,
-    encoding: 'utf8',
-    windowsHide: true,
-  }).trim();
-}
-
-function requireGitIdentity(cwd: string): void {
-  try {
-    for (const identity of ['GIT_AUTHOR_IDENT', 'GIT_COMMITTER_IDENT'])
-      execFileSync('git', ['var', identity], {
-        env: withoutOperatorToken(process.env),
-        cwd,
-        encoding: 'utf8',
-        windowsHide: true,
-        stdio: ['ignore', 'pipe', 'pipe'],
-      });
-  } catch {
-    throw new CliUsageError(
-      'worker run requires valid Git author and committer identity; configure it before launching',
-    );
-  }
-}
-
 export interface WorkerOptions {
+  opportunity?: {
+    requestRef: string;
+    config: ProjectConfig;
+    store: WorkStore;
+    options?: OpportunityOptions;
+  };
   cwd?: string;
   /** Trusted feature CLI entry; reuses admission, leases and executor containment. */
   requirements?: RequirementsRequest;
@@ -271,6 +254,7 @@ export interface WorkerOptions {
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 
 export interface WorkerResult {
+  opportunity?: Awaited<ReturnType<typeof runOpportunityWorker>>;
   branch: string;
   commit: string | null;
   stat: string;
@@ -296,13 +280,27 @@ export async function runWorker(
   args: WorkerArgs,
   options: WorkerOptions = {},
 ): Promise<WorkerResult> {
-  if (options.evaluation) return runWorkerExecution(args, options);
-  // SA-026 currently verifies Windows creation identities/trees only. Refuse
-  // before creating state, claiming a lease, probing or preparing any work.
-  if (process.platform !== 'win32')
+  if (!options.evaluation && process.platform !== 'win32')
     throw new CliUsageError(
       'worker run requires Windows: POSIX process-tree recovery is not supported',
     );
+  if (options.opportunity) {
+    const { requestRef, config, store, options: marketOptions } = options.opportunity;
+    if (args.task !== requestRef) throw new Error('Opportunity worker request binding changed');
+    if (store.projectId !== config.project.id)
+      throw new Error('Opportunity Project binding changed');
+    requireGitIdentity(config.repoRoot);
+    const opportunity = await runOpportunityWorker(requestRef, config, store, marketOptions);
+    const task = store.getTask(opportunity.key);
+    if (!task?.branch) throw new Error('Opportunity worker lost its registered branch');
+    return {
+      branch: task.branch,
+      commit: task.review_ref?.sha ?? null,
+      stat: '',
+      opportunity,
+    };
+  }
+  if (options.evaluation) return runWorkerExecution(args, options);
   const cwd = options.cwd ?? process.cwd();
   const config = loadProjectConfig(cwd, true);
   if (!config)

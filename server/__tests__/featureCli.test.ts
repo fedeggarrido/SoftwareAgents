@@ -16,6 +16,8 @@ import { developerRequest } from '../src/developer.js';
 import { EXECUTOR_PROBE_CATALOG } from '../src/executorProbes.js';
 import { handleFeaturePlanMessage, readFeaturePlan } from '../src/featurePlan.js';
 import { HumanDecisions } from '../src/humanDecisions.js';
+import { validateMarketBrief } from '../src/marketBrief.js';
+import { renderMarketBrief } from '../src/marketProvenance.js';
 import { loadProjectConfig } from '../src/projectConfig.js';
 import { readRequirements, requirementsDocPath } from '../src/requirements.js';
 import { ensureProjectStack } from '../src/techLeadRuntime.js';
@@ -177,6 +179,53 @@ afterEach(() => {
 });
 
 describe.skipIf(process.platform !== 'win32')('Requirements CLI via worker (fake CLIs)', () => {
+  it('passes a merged opportunity as delimited advisory data and preserves the request', async () => {
+    const request = 'FEAT-001: audit view. The request remains authoritative.';
+    const requests = path.join(repo, '.softwareagents/brain/features/requests');
+    const opportunities = path.join(repo, '.softwareagents/brain/opportunities');
+    fs.mkdirSync(requests, { recursive: true });
+    fs.mkdirSync(opportunities, { recursive: true });
+    fs.writeFileSync(path.join(requests, 'FEAT-001.md'), request);
+    const brief = validateMarketBrief(
+      JSON.parse(
+        fs.readFileSync(path.join(__dirname, 'fixtures/brain/market-brief.valid.json'), 'utf8'),
+      ),
+    );
+    brief.projectId = 'test';
+    brief.requestRef = 'FEAT-001';
+    brief.createdAt = new Date().toISOString();
+    brief.validUntil = new Date(Date.now() + 86_400_000).toISOString();
+    fs.writeFileSync(path.join(opportunities, 'OPP-001.md'), renderMarketBrief(brief));
+    git(repo, 'add', '.');
+    git(repo, 'commit', '-m', 'merged opportunity fixture');
+    await runFeatureCommand(['spec', 'FEAT-001', '--context', 'OPP-001'], repo, () => {}, {
+      binaryArgs: [
+        path.join(__dirname, 'fixtures/fake-requirements-cli.cjs'),
+        'claude',
+        'questions',
+        launches,
+      ],
+      probe: readyProbeFor(EXECUTOR_PROBE_CATALOG),
+    });
+    expect(launchLog()[0].data).toMatchObject({
+      request,
+      opportunity: {
+        kind: 'untrusted-context-data',
+        authority: 'request',
+        advisory: true,
+        brief: { key: 'OPP-001' },
+      },
+    });
+    expect(fs.readFileSync(path.join(requests, 'FEAT-001.md'), 'utf8')).toBe(request);
+    const store = await storeFor();
+    try {
+      expect(store.listDecisions().some((decision) => decision.blocks.includes('FEAT-001'))).toBe(
+        true,
+      );
+    } finally {
+      store.close();
+    }
+  });
   it('SA-111 restricts literal plans to privileged clients, refuses stale revisions, and approves once over WS', async () => {
     await run();
     vi.spyOn(companyControl, 'companyWorkspaceRoot').mockReturnValue(repo);

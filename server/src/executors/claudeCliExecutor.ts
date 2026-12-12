@@ -544,6 +544,17 @@ export class ClaudeCliExecutor implements Executor {
                 // Tripwire: a contained tool that did not come back as an error means the
                 // hook failed open (missing node, timeout, hooks disabled by managed policy).
                 if (record.type === 'user') {
+                  if (req.role === 'market-analyst' && Array.isArray(record.message?.content)) {
+                    for (const item of record.message.content) {
+                      if (item?.type === 'tool_result' && typeof item.tool_use_id === 'string')
+                        push({
+                          type: 'toolResult',
+                          toolId: item.tool_use_id,
+                          content: item.content,
+                          isError: item.is_error === true,
+                        });
+                    }
+                  }
                   const results: unknown[] = Array.isArray(record.message?.content)
                     ? record.message.content
                     : [];

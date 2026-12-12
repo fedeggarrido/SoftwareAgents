@@ -102,6 +102,7 @@ it.each(['READY', 'RUNNING'] as const)(
       }).events)
         events.push(event);
       expect(events).toEqual([
+        { type: 'admissionSkipped', reason: 'slice_pending' },
         { type: 'finished', exitCode: 0, resultSummary: 'skipped: slice_pending' },
       ]);
       expect(start).not.toHaveBeenCalled();

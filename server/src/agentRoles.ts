@@ -44,6 +44,7 @@ export type Department =
   'Dirección' | 'Ingeniería' | 'Diseño' | 'Calidad' | 'Análisis' | 'Sesiones';
 
 const SPECIALISTS: Record<string, [string, Department]> = {
+  'market-analyst': ['Mercado', 'Análisis'],
   'tech-lead': ['Tech Lead', 'Ingeniería'],
   researcher: ['Investigador', 'Análisis'],
   'product-designer': ['Principal Product Designer', 'Diseño'],

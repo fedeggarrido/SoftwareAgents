@@ -54,6 +54,8 @@ export type ExecutionEvent =
   | { type: 'telemetry'; observation: TelemetryObservation }
   | { type: 'started'; sessionId: string; pid: number; startedAt: string }
   | { type: 'toolUse'; toolId: string; toolName: string; input: unknown }
+  | { type: 'toolResult'; toolId: string; content: unknown; isError: boolean }
+  | { type: 'admissionSkipped'; reason: string }
   | { type: 'usage'; inputTokens: number; outputTokens: number }
   | { type: 'rateLimit'; retryAfterSec: number; message: string; capacity?: CapacitySnapshot }
   | { type: 'output'; text: string; stream: 'stdout' | 'stderr' }

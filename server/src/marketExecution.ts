@@ -1,6 +1,6 @@
 import type { ProjectConfig } from '../../core/src/project.js';
 import { compileAgent } from './agentCompiler.js';
-import { MARKET_ROLE } from './constants.js';
+import { MARKET_ROLE, USAGE_BUDGET_MINUTE_MS } from './constants.js';
 import { executorAuthorityBlock } from './executorAvailability.js';
 import { observeExecutors, type ProbeRunner } from './executorProbes.js';
 import type { ExecutionEvent, Executor } from './executors/executor.js';
@@ -17,6 +17,12 @@ import { usageEntry } from './usageLedger.js';
 import type { WorkerLifecycle } from './workerLifecycle.js';
 import type { WorkStore } from './workstore/WorkStore.js';
 
+/** Admission is a runtime fact; model summary text cannot claim a skipped launch. */
+function* marketSkipped(reason: string): Generator<ExecutionEvent> {
+  yield { type: 'admissionSkipped', reason };
+  yield { type: 'finished', exitCode: 0, resultSummary: `skipped: ${reason}` };
+}
+
 /** Optional market runs use machine admission and the Project ledger, never a quota override.
  * The opportunity command supplies a registered task and validated HumanDecision context.
  */
@@ -27,6 +33,7 @@ export function marketExecutor(
   lifecycle: WorkerLifecycle,
   projectBrainSha: string,
   probe?: ProbeRunner,
+  budget?: { deadline: number; remainingWebCalls: number },
 ): Executor {
   return {
     id: underlying.id,
@@ -53,6 +60,14 @@ export function marketExecutor(
               'Market requires a Claude research_web declaration and bounded context',
             );
           const operator = marketConfig(config.operator.market);
+          if (budget) {
+            operator.maxWebCalls = Math.min(operator.maxWebCalls, budget.remainingWebCalls);
+            operator.maxMinutesPerRun = Math.min(
+              operator.maxMinutesPerRun,
+              (budget.deadline - Date.now()) / USAGE_BUDGET_MINUTE_MS,
+            );
+            if (operator.maxMinutesPerRun <= 0) throw new Error('Market time budget exhausted');
+          }
           const decision = request.taskData.market.confidentialContextDecision;
           const trustedDecision =
             decision &&
@@ -75,7 +90,7 @@ export function marketExecutor(
               withinBudget: operator.maxWebCalls > 0,
             });
             if (policy.outcome !== 'allow') {
-              yield { type: 'finished', exitCode: 0, resultSummary: `skipped: ${policy.reason}` };
+              yield* marketSkipped(policy.reason);
               return;
             }
           }
@@ -104,11 +119,7 @@ export function marketExecutor(
           };
           const preflight = eligible({ status: 'go', concurrencyLimit: 1, reason: 'preflight' });
           if (preflight.status === 'skipped' || cancelled) {
-            yield {
-              type: 'finished',
-              exitCode: 0,
-              resultSummary: `skipped: ${cancelled ? 'cancelled' : preflight.reason}`,
-            };
+            yield* marketSkipped(cancelled ? 'cancelled' : preflight.reason);
             return;
           }
           const availability = await observeExecutors(
@@ -153,21 +164,13 @@ export function marketExecutor(
             };
           });
           if (!admission) {
-            yield {
-              type: 'finished',
-              exitCode: 0,
-              resultSummary: 'skipped: machine admission busy',
-            };
+            yield* marketSkipped('machine admission busy');
             return;
           }
           const { slot, selection } = admission;
           if (!slot || admission.decision.status === 'skipped' || !selection.choice || cancelled) {
             slot?.release();
-            yield {
-              type: 'finished',
-              exitCode: 0,
-              resultSummary: `skipped: ${admission.decision.reason}`,
-            };
+            yield* marketSkipped(admission.decision.reason);
             return;
           }
           const execution = {
@@ -200,7 +203,7 @@ export function marketExecutor(
                   row.started_at.slice(0, 10) === execution.started_at.slice(0, 10),
               ).length;
             if (registeredToday > operator.maxRunsPerDay) {
-              yield { type: 'finished', exitCode: 0, resultSummary: 'skipped: maxRunsPerDay' };
+              yield* marketSkipped('maxRunsPerDay');
               return;
             }
             await lifecycle.running(() => active?.cancel());
@@ -225,8 +228,10 @@ export function marketExecutor(
                 slot.setSession(event.sessionId);
               }
               if (event.type === 'usage') {
-                attributes['gen_ai.usage.input_tokens'] = event.inputTokens;
-                attributes['gen_ai.usage.output_tokens'] = event.outputTokens;
+                attributes['gen_ai.usage.input_tokens'] =
+                  Number(attributes['gen_ai.usage.input_tokens'] ?? 0) + event.inputTokens;
+                attributes['gen_ai.usage.output_tokens'] =
+                  Number(attributes['gen_ai.usage.output_tokens'] ?? 0) + event.outputTokens;
               }
               if (event.type === 'finished') {
                 closed = true;

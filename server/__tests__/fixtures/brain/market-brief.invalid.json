@@ -1,0 +1,109 @@
+{
+  "schemaVersion": "v1alpha1",
+  "type": "opportunity_check",
+  "key": "OPP-001",
+  "projectId": "softwareagents",
+  "requestRef": "FEAT-005",
+  "createdAt": "2026-12-12T00:00:00Z",
+  "validUntil": "2027-01-12T00:00:00Z",
+  "scope": {
+    "question": "?Hay demanda?",
+    "inScope": [
+      "Espa?a"
+    ],
+    "outOfScope": [],
+    "markets": [
+      "Espa?a"
+    ]
+  },
+  "recommendation": {
+    "verdict": "test_first",
+    "reasons": [
+      {
+        "reason": "Faltan ventas",
+        "evidenceRefs": [
+          "E1"
+        ]
+      }
+    ],
+    "alternatives": [
+      "Cerrar"
+    ],
+    "uncertainty": "high",
+    "attention": true
+  },
+  "offer": {
+    "oneLiner": "Informe sectorial",
+    "notIncluded": []
+  },
+  "problem": {
+    "who": "Pymes",
+    "pain": "Tiempo",
+    "currentAlternative": "Manual"
+  },
+  "buyer": {
+    "segment": "Pymes",
+    "payer": "Direcci?n",
+    "channel": "Venta directa",
+    "closer": "Operador"
+  },
+  "value": {
+    "argument": "Ahorrar tiempo",
+    "priceHypothesis": {
+      "value": 20,
+      "currency": "EUR",
+      "class": "assumed"
+    },
+    "priceObjection": "Demanda incierta"
+  },
+  "evidence": [
+    {
+      "id": "E1",
+      "side": "for",
+      "claim": "No hay ventas observadas",
+      "kind": "opinion",
+      "source": {
+        "docPath": "brain/MARKET.md",
+        "title": "Hip?tesis",
+        "locator": "Demanda",
+        "retrievedAt": "2026-12-12T00:00:00Z"
+      },
+      "limitations": [
+        "Sin ventas"
+      ],
+      "support": "weak"
+    }
+  ],
+  "riskiestAssumption": "Alguien pagar?",
+  "killCriteria": [
+    "Cero ventas"
+  ],
+  "experiments": [
+    {
+      "hypothesis": "Hay compradores",
+      "method": "Prueba manual",
+      "metric": "Ventas",
+      "successThreshold": "Una venta",
+      "killThreshold": "Cero ventas",
+      "durationDays": 7,
+      "costEstimate": {
+        "value": 0,
+        "class": "assumed"
+      },
+      "externalEffects": [],
+      "reversible": true,
+      "materials": [
+        "Borrador"
+      ]
+    }
+  ],
+  "principleRefs": [
+    "P4",
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "N5"
+  ],
+  "openQuestions": []
+}

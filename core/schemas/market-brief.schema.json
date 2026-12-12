@@ -1,0 +1,674 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "type",
+    "key",
+    "projectId",
+    "requestRef",
+    "createdAt",
+    "validUntil",
+    "scope",
+    "recommendation",
+    "offer",
+    "problem",
+    "buyer",
+    "value",
+    "evidence",
+    "riskiestAssumption",
+    "killCriteria",
+    "experiments",
+    "principleRefs",
+    "openQuestions"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "v1alpha1"
+    },
+    "type": {
+      "const": "opportunity_check"
+    },
+    "key": {
+      "type": "string",
+      "pattern": "^OPP-[0-9]{3}$"
+    },
+    "projectId": {
+      "$ref": "#/definitions/text"
+    },
+    "requestRef": {
+      "type": "string",
+      "pattern": "^(FEAT|IDEA)-[0-9]{3}$"
+    },
+    "createdAt": {
+      "$ref": "#/definitions/date"
+    },
+    "validUntil": {
+      "$ref": "#/definitions/date"
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "question",
+        "inScope",
+        "outOfScope",
+        "markets"
+      ],
+      "properties": {
+        "question": {
+          "$ref": "#/definitions/text"
+        },
+        "inScope": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/definitions/text"
+          }
+        },
+        "outOfScope": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/definitions/text"
+          }
+        },
+        "markets": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/definitions/text"
+          }
+        }
+      }
+    },
+    "recommendation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "reasons",
+        "alternatives",
+        "uncertainty",
+        "attention"
+      ],
+      "properties": {
+        "verdict": {
+          "enum": [
+            "proceed",
+            "proceed_with_changes",
+            "test_first",
+            "park"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "reason",
+              "evidenceRefs"
+            ],
+            "properties": {
+              "reason": {
+                "$ref": "#/definitions/text"
+              },
+              "evidenceRefs": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 100,
+                "items": {
+                  "$ref": "#/definitions/text"
+                }
+              }
+            }
+          }
+        },
+        "alternatives": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/definitions/text"
+          }
+        },
+        "uncertainty": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "attention": {
+          "type": "boolean"
+        }
+      }
+    },
+    "offer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "oneLiner",
+        "notIncluded"
+      ],
+      "properties": {
+        "oneLiner": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^(?![\\s\\S]*(?:<[^>]*>|!\\[[^\\]]*\\]\\s*(?:\\(|\\[)))[\\s\\S]*$"
+        },
+        "notIncluded": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/definitions/text"
+          }
+        }
+      }
+    },
+    "problem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "who",
+        "pain",
+        "currentAlternative"
+      ],
+      "properties": {
+        "who": {
+          "$ref": "#/definitions/text"
+        },
+        "pain": {
+          "$ref": "#/definitions/text"
+        },
+        "currentAlternative": {
+          "$ref": "#/definitions/text"
+        }
+      }
+    },
+    "buyer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "segment",
+        "payer",
+        "channel",
+        "closer"
+      ],
+      "properties": {
+        "segment": {
+          "$ref": "#/definitions/text"
+        },
+        "payer": {
+          "$ref": "#/definitions/text"
+        },
+        "channel": {
+          "$ref": "#/definitions/text"
+        },
+        "closer": {
+          "$ref": "#/definitions/text"
+        }
+      }
+    },
+    "value": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "argument",
+        "priceHypothesis",
+        "priceObjection"
+      ],
+      "properties": {
+        "argument": {
+          "$ref": "#/definitions/text"
+        },
+        "priceHypothesis": {
+          "$ref": "#/definitions/figure"
+        },
+        "priceObjection": {
+          "$ref": "#/definitions/text"
+        }
+      }
+    },
+    "sustainability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scenarios"
+      ],
+      "properties": {
+        "horizonMonths": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1200
+        },
+        "scenarios": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "margin",
+              "cashRisks",
+              "collectionRisks"
+            ],
+            "properties": {
+              "name": {
+                "enum": [
+                  "pessimistic",
+                  "base",
+                  "optimistic"
+                ]
+              },
+              "margin": {
+                "$ref": "#/definitions/figure"
+              },
+              "cashRisks": {
+                "type": "array",
+                "minItems": 0,
+                "maxItems": 100,
+                "items": {
+                  "$ref": "#/definitions/text"
+                }
+              },
+              "collectionRisks": {
+                "type": "array",
+                "minItems": 0,
+                "maxItems": 100,
+                "items": {
+                  "$ref": "#/definitions/text"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "baseRate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claim",
+        "figure",
+        "evidenceRef"
+      ],
+      "properties": {
+        "claim": {
+          "$ref": "#/definitions/text"
+        },
+        "figure": {
+          "$ref": "#/definitions/figure"
+        },
+        "evidenceRef": {
+          "$ref": "#/definitions/text"
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/definitions/evidence"
+      }
+    },
+    "noCounterEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "queries",
+        "explanation"
+      ],
+      "properties": {
+        "queries": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/definitions/text"
+          },
+          "uniqueItems": true
+        },
+        "explanation": {
+          "$ref": "#/definitions/text"
+        }
+      }
+    },
+    "riskiestAssumption": {
+      "$ref": "#/definitions/text"
+    },
+    "killCriteria": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/definitions/text"
+      }
+    },
+    "experiments": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/definitions/experiment"
+      }
+    },
+    "principleRefs": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 100,
+      "items": {
+        "enum": [
+          "P1",
+          "P2",
+          "P3",
+          "P4",
+          "P5",
+          "P6",
+          "P7",
+          "P8",
+          "P9",
+          "P10",
+          "P11",
+          "P12",
+          "P13",
+          "N1",
+          "N2",
+          "N3",
+          "N4",
+          "N5"
+        ]
+      }
+    },
+    "openQuestions": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/definitions/text"
+      }
+    },
+    "trace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "executionId",
+        "agentTemplateVersion",
+        "executor",
+        "budgetUsed"
+      ],
+      "properties": {
+        "executionId": {
+          "$ref": "#/definitions/text"
+        },
+        "agentTemplateVersion": {
+          "$ref": "#/definitions/text"
+        },
+        "executor": {
+          "$ref": "#/definitions/text"
+        },
+        "budgetUsed": {
+          "$ref": "#/definitions/figure"
+        }
+      }
+    }
+  },
+  "definitions": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "pattern": "^(?![\\s\\S]*(?:<[^>]*>|!\\[[^\\]]*\\]\\s*(?:\\(|\\[)))[\\s\\S]*$"
+    },
+    "date": {
+      "type": "string",
+      "maxLength": 40,
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z$"
+    },
+    "figure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "class"
+      ],
+      "properties": {
+        "value": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "currency": {
+          "$ref": "#/definitions/text"
+        },
+        "period": {
+          "$ref": "#/definitions/text"
+        },
+        "unit": {
+          "$ref": "#/definitions/text"
+        },
+        "class": {
+          "enum": [
+            "observed",
+            "estimated",
+            "assumed",
+            "unknown"
+          ]
+        },
+        "evidenceRef": {
+          "$ref": "#/definitions/text"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "class": {
+                "const": "observed"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "evidenceRef"
+            ],
+            "properties": {
+              "evidenceRef": {
+                "$ref": "#/definitions/text"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "side",
+        "claim",
+        "kind",
+        "source",
+        "limitations",
+        "support"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/text"
+        },
+        "side": {
+          "enum": [
+            "for",
+            "against"
+          ]
+        },
+        "claim": {
+          "$ref": "#/definitions/text"
+        },
+        "kind": {
+          "enum": [
+            "opinion",
+            "anecdote",
+            "behavior",
+            "commitment",
+            "market_data"
+          ]
+        },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "title",
+            "locator",
+            "retrievedAt"
+          ],
+          "properties": {
+            "url": {
+              "type": "string",
+              "maxLength": 2048,
+              "pattern": "^https?://[^\\s]+$"
+            },
+            "docPath": {
+              "$ref": "#/definitions/text"
+            },
+            "title": {
+              "$ref": "#/definitions/text"
+            },
+            "locator": {
+              "$ref": "#/definitions/text"
+            },
+            "retrievedAt": {
+              "$ref": "#/definitions/date"
+            }
+          },
+          "oneOf": [
+            {
+              "properties": {
+                "url": {}
+              },
+              "required": [
+                "url"
+              ]
+            },
+            {
+              "properties": {
+                "docPath": {}
+              },
+              "required": [
+                "docPath"
+              ]
+            }
+          ]
+        },
+        "limitations": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/definitions/text"
+          }
+        },
+        "support": {
+          "enum": [
+            "direct",
+            "indirect",
+            "weak"
+          ]
+        },
+        "retrievalStatus": {
+          "enum": [
+            "fetched",
+            "seen_in_search",
+            "not_retrieved",
+            "internal"
+          ]
+        }
+      }
+    },
+    "experiment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hypothesis",
+        "method",
+        "metric",
+        "successThreshold",
+        "killThreshold",
+        "durationDays",
+        "costEstimate",
+        "externalEffects",
+        "reversible",
+        "materials"
+      ],
+      "properties": {
+        "hypothesis": {
+          "$ref": "#/definitions/text"
+        },
+        "method": {
+          "$ref": "#/definitions/text"
+        },
+        "metric": {
+          "$ref": "#/definitions/text"
+        },
+        "successThreshold": {
+          "$ref": "#/definitions/text"
+        },
+        "killThreshold": {
+          "$ref": "#/definitions/text"
+        },
+        "durationDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650
+        },
+        "costEstimate": {
+          "$ref": "#/definitions/figure"
+        },
+        "maxSpend": {
+          "$ref": "#/definitions/figure"
+        },
+        "externalEffects": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 100,
+          "items": {
+            "enum": [
+              "publish",
+              "contact",
+              "spend",
+              "charge",
+              "collect_personal_data"
+            ]
+          }
+        },
+        "reversible": {
+          "type": "boolean"
+        },
+        "requiresHuman": {
+          "type": "boolean"
+        },
+        "materials": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/definitions/text"
+          }
+        }
+      }
+    }
+  }
+}

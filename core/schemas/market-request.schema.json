@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {
+    "confidentiality": {
+      "enum": [
+        "public",
+        "confidential"
+      ]
+    },
+    "publicSummary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600,
+      "pattern": "^(?![\\s\\S]*(?:<[^>]*>|!\\[[^\\]]*\\]\\s*(?:\\(|\\[)))[\\s\\S]*$"
+    }
+  }
+}

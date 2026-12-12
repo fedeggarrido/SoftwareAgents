@@ -53,7 +53,7 @@ Aceptada por Fede el 2026-12-11 (SA-069), con P11 reescrito tras revisar las fue
 1. **Un solo rol, `market-analyst`.** En la oficina se llama «Mercado», departamento Análisis. Complementa al PO, pero no tiene su autoridad. Etiqueta decidida por Fede en SA-069 (2026-12-11): «Mercado».
 2. **Referentes como principios.** El agente sigue 13 principios parafraseados (P1–P13), sin nombres. Cada principio tiene en [la procedencia](../agents/market-analyst.provenance.yaml) al menos una influencia, con su fuerza y su fuente. La regla común de referentes vive en [RULES.md](../../.softwareagents/brain/RULES.md).
 3. **Autoridad advisory.** El veredicto es `proceed`, `proceed_with_changes`, `test_first` o `park`. Un warning (`recommendation.attention: true`) es una marca visible, no un gate. El agente nunca bloquea. No hay umbrales automáticos.
-4. **Entrada por fases** (Option D). La fase A queda en F1 con prioridad low; la fase B en Later, colgando de SA-047.
+4. **Entrada por fases** (Option D). La fase A queda en F1 con prioridad low; la fase B se adelanta por decisión de Fede (ver «Activación de la fase B»).
 5. **Checklist manual.** [OPPORTUNITY_CHECK.md](../../.softwareagents/templates/OPPORTUNITY_CHECK.md) recoge P1–P13 como preguntas, con los mismos campos que el MarketBrief.
 
 ### Enmienda 2026-12-12: de analista a director de negocio (decidida por Fede)
@@ -167,6 +167,15 @@ Hasta que SA-072 añada el parser de `projects.<id>.market`, estos valores viven
 - 1 ejecución por check, con un máximo de 15 minutos y 20 llamadas web.
 - 2 checks al día por proyecto.
 - Web desactivada para peticiones `confidential` sin `publicSummary`.
+
+### Activación de la fase B (SA-070, 2026-12-12)
+
+- **Disparador:** Fede decide adelantar la fase B sin esperar a que SA-047 se cierre ni a las 2 features reales con merge. Motivo: el agente pasa a dirigir el negocio (enmienda del 2026-12-12) y la prueba manual de SA-069 mostró que la checklist sí cambia decisiones (tumbó 2 ideas con datos). Riesgo aceptado: el pipeline de features aún no está probado con 2 features reales.
+- **Agent Registry completo:** no se activa. `market-analyst` usa AgentSpec v1alpha1 con un solo perfil nuevo; revisar cuando haya un séptimo rol o perfiles por proyecto.
+- **webMode por defecto:** `public`. Una petición `confidential` solo sale a la web a través de su `publicSummary`; sin él, web desactivada.
+- **Topes iniciales:** `maxMinutesPerRun` 15, `maxWebCalls` 20, `maxRunsPerDay` 2. Viven aquí hasta que SA-072 añada el parser de `projects.<id>.market`.
+- **OPP-001:** petición [FEAT-005](../../.softwareagents/brain/features/requests/FEAT-005.md), `confidential` con `publicSummary`.
+- **Executor de research_web:** solo Claude hasta la verificación de SA-072; Codex queda fuera de la búsqueda web por ahora.
 
 ## Why
 

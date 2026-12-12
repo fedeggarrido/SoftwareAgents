@@ -530,3 +530,9 @@ export const CLICKUP_SYNC_INTERVAL_MS = 5 * 60_000;
 export const CLICKUP_COMMENT_PAGE_SIZE = 25;
 export const CLICKUP_COMMENT_PAGES_MAX = 20;
 export const CLICKUP_SECRETS_FILE = 'secrets.json';
+
+// Market Brief v1alpha1 runtime policy (SA-071).
+export const MARKET_RUNTIME_FIELDS = new Set(['trace', 'retrievalStatus', 'requiresHuman']);
+export const MARKET_PROCEED_EVIDENCE_KINDS = new Set(['behavior', 'commitment', 'market_data']);
+export const MARKET_REQUEST_FIELDS = new Set(['confidentiality', 'publicSummary']);
+export const MARKET_YAML_MAX_ALIASES = 100;

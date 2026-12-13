@@ -582,6 +582,8 @@ export const SANDBOX_WORK = '/work';
 export const SANDBOX_HOME = '/home/agent';
 export const SANDBOX_RUNTIME = '/opt/pixel-agents/runtime';
 export const SANDBOX_HOOKS = '/opt/pixel-agents/hooks';
+/** Read-only repository metadata: agents may inspect history but never write `.git` (SA-062). */
+export const SANDBOX_GIT = '/opt/pixel-agents/repo.git';
 export const SANDBOX_USER = '1000:1000';
 export const SANDBOX_TMPFS = '/tmp:rw,nosuid,nodev,size=256m,mode=1777';
 export const SANDBOX_LABEL = 'pixel-agents.execution';

@@ -13,7 +13,12 @@ import {
   SANDBOX_WORK,
 } from '../constants.js';
 import { withoutOperatorToken } from '../featureIngress.js';
-import { type DockerSandboxLaunch, sandboxContainerName, sandboxMount } from './dockerSandbox.js';
+import {
+  type DockerSandboxLaunch,
+  sandboxContainerName,
+  type SandboxGit,
+  sandboxMount,
+} from './dockerSandbox.js';
 
 export type DockerCommandRunner = (args: string[]) => string;
 export const runDockerCommand: DockerCommandRunner = (args) =>
@@ -76,7 +81,15 @@ export function projectSandbox(
   const profile = sandboxProfile(executor);
   if (!fs.statSync(profile, { throwIfNoEntry: false })?.isDirectory())
     throw new Error(`Sandbox profile missing: run pixel-agents sandbox login ${executor}`);
-  return { config, executor, executionId, worktree, profile, deadlineAt };
+  return {
+    config,
+    executor,
+    executionId,
+    worktree,
+    profile,
+    deadlineAt,
+    git: sandboxGit(worktree),
+  };
 }
 
 /** Query labels as well as the deterministic name. Absence is success; daemon errors are not. */
@@ -114,4 +127,23 @@ export function assertSandboxSources(launch: DockerSandboxLaunch): void {
     sandboxMount({ source: resolved, target: SANDBOX_WORK }, true);
     if (!fs.statSync(resolved).isDirectory()) throw new Error('Sandbox mounts must be directories');
   }
+}
+
+/** Resolve a linked worktree (`.git` file + commondir) or a plain checkout; absent means no git. */
+export function sandboxGit(worktree: string): SandboxGit | undefined {
+  const dotGit = path.join(worktree, '.git');
+  const stat = fs.statSync(dotGit, { throwIfNoEntry: false });
+  if (!stat) return undefined;
+  if (stat.isDirectory()) return { commonDir: dotGit, worktreeGitDir: '' };
+  const gitDir = /^gitdir:\s*(.+)$/m.exec(fs.readFileSync(dotGit, 'utf8'))?.[1]?.trim();
+  if (!gitDir) throw new Error('Sandbox worktree has an unreadable .git file');
+  const absoluteGitDir = path.resolve(worktree, gitDir);
+  const commonDir = path.resolve(
+    absoluteGitDir,
+    fs.readFileSync(path.join(absoluteGitDir, 'commondir'), 'utf8').trim(),
+  );
+  const relative = path.relative(commonDir, absoluteGitDir);
+  if (relative.startsWith('..') || path.isAbsolute(relative))
+    throw new Error('Sandbox gitdir lies outside its common repository');
+  return { commonDir, worktreeGitDir: relative.split(path.sep).join('/') };
 }

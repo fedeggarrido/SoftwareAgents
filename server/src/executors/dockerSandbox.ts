@@ -1,6 +1,7 @@
 import type { DockerSandboxConfig } from '../../../core/src/project.js';
 import {
   SANDBOX_ENV_ALLOWLIST,
+  SANDBOX_GIT,
   SANDBOX_HOME,
   SANDBOX_HOOKS,
   SANDBOX_LABEL,
@@ -20,6 +21,11 @@ export interface SandboxMount {
   source: string;
   target: string;
 }
+/** Host git common dir and the worktree's gitdir relative to it (POSIX separators). */
+export interface SandboxGit {
+  commonDir: string;
+  worktreeGitDir: string;
+}
 export interface DockerSandboxLaunch {
   config: DockerSandboxConfig;
   executor: 'claude' | 'codex';
@@ -28,6 +34,7 @@ export interface DockerSandboxLaunch {
   profile: string;
   runtime?: string;
   hooks?: string;
+  git?: SandboxGit;
   /** Absolute epoch ms; the remaining wall time is computed when the container is launched. */
   deadlineAt?: number;
 }
@@ -114,6 +121,7 @@ export function dockerRunArgs(
       ? sandboxMount({ source: launch.runtime, target: SANDBOX_RUNTIME }, true)
       : []),
     ...(launch.hooks ? sandboxMount({ source: launch.hooks, target: SANDBOX_HOOKS }, true) : []),
+    ...(launch.git ? sandboxGitArgs(launch.git) : []),
     '-e',
     `HOME=${SANDBOX_HOME}`,
     ...(launch.executor === 'codex' ? ['-e', `CODEX_HOME=${SANDBOX_HOME}/.codex`] : []),
@@ -125,5 +133,25 @@ export function dockerRunArgs(
     `${Math.max(1, Math.ceil(timeoutMs / USAGE_BUDGET_SECOND_MS))}s`,
     binary,
     ...args,
+  ];
+}
+
+/** The worktree `.git` file names a host path; point git at the read-only mount instead. */
+function sandboxGitArgs(git: SandboxGit): string[] {
+  if (/(^|\/)\.\.(\/|$)/.test(git.worktreeGitDir))
+    throw new Error('Sandbox gitdir escapes its repository');
+  return [
+    ...sandboxMount({ source: git.commonDir, target: SANDBOX_GIT }, true),
+    '-e',
+    `GIT_DIR=${[SANDBOX_GIT, git.worktreeGitDir].filter(Boolean).join('/')}`,
+    '-e',
+    `GIT_WORK_TREE=${SANDBOX_WORK}`,
+    // Owner uid differs inside the container; trust only this mount, without writing config.
+    '-e',
+    'GIT_CONFIG_COUNT=1',
+    '-e',
+    'GIT_CONFIG_KEY_0=safe.directory',
+    '-e',
+    `GIT_CONFIG_VALUE_0=${SANDBOX_GIT}`,
   ];
 }

@@ -531,3 +531,22 @@ test.skipIf(process.platform !== 'win32')(
     }
   },
 );
+
+it('fails before allocating an OPP when Brain market context is missing', async () => {
+  const { config, store, publication } = await setup();
+  git(['rm', '-q', '.softwareagents/brain/MARKET.md']);
+  git(['commit', '-q', '-m', 'drop market context']);
+  const start = vi.fn();
+  try {
+    await expect(
+      runOpportunityWorker('FEAT-005', config, store, {
+        executor: { id: 'claude', start },
+        publish: publication,
+      }),
+    ).rejects.toThrow('Market context missing on main: .softwareagents/brain/MARKET.md');
+    expect(store.listTasks().filter((task) => task.key.startsWith('OPP-'))).toEqual([]);
+    expect(start).not.toHaveBeenCalled();
+  } finally {
+    store.close();
+  }
+});

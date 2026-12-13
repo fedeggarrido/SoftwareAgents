@@ -15,6 +15,7 @@ import {
 } from './constants.js';
 import { resolveCodexBinary } from './executors/codexCliExecutor.js';
 import { processCancellation } from './executors/processCancellation.js';
+import { sandboxProbeRunner } from './executors/sandboxProbes.js';
 import { withoutOperatorToken } from './featureIngress.js';
 import { resolveClaudeBinary } from './modelTiers.js';
 
@@ -266,7 +267,7 @@ export async function probeExecutor(
  */
 export async function observeExecutors(
   executors: readonly ExecutorId[],
-  operator: Pick<ProjectOperatorConfig, 'binaryPaths' | 'executors'>,
+  operator: Pick<ProjectOperatorConfig, 'binaryPaths' | 'executors' | 'sandbox'>,
   run: ProbeRunner = runProbe,
   now: () => number = Date.now,
 ): Promise<Partial<Record<ExecutorId, ExecutorObservation>>> {
@@ -285,9 +286,10 @@ export async function observeExecutors(
 /** Same resolution the Executors use; an invalid Operator override never falls back. */
 export function resolveExecutorBinary(
   executor: ExecutorId,
-  operator: Pick<ProjectOperatorConfig, 'binaryPaths'>,
+  operator: Pick<ProjectOperatorConfig, 'binaryPaths' | 'sandbox'>,
 ): string | undefined {
   try {
+    if (operator.sandbox) return executor;
     if (executor === 'codex') return resolveCodexBinary(operator);
     const configured = operator.binaryPaths?.claude;
     if (configured !== undefined) {
@@ -327,21 +329,22 @@ export class ExecutorMonitor {
 
   private key(
     executor: ExecutorId,
-    operator: Pick<ProjectOperatorConfig, 'binaryPaths' | 'executors'>,
+    operator: Pick<ProjectOperatorConfig, 'binaryPaths' | 'executors' | 'sandbox'>,
   ) {
+    if (operator.sandbox) return `${executor}\0docker\0${JSON.stringify(operator.sandbox)}`;
     return `${executor}\0${resolveExecutorBinary(executor, operator) ?? '<missing>'}\0${executor === 'claude' ? (operator.executors?.claude?.configDir ?? '') : ''}`;
   }
 
   observation(
     executor: ExecutorId,
-    operator: Pick<ProjectOperatorConfig, 'binaryPaths' | 'executors'>,
+    operator: Pick<ProjectOperatorConfig, 'binaryPaths' | 'executors' | 'sandbox'>,
   ): ExecutorObservation | undefined {
     return this.entries.get(this.key(executor, operator))?.observation;
   }
 
   isDue(
     executor: ExecutorId,
-    operator: Pick<ProjectOperatorConfig, 'binaryPaths' | 'executors'>,
+    operator: Pick<ProjectOperatorConfig, 'binaryPaths' | 'executors' | 'sandbox'>,
   ): boolean {
     const entry = this.entries.get(this.key(executor, operator));
     return !entry || (!entry.inflight && entry.nextAt <= this.now());
@@ -350,7 +353,7 @@ export class ExecutorMonitor {
   /** Probe now; resolves true when the published observation changed. */
   refresh(
     executor: ExecutorId,
-    operator: Pick<ProjectOperatorConfig, 'binaryPaths' | 'executors'>,
+    operator: Pick<ProjectOperatorConfig, 'binaryPaths' | 'executors' | 'sandbox'>,
   ): Promise<boolean> {
     const key = this.key(executor, operator);
     const entry = this.entries.get(key) ?? { nextAt: 0, failures: 0 };
@@ -359,13 +362,19 @@ export class ExecutorMonitor {
     const binary = resolveExecutorBinary(executor, operator);
     entry.inflight = (async () => {
       const result: ProbeResult = binary
-        ? await probeExecutor(executor, binary, (file, args) => {
-            const environment =
-              executor === 'claude'
-                ? claudeConfigEnvironment(operator.executors?.claude?.configDir)
-                : undefined;
-            return environment ? this.run(file, args, environment) : this.run(file, args);
-          }).catch(() => ({
+        ? await probeExecutor(
+            executor,
+            binary,
+            operator.sandbox
+              ? sandboxProbeRunner(executor, operator.sandbox, this.run)
+              : (file, args) => {
+                  const environment =
+                    executor === 'claude'
+                      ? claudeConfigEnvironment(operator.executors?.claude?.configDir)
+                      : undefined;
+                  return environment ? this.run(file, args, environment) : this.run(file, args);
+                },
+          ).catch(() => ({
             installation: 'unknown' as const,
             version: null,
             authentication: 'unknown' as const,

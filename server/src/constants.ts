@@ -568,3 +568,28 @@ export const AGENTLESS_MAX_SOURCE_BYTES = 12 * 1024;
 export const AGENTLESS_MAX_TERMS = 24;
 export const AGENTLESS_MIN_TERM_LENGTH = 3;
 export const AGENTLESS_MAX_OUTPUT_BYTES = 64 * 1024;
+
+// SA-058: shared execution and setup policy.
+export const DOCKER_SANDBOX_DEFAULTS = {
+  kind: 'docker',
+  image: 'pixel-agents-executor:sa-058',
+  cpus: 2,
+  memoryMb: 2048,
+  pidsLimit: 256,
+  network: 'default',
+} satisfies Required<import('../../core/src/project.js').DockerSandboxConfig>;
+export const SANDBOX_WORK = '/work';
+export const SANDBOX_HOME = '/home/agent';
+export const SANDBOX_RUNTIME = '/opt/pixel-agents/runtime';
+export const SANDBOX_HOOKS = '/opt/pixel-agents/hooks';
+export const SANDBOX_USER = '1000:1000';
+export const SANDBOX_TMPFS = '/tmp:rw,nosuid,nodev,size=256m,mode=1777';
+export const SANDBOX_LABEL = 'pixel-agents.execution';
+export const SANDBOX_NAME_PREFIX = 'pa-exec-';
+export const SANDBOX_COMMAND_TIMEOUT_MS = 15_000;
+export const SANDBOX_ENV_ALLOWLIST: readonly string[] = ['LANG', 'LC_ALL', 'TZ'];
+export const SANDBOX_WALL_TIMEOUT_MS = 15 * 60_000;
+export const SANDBOX_RESEARCH_COUNTER = '/tmp/pa-web-calls';
+export const SANDBOX_DIRECTORY = 'sandbox';
+export const SANDBOX_RUNS_DIRECTORY = 'runs';
+export const SANDBOX_TIMEOUT_BINARY = '/usr/bin/timeout';

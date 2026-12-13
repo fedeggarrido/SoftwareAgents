@@ -331,3 +331,10 @@ remain out of scope.
 apply); once a Project opts in, the office makes outbound HTTPS calls to `api.clickup.com` every
 five minutes. A plain `clickup sync` run is the `system` actor, so it needs autonomy A3; from a
 managed Session it is the `agent` actor.
+
+## Docker sandbox (SA-058)
+
+`sandboxConfig`, `sandboxCommand` y `executors/dockerSandbox`, `sandboxLifecycle`,
+`sandboxPaths` añaden aislamiento Docker opcional por proyecto, perfiles dedicados
+y limpieza durante cancelación/recuperación. El spawn sigue pasando por
+`registeredProcess` y su Job de Windows. Véase [setup y límites](../security/docker-sandbox.md).

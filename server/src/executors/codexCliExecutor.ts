@@ -15,6 +15,7 @@ import {
   validateAgentOutput,
   windowsShellBaseline,
 } from '../agentCompiler.js';
+import { SANDBOX_WORK } from '../constants.js';
 import {
   CODEX_REPO_CONFIG_DIRS,
   CODEX_SUBAGENT_FINAL_RETRY_MS,
@@ -33,6 +34,8 @@ import type { ExecutionEvent, ExecutionHandle, ExecutionRequest, Executor } from
 import { snapshotExecutionRequest } from './executor.js';
 import { processCancellation } from './processCancellation.js';
 import { spawnRegisteredProcess } from './registeredProcess.js';
+import { projectSandbox } from './sandboxLifecycle.js';
+import { prepareSandboxRuntime, sandboxHostInput, sandboxRuntimePath } from './sandboxPaths.js';
 
 /** `server.tool` of an MCP call record (exec item or envelope), for the violation message. */
 function codexMcpToolName(shape: {
@@ -114,6 +117,13 @@ export class CodexCliExecutor implements Executor {
   constructor(private readonly options: CodexCliExecutorOptions) {}
   start(req: ExecutionRequest): ExecutionHandle {
     req = snapshotExecutionRequest(req);
+    const sandbox = projectSandbox(
+      req.projectId,
+      'codex',
+      req.executionId,
+      req.worktreePath,
+      Math.min(Date.now() + req.timeoutMin * 60_000, req.deadline ?? Infinity),
+    );
     if (!executorSupportsRole('codex', req.role))
       throw new Error(
         'code_execution_not_mediated: Codex cannot run QA/Reviewer without shell mediation',
@@ -133,7 +143,7 @@ export class CodexCliExecutor implements Executor {
       req.role,
       req.taskData ?? { task: { key: req.taskKey, content: req.prompt } },
     );
-    const binary = resolveCodexBinary(this.options.operator);
+    const binary = sandbox ? 'codex' : resolveCodexBinary(this.options.operator);
     const options = { ...this.options, binaryArgs: [...(this.options.binaryArgs ?? [])] };
     let child: ChildProcess | undefined;
     let done = false;
@@ -170,7 +180,9 @@ export class CodexCliExecutor implements Executor {
           const schemaFile = path.join(directory, 'output-schema.json');
           // Private shell profile for the agent (caches, temp), outside the worktree.
           const shellHome =
-            process.platform === 'win32' ? path.join(directory, 'shell-home') : undefined;
+            !sandbox && process.platform === 'win32'
+              ? path.join(directory, 'shell-home')
+              : undefined;
           if (shellHome)
             for (const sub of ['AppData/Roaming', 'AppData/Local', 'Temp', 'npm-cache'])
               fs.mkdirSync(path.join(shellHome, sub), { recursive: true });
@@ -180,12 +192,12 @@ export class CodexCliExecutor implements Executor {
             ...(options.binaryArgs ?? []),
             'exec',
             '--json',
-            ...codexCompilerFlags(compiled, schemaFile),
+            ...codexCompilerFlags(compiled, sandbox ? sandboxRuntimePath(schemaFile) : schemaFile),
             // inherit="none" leaves Windows without SystemRoot, which breaks the crypto
             // provider: Node aborts (CSPRNG) and PowerShell fails with 8009001d. Re-add only
             // non-secret system variables; credentials stay out of the agent's shell.
             ...[
-              ...windowsShellBaseline(),
+              ...(sandbox ? [] : windowsShellBaseline()),
               ...(shellHome ? shellProfileBaseline(shellHome) : []),
             ].flatMap(([name, value]) => [
               '-c',
@@ -194,15 +206,16 @@ export class CodexCliExecutor implements Executor {
             ...(shellHome
               ? ['-c', `sandbox_workspace_write.writable_roots=${JSON.stringify([shellHome])}`]
               : []),
-            ...(process.platform === 'win32'
+            ...(!sandbox && process.platform === 'win32'
               ? ['-c', `windows.sandbox="${CODEX_WINDOWS_SANDBOX}"`]
               : []),
             '-C',
-            req.worktreePath,
+            sandbox ? SANDBOX_WORK : req.worktreePath,
             ...(req.model ? ['-m', req.model] : []),
             ...(req.effort ? ['-c', `model_reasoning_effort="${req.effort}"`] : []),
             '-',
           ];
+          if (sandbox) prepareSandboxRuntime(sandbox, directory);
           const launchedMs = Date.now();
           child = spawnRegisteredProcess(
             binary,
@@ -210,6 +223,9 @@ export class CodexCliExecutor implements Executor {
             req.worktreePath,
             req.registerProcess,
             req.persistProcessClose,
+            undefined,
+            'inherit',
+            sandbox,
           );
           const proc = child;
           let failure: Error | undefined;
@@ -225,14 +241,19 @@ export class CodexCliExecutor implements Executor {
           proc.stdin!.on('error', () => {});
           proc.stdin!.end(compiled.codex.instructions);
           let timedOut = false;
-          timer = setTimeout(() => {
-            timedOut = !cancellation.requested;
-            try {
-              cancel();
-            } catch {
-              /* reported below */
-            }
-          }, req.timeoutMin * 60000);
+          timer = setTimeout(
+            () => {
+              timedOut = !cancellation.requested;
+              try {
+                cancel();
+              } catch {
+                /* reported below */
+              }
+            },
+            sandbox
+              ? Math.min(req.timeoutMin * 60000, (req.deadline ?? Infinity) - Date.now())
+              : req.timeoutMin * 60000,
+          );
           const queue: ExecutionEvent[] = [
             { type: 'telemetry', observation: { kind: 'prefix', hash: compiled.codex.prefixHash } },
           ];
@@ -265,7 +286,10 @@ export class CodexCliExecutor implements Executor {
           // No 0.160.0 flag stops delegation, and a spawn without a wait never reaches the exec
           // stream: the sub-agent's own rollout (parent_thread_id = our thread) is the signal.
           const sessionsRoot =
-            options.sessionsDirectory ?? codexSessionsDirectory(process.env, req.worktreePath);
+            options.sessionsDirectory ??
+            (sandbox
+              ? path.join(sandbox.profile, '.codex', 'sessions')
+              : codexSessionsDirectory(process.env, req.worktreePath));
           const seenRollouts = new Set<string>();
           const auditedContained = new Set<string>();
           const checkSubagents = (final = false) => {
@@ -370,7 +394,10 @@ export class CodexCliExecutor implements Executor {
                 record.type === 'item.started' || record.type === 'item.completed'
                   ? record.item
                   : undefined;
-              const contained = codexItemContainment(item, req.worktreePath);
+              const contained = codexItemContainment(
+                sandbox ? sandboxHostInput(item, req.worktreePath) : item,
+                req.worktreePath,
+              );
               if (!contained.allowed) {
                 const key = typeof item?.id === 'string' ? item.id : JSON.stringify(item);
                 if (!auditedContained.has(key)) {

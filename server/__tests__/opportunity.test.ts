@@ -246,31 +246,34 @@ it('valid brief creates a draft PR and work store binding without changing the r
   }
 });
 
-test.skipIf(process.platform !== 'win32')('no capacity skips without starting an executor or publishing and records audit', async () => {
-  const { config, store, publication } = await setup();
-  admission.wait = true;
-  const start = vi.fn<Executor['start']>(() => {
-    throw new Error('Must not execute');
-  });
-  try {
-    vi.spyOn(ingress, 'confirmHumanIngress').mockImplementation(async (args) => args);
-    vi.spyOn(projectConfig, 'loadProjectConfig').mockReturnValue(config);
-    const log = vi.fn();
-    await runOpportunityCommand(['check', 'FEAT-005'], root, log, {
-      executor: { id: 'claude', start },
-      publish: publication,
+test.skipIf(process.platform !== 'win32')(
+  'no capacity skips without starting an executor or publishing and records audit',
+  async () => {
+    const { config, store, publication } = await setup();
+    admission.wait = true;
+    const start = vi.fn<Executor['start']>(() => {
+      throw new Error('Must not execute');
     });
-    expect(process.exitCode).toBe(3);
-    expect(log).toHaveBeenCalledWith('OPP-001: skipped');
-    expect(start).not.toHaveBeenCalled();
-    expect(publication).not.toHaveBeenCalled();
-    expect(store.getTask('OPP-001')?.status).toBe('CANCELLED');
-    const audit = fs.readFileSync(new AuditLog().file('test'), 'utf8');
-    expect(audit).toContain('skipped');
-  } finally {
-    store.close();
-  }
-});
+    try {
+      vi.spyOn(ingress, 'confirmHumanIngress').mockImplementation(async (args) => args);
+      vi.spyOn(projectConfig, 'loadProjectConfig').mockReturnValue(config);
+      const log = vi.fn();
+      await runOpportunityCommand(['check', 'FEAT-005'], root, log, {
+        executor: { id: 'claude', start },
+        publish: publication,
+      });
+      expect(process.exitCode).toBe(3);
+      expect(log).toHaveBeenCalledWith('OPP-001: skipped');
+      expect(start).not.toHaveBeenCalled();
+      expect(publication).not.toHaveBeenCalled();
+      expect(store.getTask('OPP-001')?.status).toBe('CANCELLED');
+      const audit = fs.readFileSync(new AuditLog().file('test'), 'utf8');
+      expect(audit).toContain('skipped');
+    } finally {
+      store.close();
+    }
+  },
+);
 
 it('returns validation errors once and then fails retryably', async () => {
   const { config, store, publication } = await setup();

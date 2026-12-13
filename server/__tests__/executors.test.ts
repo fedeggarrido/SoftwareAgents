@@ -25,6 +25,13 @@ vi.mock('child_process', async (original) => {
       return Reflect.apply(actual.execFileSync, actual, [file, ...args]);
     },
     spawn: (file: string, args: string[], options: import('child_process').SpawnOptions) => {
+      // POSIX spawns docker directly; Windows passes it as an argument to the Job supervisor.
+      if (file === 'docker')
+        return actual.spawn(
+          process.execPath,
+          [path.join(__dirname, 'fixtures/fake-docker.cjs'), ...args],
+          options,
+        );
       const dockerIndex = args.indexOf('docker');
       if (dockerIndex >= 0)
         args = [

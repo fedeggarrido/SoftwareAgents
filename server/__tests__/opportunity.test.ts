@@ -20,7 +20,7 @@ import {
 } from '../src/marketProvenance.js';
 import { loadOpportunityContext } from '../src/opportunityContext.js';
 import { resumeOpportunityPublication } from '../src/opportunityPublication.js';
-import { runOpportunityWorker } from '../src/opportunityWorker.js';
+import { marketExecutorFailure, runOpportunityWorker } from '../src/opportunityWorker.js';
 import * as projectConfig from '../src/projectConfig.js';
 import { requirementsBrief } from '../src/requirements.js';
 import { openWorkStore } from '../src/workstore/SqliteWorkStore.js';
@@ -549,4 +549,11 @@ it('fails before allocating an OPP when Brain market context is missing', async 
   } finally {
     store.close();
   }
+});
+
+it('surfaces the first line of an executor failure', () => {
+  expect(marketExecutorFailure(1, 'Failed to authenticate: OAuth session expired\nstack')).toBe(
+    'Market executor failed (exit 1): Failed to authenticate: OAuth session expired',
+  );
+  expect(marketExecutorFailure(undefined, undefined)).toBe('Market executor failed (exit unknown)');
 });

@@ -912,7 +912,7 @@ async function runWorkerExecution(
   const authorityBlock = () => executorAuthorityBlock(config.project.id, config.operator);
   const probe = options.probe ?? runProbe;
   // SA-090: the server's probe cache lives in another process; probe what may launch.
-  const probed: ('claude' | 'codex')[] = (
+  const executors: ('claude' | 'codex')[] =
     options.evaluation && !options.evaluation.cascadeTask
       ? [options.evaluation.executor]
       : tierPolicy || modelPolicy
@@ -921,8 +921,7 @@ async function runWorkerExecution(
           )
         : config.operator.allowedExecutors.includes(args.executor ?? 'claude')
           ? [args.executor ?? 'claude']
-          : []
-  ).filter((id) => executorSupportsRole(id, role));
+          : [];
   let scope = modelPolicy
     ? `capability:${spec.modelPolicy.capabilityClass}`
     : `executor:${args.executor ?? 'claude'}`;
@@ -974,7 +973,7 @@ async function runWorkerExecution(
       throw new CliUsageError('Agentless eval requires Operator opt-in');
     if (agentless && !tierPolicy?.tiers.economy)
       throw new CliUsageError('Agentless requires Operator economy tier');
-    cascade = agentless ? undefined : tierPolicy?.cascade;
+    cascade = tierPolicy?.cascade;
     if (
       !options.requirements &&
       !options.architect &&
@@ -1022,6 +1021,7 @@ async function runWorkerExecution(
     for (;;) {
       role = agentless ? 'agentless' : developerRole;
       spec = agentless ? agentlessSpec(developerSpec) : developerSpec;
+      const probed = executors.filter((id) => executorSupportsRole(id, role));
       compiled = compileAgent(spec, role, taskData);
       if (workStore) {
         const reason = admissionBudgetReason(
@@ -1090,7 +1090,7 @@ async function runWorkerExecution(
                 tierRule,
                 tierPolicy!,
                 inputs,
-                config.operator,
+                { ...config.operator, allowedExecutors: probed },
                 executionId,
                 authorityBlock,
                 availability,
@@ -1133,6 +1133,7 @@ async function runWorkerExecution(
               };
             const snapshot = readSelectionSnapshot(config.operator);
             snapshot.availability = availability;
+            snapshot.allowedExecutors = probed;
             if (modelPolicy) {
               if (options.reviewer)
                 modelPolicy = Object.fromEntries(

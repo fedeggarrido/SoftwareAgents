@@ -13,6 +13,7 @@ import { buildEvalReport, evalResultsDirectory, readEvalRecords } from '../src/e
 import { evalGit, type EvalTask } from '../src/evalTasks.js';
 import { EXECUTOR_PROBE_CATALOG } from '../src/executorProbes.js';
 import { readExecutorSlots } from '../src/executorSlots.js';
+import { runWorker } from '../src/worker.js';
 import { operatorToken } from './helpers/operatorToken.js';
 import { readyProbeFor } from './helpers/readyProbe.js';
 
@@ -203,6 +204,61 @@ describe('Agentless fixed bugfix pipeline', () => {
     );
     expect(() => agentlessPatchPaths(diff('fixed'), ['elsewhere'])).toThrow('change_zones');
   });
+  it('treats header-like source lines as hunk contents and enforces counts', () => {
+    const patch =
+      'diff --git a/answer.txt b/answer.txt\n--- a/answer.txt\n+++ b/answer.txt\n@@ -1 +1 @@\n--- old text\n+++ new text\n';
+    expect(agentlessPatchPaths(patch, ['answer.txt'])).toEqual(['answer.txt']);
+    expect(() => agentlessPatchPaths(patch.replace('-1 +1', '-1,2 +1'), ['answer.txt'])).toThrow();
+    expect(() => agentlessPatchPaths(patch + '+extra\n', ['answer.txt'])).toThrow();
+  });
+  it.each(['malformed', 'none-pass'])(
+    'escalates to the Developer after %s output',
+    async (mode) => {
+      const config: { projects: { test: ProjectOperatorConfig } } = JSON.parse(initialConfig);
+      const operator = config.projects.test;
+      operator.agentless = { enabled: true, tasks: {} };
+      if (!operator.modelTiers) throw new Error('missing test tiers');
+      operator.modelTiers.tiers.economy?.candidates.reverse();
+      operator.modelTiers.cascade = {
+        enabled: true,
+        startTier: 'economy',
+        maxEscalations: 0,
+        verifiers: {
+          answer: {
+            allowedPaths: ['answer.txt'],
+            commands: [{ argv: [process.execPath, '-e', 'process.exit(1)'], timeoutMs: 5000 }],
+          },
+        },
+      };
+      fs.writeFileSync(configFile, JSON.stringify(config));
+      vi.stubEnv('SA_AGENTLESS_FAKE_MODE', mode);
+      await runEvalCommand(
+        [
+          'run',
+          '--task',
+          'answer',
+          '--executor',
+          'claude',
+          '--tier',
+          'economy',
+          '--repeat',
+          '1',
+          '--variant',
+          'agentless',
+          '--yes',
+        ],
+        { cwd: repo, log: () => {}, worker: { binaryArgs: [fake, 'claude'], probe: vi.fn(ready) } },
+      );
+      const calls = fs
+        .readFileSync(launches, 'utf8')
+        .trim()
+        .split('\n')
+        .map((line): { stage: string } => JSON.parse(line));
+      expect(calls.map(({ stage }) => stage)).toEqual(['localize', 'repair', 'developer']);
+      const { records } = await readRecords();
+      expect(records).toHaveLength(1);
+    },
+  );
   it('requires explicit Operator opt-in for the eval variant', async () => {
     await expect(
       runEvalCommand(
@@ -245,6 +301,8 @@ describe('Agentless fixed bugfix pipeline', () => {
     async (mode) => {
       const config: { projects: { test: ProjectOperatorConfig } } = JSON.parse(initialConfig);
       config.projects.test.agentless = { enabled: true, tasks: {} };
+      config.projects.test.modelTiers?.tiers.economy?.candidates.reverse();
+      const probe = vi.fn(ready);
       fs.writeFileSync(configFile, JSON.stringify(config));
       vi.stubEnv('SA_AGENTLESS_FAKE_MODE', mode);
       await runEvalCommand(
@@ -265,9 +323,10 @@ describe('Agentless fixed bugfix pipeline', () => {
         {
           cwd: repo,
           log: () => {},
-          worker: { binaryArgs: [fake, 'claude'], probe: ready },
+          worker: { binaryArgs: [fake, 'claude'], probe },
         },
       );
+      expect(probe.mock.calls.some(([, args]) => args[0] === 'login')).toBe(false);
       const { records } = await readRecords();
       expect(records).toHaveLength(1);
       expect(records[0].variant).toBe('agentless');

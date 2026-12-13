@@ -557,3 +557,14 @@ export const MARKET_RULES_PATH = 'brain/RULES.md';
 export const MARKET_CONTEXT_ROOT = '.softwareagents';
 export const MARKET_CONFIDENTIAL_DECISION = 'confidential_context_with_web/';
 export const MARKET_WEB_TOOLS = ['WebSearch', 'WebFetch'];
+// SA-100 bounded, tool-free localization and repair.
+export const AGENTLESS_MAX_PATCH_BYTES = 16 * 1024;
+export const AGENTLESS_MAX_CHANGED_LINES = 120;
+export const AGENTLESS_MIN_CANDIDATES = 2;
+export const AGENTLESS_MAX_CANDIDATES = 3;
+export const AGENTLESS_MAX_EXECUTIONS = 3;
+export const AGENTLESS_MAX_FILES = 8;
+export const AGENTLESS_MAX_SOURCE_BYTES = 12 * 1024;
+export const AGENTLESS_MAX_TERMS = 24;
+export const AGENTLESS_MIN_TERM_LENGTH = 3;
+export const AGENTLESS_MAX_OUTPUT_BYTES = 64 * 1024;

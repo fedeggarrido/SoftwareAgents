@@ -48,7 +48,15 @@ export interface ClickUpMirrorConfig {
 }
 
 /** Operator-owned policy in ~/.pixel-agents/config.json, never in Project Brain. */
+export interface AgentlessBinding {
+  allowedPaths: string[];
+  reproductionTest: string;
+  regressionTests: string[];
+}
+
 export interface ProjectOperatorConfig {
+  /** Trusted opt-in; absence keeps the fixed bugfix pipeline disabled. */
+  agentless?: { enabled: boolean; tasks: Record<string, AgentlessBinding> };
   market?: MarketOperatorConfig;
   wip?: { running?: number; review?: number };
   research?: import('./research.js').ResearchOperatorConfig;

@@ -17,6 +17,14 @@ para lecturas puntuales.
 
 ### Runtime (`server/src/`)
 
+- Agentless experimental (SA-100): `agentless.ts` contiene búsqueda determinista,
+  localización sin herramientas, diffs acotados y validación secuencial en worktrees
+  aislados. El worker reutiliza su admisión y registro por fase; si no pasa ningún
+  candidato vuelve a Developer. Solo `bugfix` S y opt-in del Operator; apagado por
+  defecto. `eval --variant agentless` permite comparar coste y tasa con SA-094.
+  No se adopta sin menor coste por resuelta y tasa no inferior; comandos y límites
+  en [evals](../evals.md#variante-agentless-sa-100-experimental).
+
 - `techLeadRuntime.ts`, `techLeadResearch.ts`, `techLeadExecution.ts` y `techLead.ts`
   (SA-156) ejecutan el Tech Lead tras aprobar requisitos. Reutilizan web-scout,
   Researcher, adapters, validación de citas y presupuesto de Research. Cada llamada

@@ -13,6 +13,12 @@ import type { ProjectConfig } from '../../core/src/project.js';
 import type { ReviewReport } from '../../core/src/reviewReport.js';
 import type { TestReport } from '../../core/src/testReport.js';
 import { compileAgent, executorSupportsRole, TOOL_POLICY_VERSION } from './agentCompiler.js';
+import {
+  agentlessEligible,
+  AgentlessSession,
+  agentlessSpec,
+  validateAgentlessBinding,
+} from './agentless.js';
 import { extractJsonObject } from './agentOutput.js';
 import {
   architectArtifacts,
@@ -241,6 +247,8 @@ export interface WorkerOptions {
     tier: ModelTier;
     /** Exact Operator verifier binding for an explicitly requested cascade eval. */
     cascadeTask?: string;
+    agentless?: import('../../core/src/project.js').AgentlessBinding;
+    validateAgentless?: (tree: string, signal: AbortSignal) => Promise<boolean>;
     /** Eval bank integrity ceiling applies before every cascade verifier as well. */
     allowedPaths: string[];
     agentSpec?: AgentSpec;
@@ -574,13 +582,13 @@ async function runWorkerExecution(
     (args.brief
       ? fs.readFileSync(path.resolve(cwd, args.brief), 'utf8')
       : JSON.stringify(lifecycle?.store.getTask(args.task) ?? { key: args.task }));
-  const role = workerRole(options, lifecycle?.store.getTask(args.task)?.agent_role);
+  let role = workerRole(options, lifecycle?.store.getTask(args.task)?.agent_role);
   const writableMetadataPaths = options.developer
     ? integrationWritablePaths(options.developer.task, config.project.brain.path)
     : [];
   if (['qa-author', 'integrations'].includes(role) && !options.developer)
     throw new CliUsageError('El rol requiere feature develop con una tarea validada.');
-  const spec = validateSchema(
+  let spec = validateSchema(
     compileSchema<AgentSpec>(agentSchema),
     options.evaluation?.agentSpec ?? loadWorkerAgentSpec(undefined, role),
   );
@@ -945,7 +953,28 @@ async function runWorkerExecution(
           : tierPolicy
             ? taskModelInputs(config, workStore?.getTask(args.task), args.task)
             : {};
-    cascade = tierPolicy?.cascade;
+    const developerRole = role;
+    const developerSpec = spec;
+    const binding = options.evaluation?.agentless ?? config.operator.agentless?.tasks[args.task];
+    const eligible = agentlessEligible(
+      config.operator.agentless?.enabled,
+      options.evaluation?.agentless ? 'bugfix' : workStore?.getTask(args.task)?.type,
+      options.evaluation?.agentless ? 'S' : normalInputs.size,
+    );
+    let agentless =
+      eligible &&
+      binding &&
+      !options.developer &&
+      !options.reviewer &&
+      !options.architect &&
+      !options.requirements
+        ? new AgentlessSession(binding, brief)
+        : undefined;
+    if (options.evaluation?.agentless && !agentless)
+      throw new CliUsageError('Agentless eval requires Operator opt-in');
+    if (agentless && !tierPolicy?.tiers.economy)
+      throw new CliUsageError('Agentless requires Operator economy tier');
+    cascade = agentless ? undefined : tierPolicy?.cascade;
     if (
       !options.requirements &&
       !options.architect &&
@@ -991,6 +1020,9 @@ async function runWorkerExecution(
     let transientRetries = 0;
     const quotaExecutors = new Set<string>();
     for (;;) {
+      role = agentless ? 'agentless' : developerRole;
+      spec = agentless ? agentlessSpec(developerSpec) : developerSpec;
+      compiled = compileAgent(spec, role, taskData);
       if (workStore) {
         const reason = admissionBudgetReason(
           config.operator.budgets,
@@ -1005,8 +1037,11 @@ async function runWorkerExecution(
           throw new UsageBudgetExceeded(reason);
         }
       }
-      const inputs: TierInputs =
-        verifier && levels.length ? { cascadeTier: levels[tierIndex] } : normalInputs;
+      const inputs: TierInputs = agentless
+        ? { cascadeTier: 'economy' }
+        : verifier && levels.length
+          ? { cascadeTier: levels[tierIndex] }
+          : normalInputs;
       tierSelection = undefined;
       admissionTier =
         tierPolicy && tierRule
@@ -1491,6 +1526,11 @@ async function runWorkerExecution(
       if (lifecycle)
         await workStore!.setTaskWorktree(args.task, lifecycle.owner, tree.branch, tree.path);
       audit('worktree_prepared');
+      if (agentless) {
+        validateAgentlessBinding(agentless.binding, tree.path, config.operator.protectedPaths);
+        taskData.task.brief = agentless.prompt(tree.path);
+        compiled = compileAgent(spec, role, taskData);
+      }
       audit('agent_compiled', {
         detail: JSON.stringify({ role, toolPolicyVersion: TOOL_POLICY_VERSION }),
       });
@@ -1731,6 +1771,7 @@ async function runWorkerExecution(
             };
           environmentBlocked = isAgentEnvironmentFailure(event.resultSummary);
           exitCode = event.exitCode;
+          if (agentless && exitCode === 0) requirementsOutput = event.resultSummary;
           if ((options.requirements || options.architect || options.reviewer) && exitCode === 0)
             requirementsOutput = extractJsonObject(event.resultSummary);
           if (exitCode !== 0)
@@ -1844,6 +1885,38 @@ async function runWorkerExecution(
         continue;
       }
       telemetry.phase('commit_guards');
+      if (agentless && !interrupted && executionFinished && exitCode === 0) {
+        const scratch = resolveInside(common, 'softwareagents/runtime/verifiers');
+        fs.mkdirSync(scratch, { recursive: true });
+        const next = await agentless.advance(requirementsOutput, {
+          config,
+          base: startingHead,
+          tree: tree.path,
+          scratch,
+          key: args.task,
+          signal: verifierAbort.signal,
+          binding: agentless.binding,
+          evaluate: options.evaluation?.validateAgentless,
+          audit: (status, reason) => audit(status, { detail: reason }),
+        });
+        if (next !== 'repair') {
+          agentless = undefined;
+          role = developerRole;
+          spec = developerSpec;
+          taskData.task.brief = brief;
+        }
+        if (next === 'selected') break;
+        await telemetry.finish('ok');
+        options.evaluation?.settled(telemetry.rootSpan, true);
+        slot.release();
+        slot = undefined;
+        handle = undefined;
+        eventsStarted = false;
+        executionFinished = false;
+        telemetry = undefined;
+        executionId = randomUUID();
+        continue;
+      }
       if (executionFinished && exitCode === 0 && !runtimeQuota && !options.evaluation)
         withMachineAdmission(`${executionId}-quota-success`, () =>
           recordExecutorQuotaSuccess(selectedExecutor, nowSeconds()),

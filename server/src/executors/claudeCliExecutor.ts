@@ -204,10 +204,12 @@ export class ClaudeCliExecutor implements Executor {
                 path.join(MARKET_CONTEXT_ROOT, file),
               ),
               counterFile,
-              deadline:
+              deadline: Math.min(
+                req.deadline ?? Infinity,
                 Date.now() +
-                Math.min(req.timeoutMin, compiled.claude.research.maxMinutesPerRun) *
-                  USAGE_BUDGET_MINUTE_MS,
+                  Math.min(req.timeoutMin, compiled.claude.research.maxMinutesPerRun) *
+                    USAGE_BUDGET_MINUTE_MS,
+              ),
             };
           }
           fs.writeFileSync(contextFile, JSON.stringify(containment), { mode: 0o600 });
@@ -303,6 +305,8 @@ export class ClaudeCliExecutor implements Executor {
                 }),
               )
             : configEnvironment;
+          if (req.deadline !== undefined && Date.now() >= req.deadline)
+            throw new Error('Execution deadline exhausted');
           child = spawnRegisteredProcess(
             options.binary,
             args,
@@ -336,8 +340,13 @@ export class ClaudeCliExecutor implements Executor {
                 /* surfaced after the process closes */
               }
             },
-            Math.min(req.timeoutMin, compiled.claude.research?.maxMinutesPerRun ?? req.timeoutMin) *
-              USAGE_BUDGET_MINUTE_MS,
+            Math.min(
+              (req.deadline ?? Infinity) - Date.now(),
+              Math.min(
+                req.timeoutMin,
+                compiled.claude.research?.maxMinutesPerRun ?? req.timeoutMin,
+              ) * USAGE_BUDGET_MINUTE_MS,
+            ),
           );
           const queue: ExecutionEvent[] = [
             { type: 'telemetry', observation: { kind: 'prefix', hash: compiled.prefixHash } },

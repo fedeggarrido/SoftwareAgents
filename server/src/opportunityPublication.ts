@@ -8,10 +8,11 @@ import { MARKET_ATTENTION_TEXT } from './constants.js';
 import { evalGit } from './evalTasks.js';
 import { guardProtectedPaths } from './executors/protectedPaths.js';
 import { type GithubCommandRunner, runGithubCommand } from './githubCommand.js';
+import { validateMarketBrief } from './marketBrief.js';
 import { marketTraceability, renderMarketBrief } from './marketProvenance.js';
 import { opportunityDocPath } from './opportunityContext.js';
 import { guardRequirementsWrites, requirementsSnapshot } from './requirements.js';
-import type { WorkerLifecycle } from './workerLifecycle.js';
+import { WorkerLifecycle } from './workerLifecycle.js';
 import type { WorkStore } from './workstore/WorkStore.js';
 
 export class OpportunityPublicationNeedsHuman extends Error {}
@@ -53,6 +54,35 @@ export async function publishOpportunity(
   await store.setTaskReview(brief.key, lifecycle.owner, { branch: tree.branch, sha, base });
   // The Task binds the document's exact branch/SHA; it is not a Feature and cannot enter feature run.
   lifecycle.audit('opportunity_document_registered');
+  return publishRegisteredOpportunity(brief, config, store, lifecycle, tree, base, run);
+}
+
+async function publishRegisteredOpportunity(
+  brief: MarketBrief,
+  config: ProjectConfig,
+  store: WorkStore,
+  lifecycle: WorkerLifecycle,
+  tree: { path: string; branch: string },
+  base: string,
+  run: GithubCommandRunner,
+): Promise<string> {
+  lifecycle.assertOwned();
+  const task = store.getTask(brief.key)!;
+  const sha = task.review_ref?.sha;
+  if (
+    !sha ||
+    task.review_ref?.branch !== tree.branch ||
+    evalGit(tree.path, ['rev-parse', 'HEAD']) !== sha ||
+    evalGit(tree.path, ['status', '--porcelain'])
+  )
+    throw new Error('Registered opportunity worktree changed');
+  const relative = opportunityDocPath(config.project.brain.path, brief.key);
+  const command = async (binary: 'git' | 'gh', args: string[], cwd = tree.path) => {
+    lifecycle.assertOwned();
+    const result = await run(binary, args, cwd);
+    if (result.code !== 0) throw new Error('Opportunity publication command failed');
+    return result.stdout.trim();
+  };
   const gate = guardProtectedPaths({
     cwd: tree.path,
     base,
@@ -74,6 +104,32 @@ export async function publishOpportunity(
     ['-c', 'core.hooksPath=', 'push', '--', url, `${sha}:refs/heads/${tree.branch}`],
     config.repoRoot,
   );
+  const existing: unknown = JSON.parse(
+    await command(
+      'gh',
+      ['pr', 'list', '--head', tree.branch, '--state', 'all', '--json', 'url'],
+      config.repoRoot,
+    ),
+  );
+  if (!Array.isArray(existing) || existing.length > 1)
+    throw new Error('Invalid opportunity PR lookup');
+  const urls = existing.map((item: unknown) => {
+    if (
+      !item ||
+      typeof item !== 'object' ||
+      !('url' in item) ||
+      typeof item.url !== 'string' ||
+      !item.url
+    )
+      throw new Error('Invalid opportunity PR lookup');
+    return item.url;
+  });
+  if (urls.length) {
+    const pr = urls[0];
+    await store.bindPullRequest(brief.key, store.getTask(brief.key)!.version, pr);
+    lifecycle.audit('opportunity_draft_pr_reconciled');
+    return pr;
+  }
   const body = taskPath(tree.path, '.opportunity-pr-body');
   fs.writeFileSync(
     body,
@@ -105,4 +161,65 @@ export async function publishOpportunity(
   await store.bindPullRequest(brief.key, store.getTask(brief.key)!.version, pr);
   lifecycle.audit('opportunity_draft_pr_created');
   return pr;
+}
+
+/** Explicit publication retry uses the registered artifact, never a new model execution. */
+export async function resumeOpportunityPublication(
+  key: string,
+  config: ProjectConfig,
+  store: WorkStore,
+  run: GithubCommandRunner = runGithubCommand,
+): Promise<{ key: string; status: 'draft'; pr: string }> {
+  const task = store.getTask(key);
+  if (
+    !/^OPP-\d{3}$/.test(key) ||
+    task?.agent_role !== 'market-analyst' ||
+    !task.review_ref ||
+    !task.worktree_ref ||
+    task.branch !== task.review_ref.branch ||
+    !['FAILED_RETRYABLE', 'WAITING_HUMAN', 'REVIEW'].includes(task.status)
+  )
+    throw new Error('Opportunity requires a registered document and an idle publication state');
+  if (task.status === 'REVIEW' && task.pr_ref) return { key, status: 'draft', pr: task.pr_ref };
+  const source = evalGit(task.worktree_ref, [
+    'show',
+    task.review_ref.sha + ':' + opportunityDocPath(config.project.brain.path, key),
+  ]);
+  const json = /```json\n([\s\S]*?)\n```/.exec(source)?.[1];
+  if (!json) throw new Error('Registered opportunity has no MarketBrief');
+  const brief = validateMarketBrief(JSON.parse(json));
+  if (brief.key !== key || brief.projectId !== config.project.id)
+    throw new Error('Opportunity document binding mismatch');
+  const lifecycle = new WorkerLifecycle(store, key);
+  try {
+    if (task.status !== 'REVIEW')
+      await store.transition(
+        key,
+        task.version,
+        'READY',
+        'Explicit opportunity publication retry',
+        lifecycle.owner,
+      );
+    await lifecycle.claim();
+    await lifecycle.running(() => {});
+    const pr = await publishRegisteredOpportunity(
+      brief,
+      config,
+      store,
+      lifecycle,
+      { path: task.worktree_ref, branch: task.branch },
+      task.review_ref.base,
+      run,
+    );
+    await lifecycle.finish('REVIEW', 'Opportunity draft ready for human review');
+    return { key, status: 'draft', pr };
+  } catch (error) {
+    await lifecycle.finish(
+      error instanceof OpportunityPublicationNeedsHuman ? 'WAITING_HUMAN' : 'FAILED_RETRYABLE',
+      'Opportunity publication requires explicit retry',
+    );
+    throw error;
+  } finally {
+    await lifecycle.stopHeartbeat();
+  }
 }

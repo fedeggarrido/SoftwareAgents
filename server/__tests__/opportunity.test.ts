@@ -19,6 +19,7 @@ import {
   renderMarketBrief,
 } from '../src/marketProvenance.js';
 import { loadOpportunityContext } from '../src/opportunityContext.js';
+import { resumeOpportunityPublication } from '../src/opportunityPublication.js';
 import { runOpportunityWorker } from '../src/opportunityWorker.js';
 import * as projectConfig from '../src/projectConfig.js';
 import { requirementsBrief } from '../src/requirements.js';
@@ -111,6 +112,7 @@ async function setup() {
   };
   const store = await openWorkStore({ repositoryPath: root, projectId: 'test' });
   const publication = vi.fn<GithubCommandRunner>(async (binary, args, cwd) => {
+    if (binary === 'gh' && args[1] === 'list') return { code: 0, stdout: '[]', stderr: '' };
     if (binary === 'gh')
       return { code: 0, stdout: 'https://github.com/test/repo/pull/1', stderr: '' };
     if (args.includes('push')) return { code: 0, stdout: '', stderr: '' };
@@ -151,6 +153,7 @@ it('derives retrieval only from WebFetch input and correlated search results', (
     content: [{ url: 'https://example.com/search' }],
   });
   retrieval.observe({ type: 'output', stream: 'stdout', text: 'https://example.com/fabricated' });
+  retrieval.setInternalContext(['brain/RULES.md']);
   expect(retrieval.apply(brief).evidence.map((item) => item.retrievalStatus)).toEqual([
     'fetched',
     'seen_in_search',
@@ -342,10 +345,12 @@ it('accepts a corrected second response without extending the web budget', async
   const { config, store, publication } = await setup();
   const limits: number[] = [];
   let attempts = 0;
+  const deadlines: (number | undefined)[] = [];
   const executor: Executor = {
     id: 'claude',
     start: (request) => {
       limits.push(request.taskData!.market!.config.maxWebCalls);
+      deadlines.push(request.deadline);
       const brief = fixture();
       if (attempts++ === 0) brief.scope.question = 'Referent Person';
       return {
@@ -374,6 +379,8 @@ it('accepts a corrected second response without extending the web budget', async
     });
     expect(result.status).toBe('draft');
     expect(limits).toEqual([20, 19]);
+    expect(deadlines[0]).toBeTypeOf('number');
+    expect(deadlines[1]).toBe(deadlines[0]);
     expect(store.listUsage()).toHaveLength(2);
     const task = store.getTask(result.key)!;
     git(['merge', '--ff-only', task.branch!]);
@@ -386,3 +393,141 @@ it('accepts a corrected second response without extending the web budget', async
     store.close();
   }
 });
+
+function fakeMarketExecutor(brief = fixture()): Executor {
+  return {
+    id: 'claude',
+    start: vi.fn(() => ({
+      cancel() {},
+      events: (async function* (): AsyncGenerator<ExecutionEvent> {
+        yield { type: 'finished', exitCode: 0, resultSummary: JSON.stringify(brief) };
+      })(),
+    })),
+  };
+}
+
+it('web execution cannot label an unsupplied Brain citation internal', async () => {
+  const { config, store, publication } = await setup();
+  const brief = fixture();
+  brief.evidence = ['brain/MARKET.md', 'brain/RULES.md'].map((docPath, i) => ({
+    ...brief.evidence[0],
+    id: 'E' + (i + 1),
+    source: { title: 'Brain', docPath, locator: 'section', retrievedAt: brief.createdAt },
+    retrievalStatus: 'internal',
+  }));
+  try {
+    const result = await runOpportunityWorker('FEAT-005', config, store, {
+      executor: fakeMarketExecutor(brief),
+      publish: publication,
+    });
+    const task = store.getTask(result.key)!;
+    const source = git([
+      'show',
+      task.review_ref!.sha + ':.softwareagents/brain/opportunities/' + result.key + '.md',
+    ]);
+    const json = /```json\n([\s\S]*?)\n```/.exec(source)![1];
+    expect(
+      validateMarketBrief(JSON.parse(json)).evidence.map((item) => item.retrievalStatus),
+    ).toEqual(['not_retrieved', 'internal']);
+  } finally {
+    store.close();
+  }
+});
+
+it.each(['lost response', 'binding failure'])(
+  'publication resumes the same OPP after %s',
+  async (failure) => {
+    const { config, store, publication } = await setup();
+    const executor = fakeMarketExecutor();
+    let externalPr = '';
+    const run = vi.fn<GithubCommandRunner>(async (binary, args, cwd) => {
+      if (binary === 'gh' && args[1] === 'list')
+        return {
+          code: 0,
+          stdout: JSON.stringify(externalPr ? [{ url: externalPr }] : []),
+          stderr: '',
+        };
+      if (binary === 'gh' && args[1] === 'create') {
+        externalPr = 'https://github.com/test/repo/pull/42';
+        if (failure === 'lost response') throw new Error('Response lost');
+        return { code: 0, stdout: externalPr, stderr: '' };
+      }
+      return publication(binary, args, cwd);
+    });
+    if (failure === 'binding failure')
+      vi.spyOn(store, 'bindPullRequest').mockRejectedValueOnce(new Error('Binding failed'));
+    try {
+      await expect(
+        runOpportunityWorker('FEAT-005', config, store, { executor, publish: run }),
+      ).rejects.toThrow();
+      const checkpoint = store.getTask('OPP-001')!.review_ref;
+      expect(checkpoint).toBeTruthy();
+      expect(store.getTask('OPP-001')!.status).toBe('FAILED_RETRYABLE');
+      const result = await resumeOpportunityPublication('OPP-001', config, store, run);
+      expect(result).toEqual({ key: 'OPP-001', status: 'draft', pr: externalPr });
+      expect(store.getTask('OPP-001')!.review_ref).toEqual(checkpoint);
+      expect(store.getTask('OPP-001')!.pr_ref).toBe(externalPr);
+      expect(store.listTasks()).toHaveLength(1);
+      expect(executor.start).toHaveBeenCalledTimes(1);
+      expect(
+        run.mock.calls.filter(([binary, args]) => binary === 'gh' && args[1] === 'create'),
+      ).toHaveLength(1);
+      await resumeOpportunityPublication('OPP-001', config, store, run);
+      expect(
+        run.mock.calls.filter(([binary, args]) => binary === 'gh' && args[1] === 'create'),
+      ).toHaveLength(1);
+    } finally {
+      store.close();
+    }
+  },
+);
+
+it('registration cannot extend the shared deadline or launch an expired correction', async () => {
+  const { config, store, publication } = await setup();
+  const executor = fakeMarketExecutor();
+  const register = store.createExecution.bind(store);
+  vi.spyOn(store, 'createExecution').mockImplementation(async (execution) => {
+    await register(execution);
+    const expired = Date.now() + 60 * 60 * 1000;
+    vi.spyOn(Date, 'now').mockReturnValue(expired);
+  });
+  try {
+    await expect(
+      runOpportunityWorker('FEAT-005', config, store, { executor, publish: publication }),
+    ).rejects.toThrow('Market time budget exhausted');
+    expect(executor.start).not.toHaveBeenCalled();
+    expect(publication).not.toHaveBeenCalled();
+    expect(store.listExecutions()[0].tree_closed_at).toBeTruthy();
+  } finally {
+    store.close();
+  }
+});
+
+test.skipIf(process.platform !== 'win32')(
+  'publish command resumes a registered opportunity without launching an agent',
+  async () => {
+    const { config, store, publication } = await setup();
+    const executor = fakeMarketExecutor();
+    try {
+      const run: GithubCommandRunner = async (binary, args, cwd) => {
+        if (binary === 'gh' && args[1] === 'create') throw new Error('Response lost');
+        return publication(binary, args, cwd);
+      };
+      await expect(
+        runOpportunityWorker('FEAT-005', config, store, { executor, publish: run }),
+      ).rejects.toThrow('Response lost');
+      vi.spyOn(ingress, 'confirmHumanIngress').mockImplementation(async (args) => args);
+      vi.spyOn(projectConfig, 'loadProjectConfig').mockReturnValue(config);
+      const log = vi.fn();
+      await runOpportunityCommand(['publish', 'OPP-001'], root, log, {
+        executor,
+        publish: publication,
+      });
+      expect(log).toHaveBeenCalledWith('OPP-001: draft (https://github.com/test/repo/pull/1)');
+      expect(executor.start).toHaveBeenCalledTimes(1);
+      expect(store.getTask('OPP-001')?.status).toBe('REVIEW');
+    } finally {
+      store.close();
+    }
+  },
+);

@@ -48,6 +48,18 @@ sea cierta. El documento y la PR muestran los tres recuentos de URLs. Si
 La entrega queda en `sa/OPP-###-market`, documento
 `.softwareagents/brain/opportunities/OPP-###.md`, con PR draft. WorkStore registra
 una Task de documentos con su worktree, rama, SHA y PR; no crea una Feature.
+Si falla la publicaci?n despu?s de registrar el documento, se reanuda la misma
+OPP sin ejecutar de nuevo al agente:
+
+```sh
+pixel-agents opportunity publish OPP-001 --confirm
+```
+
+La reanudaci?n comprueba el worktree contra la rama y SHA registrados, conserva
+el documento y busca una PR existente por repositorio y rama antes de crearla.
+Una respuesta perdida de GitHub o un fallo al guardar su binding se reconcilian
+en el siguiente intento. Una OPP ya vinculada en revisi?n devuelve su PR.
+
 Antes de push se aplica SA-063 como actor del runtime. Si las rutas están
 protegidas, conserva el documento local y su vinculación, deja la Task en
 `WAITING_HUMAN` y sale con código 3: el operador debe revisar y publicar por el

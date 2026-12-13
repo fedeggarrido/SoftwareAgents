@@ -4,10 +4,14 @@ import * as path from 'path';
 import type { MarketBrief } from '../../core/src/marketBrief.js';
 import type { ProjectConfig } from '../../core/src/project.js';
 import { taskDirectory, taskPath } from './commands/taskFiles.js';
-import { MARKET_ATTENTION_TEXT } from './constants.js';
+import { MARKET_ATTENTION_TEXT, MARKET_FAILURE_DETAIL_MAX } from './constants.js';
 import { evalGit } from './evalTasks.js';
 import { guardProtectedPaths } from './executors/protectedPaths.js';
-import { type GithubCommandRunner, runGithubCommand } from './githubCommand.js';
+import {
+  type GithubCommandResult,
+  type GithubCommandRunner,
+  runGithubCommand,
+} from './githubCommand.js';
 import { validateMarketBrief } from './marketBrief.js';
 import { marketTraceability, renderMarketBrief } from './marketProvenance.js';
 import { opportunityDocPath } from './opportunityContext.js';
@@ -35,7 +39,7 @@ export async function publishOpportunity(
   guardRequirementsWrites(tree.path, before, relative);
   const command = async (binary: 'git' | 'gh', args: string[], cwd = tree.path) => {
     const result = await run(binary, args, cwd);
-    if (result.code !== 0) throw new Error('Opportunity publication command failed');
+    if (result.code !== 0) throw new Error(publicationFailure(binary, args, result));
     return result.stdout.trim();
   };
   await command('git', ['add', '--', relative]);
@@ -80,7 +84,7 @@ async function publishRegisteredOpportunity(
   const command = async (binary: 'git' | 'gh', args: string[], cwd = tree.path) => {
     lifecycle.assertOwned();
     const result = await run(binary, args, cwd);
-    if (result.code !== 0) throw new Error('Opportunity publication command failed');
+    if (result.code !== 0) throw new Error(publicationFailure(binary, args, result));
     return result.stdout.trim();
   };
   const gate = guardProtectedPaths({
@@ -222,4 +226,15 @@ export async function resumeOpportunityPublication(
   } finally {
     await lifecycle.stopHeartbeat();
   }
+}
+
+/** Name the subcommand and the tool's first stderr line; never echo argv (URLs, bodies). */
+export function publicationFailure(
+  binary: 'git' | 'gh',
+  args: readonly string[],
+  result: Pick<GithubCommandResult, 'code' | 'stderr'>,
+): string {
+  const subcommand = args.filter((arg) => /^[a-z]+$/.test(arg)).slice(0, binary === 'gh' ? 2 : 1);
+  const detail = result.stderr.trim().split(/\r?\n/, 1)[0]?.slice(0, MARKET_FAILURE_DETAIL_MAX);
+  return `Opportunity publication command failed: ${[binary, ...subcommand].join(' ')} (exit ${result.code})${detail ? `: ${detail}` : ''}`;
 }

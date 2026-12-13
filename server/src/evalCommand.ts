@@ -8,7 +8,8 @@ import type { ModelTier } from '../../core/src/modelTier.js';
 import { compileAgent } from './agentCompiler.js';
 import { gitCommonDir } from './boardWatcher.js';
 import { CliUsageError } from './cliErrors.js';
-import { EVAL_MAX_REPETITIONS } from './constants.js';
+import { AGENTLESS_MAX_EXECUTIONS, EVAL_MAX_REPETITIONS } from './constants.js';
+import { checkAgentlessEval } from './evalAgentless.js';
 import { checkEvalCriteria, EvalCriterionTerminationError } from './evalCriteria.js';
 import { assertEvalRunAllowed } from './evalGuard.js';
 import { assertEvalIntegrity, EvalIntegrityError } from './evalIntegrity.js';
@@ -39,6 +40,7 @@ export interface EvalArgs {
   repeat?: number;
   agentSpec?: string;
   cascade?: boolean;
+  variant?: 'agentless';
 }
 export function parseEvalArgs(argv: string[]): EvalArgs {
   const [command] = argv;
@@ -56,7 +58,7 @@ export function parseEvalArgs(argv: string[]): EvalArgs {
     else if (flag === '--yes' && command === 'run') result.yes = true;
     else if (
       command === 'run' &&
-      ['--task', '--executor', '--tier', '--repeat', '--agent-spec'].includes(flag) &&
+      ['--task', '--executor', '--tier', '--repeat', '--agent-spec', '--variant'].includes(flag) &&
       argv[i + 1] &&
       !argv[i + 1].startsWith('--')
     )
@@ -76,7 +78,18 @@ export function parseEvalArgs(argv: string[]): EvalArgs {
       throw new CliUsageError(
         `eval run requires --task <id|all> (--cascade OR --executor claude|codex --tier economy|standard|deep) --repeat 1..${EVAL_MAX_REPETITIONS}`,
       );
+    if (
+      values['--variant'] !== undefined &&
+      (values['--variant'] !== 'agentless' ||
+        result.cascade ||
+        values['--executor'] !== 'claude' ||
+        values['--tier'] !== 'economy')
+    )
+      throw new CliUsageError(
+        'Agentless variant requires --executor claude --tier economy without --cascade',
+      );
     Object.assign(result, {
+      variant: values['--variant'],
       task: values['--task'],
       executor: values['--executor'],
       tier: values['--tier'],
@@ -164,6 +177,8 @@ export async function runEvalCommand(
     throw new CliUsageError(
       'Cascade eval requires enabled Operator verifiers for every selected task',
     );
+  if (args.variant && !config.operator.agentless?.enabled)
+    throw new CliUsageError('Agentless variant requires Operator agentless.enabled');
   const tier = args.cascade ? policy!.cascade!.startTier : args.tier!;
   const executor = args.cascade ? policy!.tiers[tier]!.candidates[0].executor : args.executor!;
   if (
@@ -182,7 +197,12 @@ export async function runEvalCommand(
   if (
     !args.yes &&
     !(await (options.confirm ?? confirmRun)(
-      count * (args.cascade ? policy!.cascade!.maxEscalations + 1 : 1),
+      count *
+        (args.variant
+          ? AGENTLESS_MAX_EXECUTIONS
+          : args.cascade
+            ? policy!.cascade!.maxEscalations + 1
+            : 1),
     ))
   )
     throw new CliUsageError('Evaluation cancelled; no executions launched');
@@ -221,15 +241,17 @@ export async function runEvalCommand(
           tier,
           agentSpecHash: hash(spec),
           baseline: !args.agentSpec,
+          ...(args.variant ? { variant: args.variant } : {}),
           repetition,
           status: 'executor_error',
           criteria: [],
           durationMs: 0,
           metrics: {},
-          ...(args.cascade
+          ...(args.cascade || args.variant
             ? {
                 cascade: {
                   configHash: hash({
+                    variant: args.variant,
                     modelTiers: policy,
                     allowedExecutors: config.operator.allowedExecutors,
                     executorLevels: config.operator.executorLevels,
@@ -259,6 +281,17 @@ export async function runEvalCommand(
                 executor,
                 tier,
                 allowedPaths: task.allowedPaths,
+                ...(args.variant
+                  ? {
+                      agentless: {
+                        allowedPaths: task.allowedPaths,
+                        reproductionTest: task.criteria[0].file,
+                        regressionTests: task.criteria.map((criterion) => criterion.file),
+                      },
+                      validateAgentless: (candidate: string, signal: AbortSignal) =>
+                        checkAgentlessEval(task, cwd, candidate, scratch, signal),
+                    }
+                  : {}),
                 ...(args.cascade ? { cascadeTask: task.id } : {}),
                 agentSpec: spec,
                 brief: task.brief,
@@ -372,7 +405,7 @@ function formatReport(report: ReturnType<typeof buildEvalReport>): string {
   return report.configurations
     .map((c) =>
       [
-        `${c.cascadeConfigHash ? `cascade=${c.cascadeConfigHash.slice(0, 12)}` : `${c.executor}/${c.tier}/${c.model}`} spec=${c.agentSpecHash.slice(0, 12)}${c.baseline ? ' base' : ''}`,
+        `variant=${c.variant} ${c.cascadeConfigHash ? `config=${c.cascadeConfigHash.slice(0, 12)}` : `${c.executor}/${c.tier}/${c.model}`} spec=${c.agentSpecHash.slice(0, 12)}${c.baseline ? ' base' : ''}`,
         `success=${c.successes}/${c.attempts} rate=${c.successRate} blocked=${c.blocked}`,
         ...c.blockedCauses.map(
           (b) =>

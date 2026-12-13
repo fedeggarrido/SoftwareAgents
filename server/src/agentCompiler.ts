@@ -53,6 +53,7 @@ export const ROLE_PROFILES = {
   'requirements-analyst': 'brain_write',
   architect: 'brain_write',
   developer: 'branch_write',
+  agentless: 'read_only',
   integrations: 'branch_write',
   'qa-author': 'branch_write',
   reviewer: 'read_only',
@@ -69,6 +70,7 @@ export function executorSupportsRole(executor: string, role: string): boolean {
   return (
     ![
       'qa',
+      'agentless',
       'reviewer',
       'product-designer',
       'researcher',
@@ -310,7 +312,7 @@ export function compileAgent(spec: AgentSpec, role: string, data: AgentCompilerT
         ? [...profile.tools, ...marketPlan.tools]
         : role === 'web-scout'
           ? ['WebSearch']
-          : ['researcher', 'tech-lead'].includes(role)
+          : ['researcher', 'tech-lead', 'agentless'].includes(role)
             ? []
             : [...profile.tools],
       disallowedTools: [
@@ -321,7 +323,7 @@ export function compileAgent(spec: AgentSpec, role: string, data: AgentCompilerT
         ),
         ...(marketPlan ? ['mcp__*'] : []),
         'NotebookEdit',
-        ...(['researcher', 'tech-lead', 'web-scout'].includes(role)
+        ...(['researcher', 'tech-lead', 'web-scout', 'agentless'].includes(role)
           ? ['Read', 'Glob', 'Grep']
           : []),
         ...(profile.sandbox === 'read-only' ? ['Edit', 'Write'] : []),

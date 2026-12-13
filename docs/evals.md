@@ -1,5 +1,66 @@
 # Banco de tareas y evaluación (SA-094)
 
+## Variante Agentless (SA-100, experimental)
+
+Permanece desactivada por defecto. El Operator puede activar `agentless` en
+`~/.pixel-agents/config.json`, dentro de `projects.<projectId>`, nunca en el workspace:
+
+```json
+{
+  "agentless": {
+    "enabled": true,
+    "tasks": {
+      "SA-123": {
+        "allowedPaths": ["server/src/example.ts"],
+        "reproductionTest": "server/__tests__/example.test.ts",
+        "regressionTests": ["server/__tests__/related.test.ts"]
+      }
+    }
+  }
+}
+```
+
+El worker solo lo considera para un Task de tipo `bugfix`, tamaño explícito S en
+el board vinculado y binding del Operator. Los DAG actuales usan `code`, no
+`bugfix`: continúan por Developer. La búsqueda literal sobre archivos permitidos
+ordena coincidencias de texto y ruta con desempate léxico. Claude en `economy`,
+sin herramientas, selecciona archivos y después devuelve 2–3 diffs independientes.
+Codex no se admite para estas fases porque su modo read-only expone shell.
+Cada fase reutiliza admisión, cuota, lease, audit, registry, telemetría y ledger
+del worker; no hay otro lanzador de modelos. El catálogo debe permitir Claude
+en economy. La selección normal de Developer se conserva para el fallback.
+
+Cada candidato se comprueba con `git apply --check` y se aplica en un worktree
+detached independiente. Debe pasar reproducción y regresión mediante el runner
+aislado, el guard de rutas protegidas y la zona permitida. Límite: 16 KiB y 120
+líneas cambiadas por diff; solo modificaciones de texto, sin renombres ni cambios
+de modo. Gana el primero que pasa en orden de respuesta. Salida inválida o ningún
+candidato válido escala a Developer con motivo auditado. Una violación de rutas
+o un fallo de infraestructura bloquea; no autoriza otra llamada al modelo.
+
+Para comparar el banco histórico de bugs pequeños (clase S), con precios del
+Operator configurados, ejecutar explícitamente desde el checkout actual:
+
+```sh
+pixel-agents eval run --task all --executor claude --tier economy --repeat 3 --yes --json
+pixel-agents eval run --task all --executor claude --tier economy --repeat 3 --variant agentless --yes --json
+pixel-agents eval report --json
+```
+
+La variante exige también el opt-in del Operator; toma scope y reproducción del
+banco fijado y ejecuta como regresión los archivos completos de esos criterios.
+No necesita bindings para los IDs históricos. No se combina con `--cascade`.
+La confirmación incluye las dos fases más un posible Developer. El informe
+identifica `variant=agentless` y suma todas las fases y el fallback, incluidos
+fallos y bloqueos posteriores. Los resultados sin variante siguen siendo
+Developer. Comparar idéntica cobertura, banco, precios y repeticiones.
+
+**Regla de adopción:** debe reducir coste total por tarea resuelta sin empeorar
+la tasa de éxito frente a Developer en S. Coste desconocido no demuestra ahorro.
+Si no cumple, no se adopta y queda apagado, como los modelos locales de SA-085.
+SA-100 no ejecuta el benchmark real ni declara ahorro demostrado. Las pruebas
+automatizadas usan perfiles temporales y CLIs falsas.
+
 Desde la raíz del checkout de SoftwareAgents, con dependencias ya disponibles:
 
 ```sh

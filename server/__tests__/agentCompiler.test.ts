@@ -50,7 +50,7 @@ for (const role of toolRoles) {
       version: compiled.toolPolicyVersion,
       flags: codexCompilerFlags(compiled),
     };
-    if (['researcher', 'tech-lead'].includes(role)) {
+    if (['researcher', 'tech-lead', 'agentless'].includes(role)) {
       expect(compiled.claude.allowedTools).toEqual([]);
       expect(compiled.claude.disallowedTools).toEqual(
         expect.arrayContaining(['Read', 'Glob', 'Grep', 'Bash', 'WebFetch', 'WebSearch']),
@@ -66,7 +66,7 @@ for (const role of toolRoles) {
       expect(flags).not.toContain(forbidden);
     if (!['developer', 'integrations', 'qa-author'].includes(role)) {
       expect(compiled.claude.allowedTools).toEqual(
-        ['researcher', 'tech-lead'].includes(role) ? [] : ['Read', 'Glob', 'Grep'],
+        ['researcher', 'tech-lead', 'agentless'].includes(role) ? [] : ['Read', 'Glob', 'Grep'],
       );
       expect(compiled.codex.sandbox).toBe('read-only');
     }

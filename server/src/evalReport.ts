@@ -44,6 +44,7 @@ export interface EvalRecord {
   blockedCause?: ExecutionBlock;
   /** Snapshot ONLY from Operator telemetry.prices, making historical reports reproducible. */
   price?: Price;
+  variant?: 'agentless';
   cascade?: {
     configHash: string;
     attempts: { metrics: EvalRecord['metrics']; price?: Price }[];
@@ -168,6 +169,7 @@ const recordSchema = {
         ]),
       ),
     },
+    variant: { const: 'agentless' },
     cascade: {
       type: 'object',
       additionalProperties: false,
@@ -224,6 +226,7 @@ export function buildEvalReport(records: readonly EvalRecord[]) {
   for (const r of records) {
     const key = JSON.stringify([
       r.bankHash,
+      r.variant ?? 'developer',
       r.cascade?.configHash ?? 'fixed',
       r.cascade ? 'cascade' : r.executor,
       r.cascade ? 'cascade' : r.tier,
@@ -272,6 +275,7 @@ export function buildEvalReport(records: readonly EvalRecord[]) {
         executor: first.cascade ? 'cascade' : first.executor,
         tier: first.cascade ? 'cascade' : first.tier,
         cascadeConfigHash: first.cascade?.configHash,
+        variant: first.variant ?? 'developer',
         model: first.cascade ? 'cascade' : (first.metrics['gen_ai.request.model'] ?? 'unknown'),
         effort: first.cascade
           ? 'cascade'

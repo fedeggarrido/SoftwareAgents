@@ -22,6 +22,7 @@ const roles = [
   { id: 'web-scout', profile: 'read_only', outputs: ['WebScoutCandidates'] },
   { id: 'tech-lead', profile: 'read_only', outputs: ['StackProposal'] },
   { id: 'market-analyst', profile: 'research_web', outputs: ['MarketBrief'] },
+  { id: 'agentless', profile: 'read_only', outputs: ['localization', 'candidate-patches'] },
 ] as const;
 
 describe('platform AgentSpec templates', () => {

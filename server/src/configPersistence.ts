@@ -113,6 +113,37 @@ const validateProjectOperator = compileSchema<ProjectOperatorConfig>({
     autonomyLevel: { enum: ['A0', 'A1', 'A2', 'A3', 'A4'] },
     allowedExecutors: { type: 'array', items: nonEmptyString, uniqueItems: true },
     modelTiers: tierPolicySchema,
+    agentless: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['enabled', 'tasks'],
+      properties: {
+        enabled: { type: 'boolean' },
+        tasks: {
+          type: 'object',
+          additionalProperties: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['allowedPaths', 'reproductionTest', 'regressionTests'],
+            properties: {
+              allowedPaths: {
+                type: 'array',
+                minItems: 1,
+                uniqueItems: true,
+                items: nonEmptyString,
+              },
+              reproductionTest: nonEmptyString,
+              regressionTests: {
+                type: 'array',
+                minItems: 1,
+                uniqueItems: true,
+                items: nonEmptyString,
+              },
+            },
+          },
+        },
+      },
+    },
     developer: {
       type: 'object',
       additionalProperties: false,

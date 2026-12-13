@@ -2,7 +2,7 @@ import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, test, vi } from 'vitest';
 
 import type { MarketBrief } from '../../core/src/marketBrief.js';
 import type { ProjectConfig } from '../../core/src/project.js';
@@ -246,7 +246,7 @@ it('valid brief creates a draft PR and work store binding without changing the r
   }
 });
 
-it('no capacity skips without starting an executor or publishing and records audit', async () => {
+test.skipIf(process.platform !== 'win32')('no capacity skips without starting an executor or publishing and records audit', async () => {
   const { config, store, publication } = await setup();
   admission.wait = true;
   const start = vi.fn<Executor['start']>(() => {

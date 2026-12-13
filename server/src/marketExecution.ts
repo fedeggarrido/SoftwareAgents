@@ -34,6 +34,7 @@ export function marketExecutor(
   projectBrainSha: string,
   probe?: ProbeRunner,
   budget?: { deadline: number; remainingWebCalls: number },
+  suppliedContext?: (paths: readonly string[]) => void,
 ): Executor {
   return {
     id: underlying.id,
@@ -62,12 +63,13 @@ export function marketExecutor(
           const operator = marketConfig(config.operator.market);
           if (budget) {
             operator.maxWebCalls = Math.min(operator.maxWebCalls, budget.remainingWebCalls);
-            operator.maxMinutesPerRun = Math.min(
-              operator.maxMinutesPerRun,
-              (budget.deadline - Date.now()) / USAGE_BUDGET_MINUTE_MS,
-            );
-            if (operator.maxMinutesPerRun <= 0) throw new Error('Market time budget exhausted');
           }
+          const deadline = Math.min(
+            budget?.deadline ?? Infinity,
+            request.deadline ?? Infinity,
+            Date.now() + operator.maxMinutesPerRun * USAGE_BUDGET_MINUTE_MS,
+          );
+          if (Date.now() >= deadline) throw new Error('Market time budget exhausted');
           const decision = request.taskData.market.confidentialContextDecision;
           const trustedDecision =
             decision &&
@@ -208,11 +210,22 @@ export function marketExecutor(
             }
             await lifecycle.running(() => active?.cancel());
             if (cancelled) throw new Error('Market cancelled');
+            if (Date.now() >= deadline) throw new Error('Market time budget exhausted');
+            suppliedContext?.(
+              (compiled.claude.research?.brainPaths ?? []).filter((file) =>
+                Object.hasOwn(taskData.brainContents ?? {}, file),
+              ),
+            );
+
             slot.markLaunching('registered_wrapper');
             active = underlying.start({
               ...request,
               taskData,
-              timeoutMin: Math.min(request.timeoutMin, operator.maxMinutesPerRun),
+              deadline,
+              timeoutMin: Math.min(
+                request.timeoutMin,
+                (deadline - Date.now()) / USAGE_BUDGET_MINUTE_MS,
+              ),
               model: selection.choice.model,
               effort: admission.tier?.choice?.effort,
               tier: admission.tier?.tier ?? undefined,

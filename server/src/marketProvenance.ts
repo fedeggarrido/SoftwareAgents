@@ -5,7 +5,12 @@ import { normalizeMarketBrief, validateMarketBrief } from './marketBrief.js';
 
 /** Observations come exclusively from adapter events, never the agent's final prose. */
 export class MarketRetrieval {
-  constructor(private readonly brainPaths: readonly string[] = []) {}
+  constructor(private brainPaths: readonly string[] = []) {}
+
+  /** Replace the compiler-supplied documents without losing observed web retrievals. */
+  setInternalContext(paths: readonly string[]): void {
+    this.brainPaths = [...paths];
+  }
   private fetched = new Set<string>();
   private searched = new Set<string>();
   private searches = new Set<string>();

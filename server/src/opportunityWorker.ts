@@ -144,7 +144,7 @@ export async function runOpportunityWorker(
       deadline: Date.now() + limits.maxMinutesPerRun * USAGE_BUDGET_MINUTE_MS,
       remainingWebCalls: limits.maxWebCalls,
     };
-    const retrieval = new MarketRetrieval(spec.context.brainPaths);
+    const retrieval = new MarketRetrieval();
     let errors: string[] = [];
     let spent = 0;
     let costKnown = true;
@@ -155,9 +155,18 @@ export async function runOpportunityWorker(
       let summary: string | undefined;
       let exitCode: number | undefined;
       let skippedReason: string | undefined;
-      const executor = marketExecutor(registered, config, store, lifecycle, base, options.probe, {
-        ...budget,
-      });
+      const executor = marketExecutor(
+        registered,
+        config,
+        store,
+        lifecycle,
+        base,
+        options.probe,
+        { ...budget },
+        (paths) => {
+          retrieval.setInternalContext(paths);
+        },
+      );
       handle = executor.start({
         executionId,
         projectId: config.project.id,

@@ -1,6 +1,9 @@
 import { CliUsageError } from '../cliErrors.js';
 import { confirmHumanIngress } from '../featureIngress.js';
-import { OpportunityPublicationNeedsHuman } from '../opportunityPublication.js';
+import {
+  OpportunityPublicationNeedsHuman,
+  resumeOpportunityPublication,
+} from '../opportunityPublication.js';
 import type { OpportunityOptions } from '../opportunityWorker.js';
 import { loadProjectConfig } from '../projectConfig.js';
 import { runWorker } from '../worker.js';
@@ -13,9 +16,15 @@ export async function runOpportunityCommand(
   options: OpportunityOptions = {},
 ): Promise<void> {
   argv = await confirmHumanIngress(argv);
-  if (argv.length !== 2 || argv[0] !== 'check' || !/^(FEAT|IDEA)-\d{3}$/.test(argv[1]))
+  if (
+    argv.length !== 2 ||
+    !(
+      (argv[0] === 'check' && /^(FEAT|IDEA)-\d{3}$/.test(argv[1])) ||
+      (argv[0] === 'publish' && /^OPP-\d{3}$/.test(argv[1]))
+    )
+  )
     throw new CliUsageError(
-      'Usage: pixel-agents opportunity check <FEAT-###|IDEA-###> [--confirm]',
+      'Usage: pixel-agents opportunity check <FEAT-###|IDEA-###> | publish <OPP-###> [--confirm]',
     );
   const config = loadProjectConfig(cwd, true);
   if (!config) throw new Error('opportunity requires a bound Git Project');
@@ -24,6 +33,12 @@ export async function runOpportunityCommand(
     projectId: config.project.id,
   });
   try {
+    if (argv[0] === 'publish') {
+      const result = await resumeOpportunityPublication(argv[1], config, store, options.publish);
+      process.exitCode = 0;
+      log(`${result.key}: ${result.status} (${result.pr})`);
+      return;
+    }
     const outcome = await runWorker(
       { task: argv[1] },
       { opportunity: { requestRef: argv[1], config, store, options } },

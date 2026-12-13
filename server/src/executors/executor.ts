@@ -23,6 +23,8 @@ export interface ExecutionRequest {
   tier?: ModelTier;
   selectionReason?: string;
   timeoutMin: number;
+  /** Absolute runtime deadline, including admission and setup. */
+  deadline?: number;
   /** Runtime-owned API-price allowance; a response may overshoot. Never task content. */
   researchBudget?: { maxCostUsd: number };
   /** Runtime allowance for an additional review pass, enforced by the CLI and usage monitor. */

@@ -555,6 +555,8 @@ export const MARKET_PROVENANCE_PATH = 'docs/agents/market-analyst.provenance.yam
 export const MARKET_ATTENTION_TEXT = 'Atención: revisar la recomendación de Mercado.';
 export const MARKET_RULES_PATH = 'brain/RULES.md';
 export const MARKET_CONTEXT_ROOT = '.softwareagents';
+/** Executor failure detail shown to the operator (first line only; model output is data). */
+export const MARKET_FAILURE_DETAIL_MAX = 200;
 export const MARKET_CONFIDENTIAL_DECISION = 'confidential_context_with_web/';
 export const MARKET_WEB_TOOLS = ['WebSearch', 'WebFetch'];
 // SA-100 bounded, tool-free localization and repair.

@@ -19,7 +19,7 @@ import {
   renderMarketBrief,
 } from '../src/marketProvenance.js';
 import { loadOpportunityContext } from '../src/opportunityContext.js';
-import { resumeOpportunityPublication } from '../src/opportunityPublication.js';
+import { publicationFailure, resumeOpportunityPublication } from '../src/opportunityPublication.js';
 import { marketExecutorFailure, runOpportunityWorker } from '../src/opportunityWorker.js';
 import * as projectConfig from '../src/projectConfig.js';
 import { requirementsBrief } from '../src/requirements.js';
@@ -556,4 +556,21 @@ it('surfaces the first line of an executor failure', () => {
     'Market executor failed (exit 1): Failed to authenticate: OAuth session expired',
   );
   expect(marketExecutorFailure(undefined, undefined)).toBe('Market executor failed (exit unknown)');
+});
+
+it('names the failed publication subcommand and stderr without echoing argv', () => {
+  expect(
+    publicationFailure('gh', ['pr', 'create', '--title', 'secret-ish'], {
+      code: 1,
+      stderr: 'GraphQL: Resource not accessible\nmore',
+    }),
+  ).toBe(
+    'Opportunity publication command failed: gh pr create (exit 1): GraphQL: Resource not accessible',
+  );
+  expect(
+    publicationFailure('git', ['-c', 'core.hooksPath=', 'push', '--', 'https://x', 'a:b'], {
+      code: 128,
+      stderr: '',
+    }),
+  ).toBe('Opportunity publication command failed: git push (exit 128)');
 });

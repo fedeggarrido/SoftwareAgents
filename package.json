@@ -44,7 +44,8 @@
     "icon.png",
     "agents/",
     "dist/agents/",
-    "dist/eslint-rules/"
+    "dist/eslint-rules/",
+    "docker/"
   ],
   "contributes": {
     "commands": [

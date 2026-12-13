@@ -58,6 +58,7 @@ export interface ProjectOperatorConfig {
   /** Trusted opt-in; absence keeps the fixed bugfix pipeline disabled. */
   agentless?: { enabled: boolean; tasks: Record<string, AgentlessBinding> };
   market?: MarketOperatorConfig;
+  sandbox?: DockerSandboxConfig;
   wip?: { running?: number; review?: number };
   research?: import('./research.js').ResearchOperatorConfig;
   autonomyLevel: AutonomyLevel;
@@ -113,4 +114,14 @@ export interface ProjectConfig {
   /** Canonical paths contained within repoRoot. */
   paths: { brain: string; boardFile?: string };
   operator: ProjectOperatorConfig;
+}
+
+/** Operator-owned opt-in, never repository authority. */
+export interface DockerSandboxConfig {
+  kind: 'docker';
+  image?: string;
+  cpus?: number;
+  memoryMb?: number;
+  pidsLimit?: number;
+  network?: 'none' | 'default';
 }

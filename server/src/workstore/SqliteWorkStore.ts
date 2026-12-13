@@ -20,6 +20,7 @@ import {
 import { needsDesignReview } from '../designReviewLoop.js';
 import { developerGuardFailure } from '../developerFailure.js';
 import { evalGit } from '../evalTasks.js';
+import { recoverSandboxExecution } from '../executors/sandboxLifecycle.js';
 import { withoutOperatorToken } from '../featureIngress.js';
 import { parseFeatureSpec } from '../featureSpec.js';
 import { IMPLEMENTATION_ROLES } from '../integrationConstants.js';
@@ -331,6 +332,7 @@ class SqliteWorkStore implements WorkStore {
       // The worker can die between persisting CLI closure and ACKing its retained
       // supervisor. Reap that root too, but never touch a reused PID. Absence is
       // acceptable here ONLY because closure was already durably recorded.
+      recoverSandboxExecution(execution.key);
       if (execution.tree_closed_at) {
         if (!execution.pid_started_at) continue;
         // Closure is durably recorded: a PID whose identity differs or cannot be read
@@ -339,6 +341,7 @@ class SqliteWorkStore implements WorkStore {
         if (identity !== execution.pid_started_at) continue;
       }
       await terminateExecutionTree(execution.pid!, execution.pid_started_at);
+      recoverSandboxExecution(execution.key);
       await this.write(() => {
         this.reservedTask(task.key, token);
         this.db

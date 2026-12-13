@@ -6,10 +6,37 @@ import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
 
+import { ClaudeCliExecutor } from '../src/executors/claudeCliExecutor.js';
 import { CodexCliExecutor } from '../src/executors/codexCliExecutor.js';
 import { ExecutionRegistry } from '../src/executors/executionRegistry.js';
 import type { ExecutionEvent, ExecutionRequest } from '../src/executors/executor.js';
 import { FakeExecutor } from '../src/executors/fakeExecutor.js';
+
+vi.mock('os', async (original) => {
+  const actual = await original<typeof import('os')>();
+  return { ...actual, homedir: () => process.env.HOME ?? actual.homedir() };
+});
+vi.mock('child_process', async (original) => {
+  const actual = await original<typeof import('child_process')>();
+  return {
+    ...actual,
+    execFileSync: (file: string, ...args: unknown[]) => {
+      if (file === 'docker') return '';
+      return Reflect.apply(actual.execFileSync, actual, [file, ...args]);
+    },
+    spawn: (file: string, args: string[], options: import('child_process').SpawnOptions) => {
+      const dockerIndex = args.indexOf('docker');
+      if (dockerIndex >= 0)
+        args = [
+          ...args.slice(0, dockerIndex),
+          process.execPath,
+          path.join(__dirname, 'fixtures/fake-docker.cjs'),
+          ...args.slice(dockerIndex + 1),
+        ];
+      return actual.spawn(file, args, options);
+    },
+  };
+});
 
 let root: string;
 let req: ExecutionRequest;
@@ -18,6 +45,8 @@ function git(...args: string[]): string {
 }
 beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'execution-'));
+  vi.stubEnv('HOME', root);
+  vi.stubEnv('USERPROFILE', root);
   vi.stubEnv('CODEX_HOME', path.join(root, 'codex-home'));
   git('init');
   // Per-command identity, never change Git configuration.
@@ -195,29 +224,65 @@ it.each(['claude', 'codex'] as const)(
   },
 );
 
-it('persists the real Codex thread before delivering started for office role resolution', async () => {
-  const registry = new ExecutionRegistry(root);
-  req.worktreePath = path.join(root, 'worktree');
-  fs.mkdirSync(req.worktreePath);
-  req.role = 'architect';
-  req.taskKey = 'SA-034';
-  req.agentSpec = parse(
-    fs.readFileSync(path.join(__dirname, '../../agents/templates/architect.yaml'), 'utf8'),
-  );
-  const executor = new CodexCliExecutor({
-    operator: { binaryPaths: { codex: process.execPath } },
-    runtimeDirectory: path.join(root, 'runtime'),
-    binaryArgs: [path.join(__dirname, 'fixtures/codex-cli.cjs')],
-  });
-  const handle = registry.executor(executor).start(req);
-  expect(handle.sessionId).toBeUndefined();
-  for await (const event of handle.events) {
-    if (event.type === 'started')
-      expect(registry.sessionMap().get(event.sessionId)).toMatchObject({
-        executionId: req.executionId,
-        role: 'architect',
-        taskKey: 'SA-034',
-      });
-    if (event.type === 'finished') expect(event.exitCode).toBe(0);
-  }
-});
+it.each([
+  { id: 'claude', mode: 'local' },
+  { id: 'claude', mode: 'docker' },
+  { id: 'codex', mode: 'local' },
+  { id: 'codex', mode: 'docker' },
+] satisfies { id: 'claude' | 'codex'; mode: string }[])(
+  'persists $id thread before delivering started ($mode)',
+  async ({ id, mode }) => {
+    if (mode === 'docker') {
+      const home = path.join(root, '.pixel-agents');
+      fs.mkdirSync(path.join(home, 'sandbox', id + '-home'), { recursive: true });
+      fs.writeFileSync(
+        path.join(home, 'config.json'),
+        JSON.stringify({
+          projects: {
+            'project-1': {
+              autonomyLevel: 'A0',
+              allowedExecutors: ['claude', 'codex'],
+              sandbox: { kind: 'docker' },
+            },
+          },
+        }),
+      );
+    }
+    const registry = new ExecutionRegistry(root);
+    req.worktreePath = path.join(root, 'worktree');
+    fs.mkdirSync(req.worktreePath);
+    req.role = 'architect';
+    req.taskKey = 'SA-034';
+    req.agentSpec = parse(
+      fs.readFileSync(path.join(__dirname, '../../agents/templates/architect.yaml'), 'utf8'),
+    );
+    const executor =
+      id === 'claude'
+        ? new ClaudeCliExecutor({
+            binary: process.execPath,
+            runtimeDirectory: path.join(root, 'runtime'),
+            binaryArgs: [path.join(__dirname, 'fixtures/fake-cli.cjs'), 'claude'],
+            containmentHookScript: __filename,
+          })
+        : new CodexCliExecutor({
+            operator: { binaryPaths: { codex: process.execPath } },
+            runtimeDirectory: path.join(root, 'runtime'),
+            binaryArgs: [path.join(__dirname, 'fixtures/codex-cli.cjs')],
+          });
+    const handle = registry.executor(executor).start(req);
+    if (id === 'codex') expect(handle.sessionId).toBeUndefined();
+    const seen: string[] = [];
+    for await (const event of handle.events) {
+      seen.push(event.type);
+      if (event.type === 'started')
+        expect(registry.sessionMap().get(event.sessionId)).toMatchObject({
+          executionId: req.executionId,
+          role: 'architect',
+          taskKey: 'SA-034',
+        });
+      if (event.type === 'finished') expect(event.exitCode, event.resultSummary).toBe(0);
+    }
+    expect(seen).toContain('started');
+    expect(seen.at(-1)).toBe('finished');
+  },
+);

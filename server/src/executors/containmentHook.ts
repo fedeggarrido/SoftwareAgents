@@ -1,5 +1,6 @@
 import * as fs from 'fs';
 
+import { SANDBOX_RESEARCH_COUNTER } from '../constants.js';
 import {
   auditContainmentDenial,
   claudeToolContainment,
@@ -61,6 +62,14 @@ function main(): void {
     );
   }
   if (hook.hook_event_name !== undefined && hook.hook_event_name !== 'PreToolUse') return;
+  if (context.research?.counterFile === SANDBOX_RESEARCH_COUNTER) {
+    try {
+      fs.writeFileSync(context.research.counterFile, '0', { flag: 'wx', mode: 0o600 });
+    } catch (error) {
+      if (!(error instanceof Error && 'code' in error && error.code === 'EEXIST'))
+        block('research counter could not be initialised');
+    }
+  }
   const verdict = (() => {
     try {
       return context.research

@@ -6,7 +6,7 @@ import {
   EXECUTOR_TERMINATION_TIMEOUT_MS,
 } from '../constants.js';
 import { withoutOperatorToken } from '../featureIngress.js';
-import { cancelRegisteredProcess } from './registeredProcess.js';
+import { cancelRegisteredProcess, cleanupRegisteredSandbox } from './registeredProcess.js';
 
 /** Request cancellation independently of process-close confirmation. Failed kills retry within
  * a bounded window; later cancel/timeout requests start another window. Only close finishes a run. */
@@ -19,15 +19,17 @@ export function processCancellation(child: () => ChildProcess | undefined) {
   const attempt = () => {
     const proc = child();
     if (confirmed || !proc?.pid) return;
-    // Node releases the process handle at exit, before stdio drains and close fires.
-    // Its PID may already belong to another process; never target it again.
-    if (proc.exitCode !== null || proc.signalCode !== null) {
-      failure = undefined;
-      return;
-    }
-    if (process.platform === 'win32' && Date.now() + EXECUTOR_TASKKILL_TIMEOUT_MS > deadline)
-      return;
     try {
+      // Docker containers outlive their client, so reconcile them even after client exit.
+      cleanupRegisteredSandbox(proc);
+      // Node releases the process handle at exit, before stdio drains and close fires.
+      // Its PID may already belong to another process; never target it again.
+      if (proc.exitCode !== null || proc.signalCode !== null) {
+        failure = undefined;
+        return;
+      }
+      if (process.platform === 'win32' && Date.now() + EXECUTOR_TASKKILL_TIMEOUT_MS > deadline)
+        return;
       if (cancelRegisteredProcess(proc)) return;
       if (process.platform === 'win32')
         execFileSync('taskkill', ['/PID', String(proc.pid), '/T', '/F'], {

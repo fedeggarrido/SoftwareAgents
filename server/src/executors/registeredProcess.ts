@@ -2,6 +2,15 @@ import { type ChildProcess, spawn } from 'child_process';
 
 import { MANAGED_EXECUTION_ENV } from '../evalGuard.js';
 import { OPERATOR_TOKEN_ENV, withoutOperatorToken } from '../featureIngress.js';
+import { dockerRunArgs, type DockerSandboxLaunch } from './dockerSandbox.js';
+import {
+  assertSandboxSources,
+  type DockerCommandRunner,
+  forgetSandboxLaunch,
+  recordSandboxLaunch,
+  removeSandboxContainers,
+  runDockerCommand,
+} from './sandboxLifecycle.js';
 import { WINDOWS_JOB_LAUNCH } from './windowsJob.js';
 
 /** Carries a replacement CLI environment through the supervisor, which keeps the host's own. */
@@ -71,6 +80,11 @@ process.on('message', message => {
 `;
 
 const managedWindowsProcesses = new WeakSet<ChildProcess>();
+const sandboxProcesses = new WeakMap<ChildProcess, () => void>();
+
+export function cleanupRegisteredSandbox(child: ChildProcess): void {
+  sandboxProcesses.get(child)?.();
+}
 
 /** Cancel through the retained supervisor IPC channel; never reopen a PID. */
 export function cancelRegisteredProcess(child: ChildProcess): boolean {
@@ -91,7 +105,40 @@ export function spawnRegisteredProcess(
   persistClose?: () => void | Promise<void>,
   environment?: NodeJS.ProcessEnv,
   environmentMode: 'inherit' | 'replace' = 'inherit',
+  sandbox?: DockerSandboxLaunch,
+  sandboxRunner: DockerCommandRunner = runDockerCommand,
 ): ChildProcess {
+  if (sandbox) {
+    assertSandboxSources(sandbox);
+    const dockerArgs = dockerRunArgs(sandbox, sandbox.executor, args, {
+      ...(environmentMode === 'inherit' ? process.env : {}),
+      ...environment,
+    });
+    recordSandboxLaunch(sandbox.executionId);
+    const cleanup = () => removeSandboxContainers(sandbox.executionId, sandboxRunner);
+    const child = spawnRegisteredProcess(
+      'docker',
+      dockerArgs,
+      cwd,
+      register,
+      async () => {
+        cleanup();
+        await persistClose?.();
+      },
+      undefined,
+      'inherit',
+    );
+    sandboxProcesses.set(child, cleanup);
+    child.prependOnceListener('close', () => {
+      try {
+        cleanupRegisteredSandbox(child);
+        forgetSandboxLaunch(sandbox.executionId);
+      } catch {
+        child.emit('error', new Error('Sandbox container closure unproven'));
+      }
+    });
+    return child;
+  }
   // A replacement reaches the CLI itself; the retained supervisor keeps the host environment.
   const env = withoutOperatorToken({
     ...(environmentMode === 'inherit' ? process.env : {}),

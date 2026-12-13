@@ -228,6 +228,15 @@ export function resolveClaudeBinary(binary = 'claude'): string {
   }
   return binary;
 }
+/** Parse only the bounded effort vocabulary advertised by this CLI. */
+export function claudeEffortsFromHelp(help: string): readonly string[] {
+  const levels =
+    /--effort\s+<level>[^()]*\(([^)]+)\)/
+      .exec(help)?.[1]
+      ?.split(',')
+      .map((s) => s.trim()) ?? [];
+  return CLAUDE_EFFORTS.filter((effort) => levels.includes(effort));
+}
 const effortSupport = new Map<string, readonly string[]>();
 /** No prompt, no shell, no repository cwd; cache successes and failures per resolved binary. */
 export function claudeEffortSupported(binary = 'claude', configDir?: string): readonly string[] {
@@ -248,12 +257,7 @@ export function claudeEffortSupported(binary = 'claude', configDir?: string): re
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
-    const levels =
-      /--effort\s+<level>[^()]*\(([^)]+)\)/
-        .exec(help)?.[1]
-        ?.split(',')
-        .map((s) => s.trim()) ?? [];
-    supported = CLAUDE_EFFORTS.filter((e) => levels.includes(e));
+    supported = claudeEffortsFromHelp(help);
   } catch {
     /* Unknown support fails closed, including on subsequent uses. */
   }

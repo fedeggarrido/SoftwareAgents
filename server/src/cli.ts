@@ -62,6 +62,7 @@ import { createPullRequestMonitor, type PullRequestMonitor } from './prMonitor.j
 import { loadProjectConfig } from './projectConfig.js';
 import { claudeProvider, copyHookScript, hookProviderById } from './providers/index.js';
 import { parseQuotaArgs, runQuotaCheck } from './quotaCommand.js';
+import { runSandboxCommand } from './sandboxCommand.js';
 import { PixelAgentsServer } from './server.js';
 import { runTelemetryCommand } from './telemetryCommand.js';
 import { runTokenCommand } from './tokenCommand.js';
@@ -116,6 +117,7 @@ Opciones:
   --help               Mostrar esta ayuda
 
 Comandos:
+  sandbox build | status | login <claude|codex>  Preparar el sandbox Docker opcional
   open [--no-open]       Abrir la oficina con acceso de operador de un solo uso
   ${PROJECT_INIT_HELP.replace('pixel-agents ', '')}  Preparar el proyecto
   feature <acción>      Preparar requisitos y diseño, aprobar y ejecutar el flujo de una feature
@@ -200,6 +202,8 @@ export async function dispatchCli(
 ): Promise<void> {
   if (argv[0] === '--design-capture-host' && process.send) {
     designCaptureHost();
+  } else if (argv[0] === 'sandbox') {
+    runSandboxCommand(argv.slice(1));
   } else if (argv[0] === 'token') {
     await runTokenCommand(argv.slice(1));
   } else if (argv[0] === 'open') {

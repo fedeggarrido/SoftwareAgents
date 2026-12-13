@@ -457,7 +457,7 @@ ni seguridad semántica de sus resúmenes.
 - **Revisit when:** antes de exposición remota, compartir logs/URLs, o tras una fuga;
   reevaluar transporte, redacción de logs y renovación del token.
 
-### 6. Sin sandbox de SO para Claude en Windows
+### 6. Sandbox Docker opcional para Executors (SA-058)
 
 - **SA-093:** ambos Executors lanzan el CLI dentro de un Windows Job con
   KILL_ON_JOB_CLOSE y breakaway deshabilitado, antes de ejecutar código del CLI.
@@ -473,13 +473,26 @@ ni seguridad semántica de sus resúmenes.
 
 - **SA-QA-20 (evals):** el verificador ejecuta código del agente como el operador fuera del sandbox del Executor; allowlist de entorno/rutas, temporales y timeout no confinan el host ni impiden manipular Vitest desde un fichero permitido. Solo tareas propias y agentes cooperativos; véase [Límites de seguridad](../evals.md#límites-de-seguridad).
 
-- **Descripción:** el único aislamiento de trabajo es el worktree; Claude puede
+- **Sin opt-in:** el único aislamiento de trabajo es el worktree; Claude puede
   acceder al host con los permisos efectivos del usuario. No limita filesystem,
   red, recursos ni otros proyectos. Las guardias de rutas del runtime no confinan
   los comandos o MCPs del Executor.
-- **Mitigación (SA-058, SA-062):** sandbox Docker (Later) y contención del agente.
-  **Aceptación temporal (SA-067):** riesgo aceptado para el MVP local supervisado,
-  con worktree por Task y alcance explícito; sandbox aplazado según ADR-0002.
+- **Activación SA-058:** solo `projects.<id>.sandbox.kind = "docker"` en la
+  configuración del operador activa el contenedor. Ausencia conserva ejecución local;
+  configuración inválida bloquea el proyecto. Véase [Docker sandbox](docker-sandbox.md).
+- **Contención:** uid/gid 1000, raíz de solo lectura, capacidades retiradas,
+  no-new-privileges, CPU/RAM/pids y timeout independiente dentro del contenedor.
+  Se enlazan el worktree de la Task, el perfil dedicado del executor y los
+  ajustes/hooks de solo lectura; /tmp es tmpfs. Nunca se montan sockets o pipes
+  Docker/Podman. El entorno usa allowlist y excluye el token del operador.
+  Cancelación y recuperación eliminan los contenedores por nombre/label.
+- **Riesgos residuales:** Docker Desktop comparte el kernel de su VM; no es una
+  frontera de VM por Execution. La red predeterminada permite llegar a las APIs
+  y NO ofrece allowlisting real de egress; `network: "none"` elimina la red.
+  Las credenciales viven en `~/.pixel-agents/sandbox/<executor>-home`, accesibles
+  al CLI del contenedor y al operador. Un agente puede leerlas o exfiltrarlas
+  con red habilitada. El worktree y el perfil son escribibles. La contención
+  SA-062 y la revisión siguen siendo necesarias. Sin opt-in persiste el riesgo local.
 - **Revisit when:** se necesite ejecutar código no confiable, ampliar autonomía o
   limitar acceso al host; disparar la evaluación SA-058 antes de habilitar ese caso.
 

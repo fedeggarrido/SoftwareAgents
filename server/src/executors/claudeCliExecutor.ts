@@ -38,6 +38,14 @@ import { snapshotExecutionRequest } from './executor.js';
 import { marketToolAccess } from './marketContainment.js';
 import { processCancellation } from './processCancellation.js';
 import { spawnRegisteredProcess } from './registeredProcess.js';
+import { projectSandbox } from './sandboxLifecycle.js';
+import {
+  prepareSandboxRuntime,
+  sandboxContainmentCommand,
+  sandboxHostInput,
+  sandboxRuntimePath,
+} from './sandboxPaths.js';
+import { sandboxClaudeEfforts } from './sandboxProbes.js';
 
 export interface ClaudeCliExecutorOptions {
   configDir?: string;
@@ -98,17 +106,28 @@ export class ClaudeCliExecutor implements Executor {
 
   start(req: ExecutionRequest): ExecutionHandle {
     req = snapshotExecutionRequest(req);
+    const sandbox = projectSandbox(
+      req.projectId,
+      'claude',
+      req.executionId,
+      req.worktreePath,
+      Math.min(Date.now() + req.timeoutMin * 60_000, req.deadline ?? Infinity),
+    );
     const options = req.effort
       ? {
           ...this.options,
           binaryArgs: [...(this.options.binaryArgs ?? [])],
-          binary: resolveClaudeBinary(this.options.binary),
+          binary: sandbox ? 'claude' : resolveClaudeBinary(this.options.binary),
         }
       : { ...this.options, binaryArgs: [...(this.options.binaryArgs ?? [])] };
     validateModelChoice(
       req,
       'claude',
-      req.effort ? claudeEffortSupported(options.binary, options.configDir) : [],
+      req.effort
+        ? sandbox
+          ? sandboxClaudeEfforts(sandbox)
+          : claudeEffortSupported(options.binary, options.configDir)
+        : [],
     );
     if (req.flags.length || (!req.agentSpec && req.role !== 'developer')) {
       throw new Error('Caller flags are forbidden; non-Developer roles require an AgentSpec');
@@ -213,11 +232,12 @@ export class ClaudeCliExecutor implements Executor {
             };
           }
           fs.writeFileSync(contextFile, JSON.stringify(containment), { mode: 0o600 });
-          const office: Record<string, unknown[]> = hooksAvailable
-            ? Object.fromEntries(
-                CLAUDE_HOOK_EVENTS.map((event) => [event, [makeHookEntry(options.hookCommand)]]),
-              )
-            : {};
+          const office: Record<string, unknown[]> =
+            hooksAvailable && !sandbox
+              ? Object.fromEntries(
+                  CLAUDE_HOOK_EVENTS.map((event) => [event, [makeHookEntry(options.hookCommand)]]),
+                )
+              : {};
           fs.writeFileSync(
             settings,
             JSON.stringify({
@@ -237,7 +257,9 @@ export class ClaudeCliExecutor implements Executor {
                     hooks: [
                       {
                         type: 'command',
-                        command: containmentHookCommand(containmentScript, contextFile),
+                        command: sandbox
+                          ? sandboxContainmentCommand(containmentScript)
+                          : containmentHookCommand(containmentScript, contextFile),
                         timeout: CONTAINMENT_HOOK_TIMEOUT_SEC,
                       },
                     ],
@@ -268,9 +290,9 @@ export class ClaudeCliExecutor implements Executor {
             sessionId,
             '--strict-mcp-config',
             '--mcp-config',
-            mcp,
+            sandbox ? sandboxRuntimePath(mcp) : mcp,
             '--settings',
-            settings,
+            sandbox ? sandboxRuntimePath(settings) : settings,
             '--setting-sources',
             '',
             '--allowedTools',
@@ -293,7 +315,12 @@ export class ClaudeCliExecutor implements Executor {
             ...(req.effort ? ['--effort', req.effort] : []),
             ...(costBudget ? ['--max-budget-usd', String(costBudget.maxCostUsd)] : []),
           ];
-          const configEnvironment = claudeConfigEnvironment(options.configDir);
+          if (sandbox)
+            prepareSandboxRuntime(sandbox, directory, {
+              context: containment,
+              script: containmentScript,
+            });
+          const configEnvironment = sandbox ? {} : claudeConfigEnvironment(options.configDir);
           const environment = ['web-scout', 'market-analyst'].includes(req.role)
             ? Object.fromEntries(
                 Object.entries({ ...process.env, ...configEnvironment }).filter(([key]) => {
@@ -315,6 +342,7 @@ export class ClaudeCliExecutor implements Executor {
             req.persistProcessClose,
             environment,
             ['web-scout', 'market-analyst'].includes(req.role) ? 'replace' : 'inherit',
+            sandbox,
           );
           const processChild = child;
           let failure: Error | undefined;
@@ -395,9 +423,19 @@ export class ClaudeCliExecutor implements Executor {
           let contained: ContainmentVerdict;
           let marketWebCalls = 0;
           const toolContainment = (name: string, input: unknown): ContainmentVerdict => {
-            if (!containment.research) return claudeToolContainment(name, input, req.worktreePath);
+            if (!containment.research)
+              return claudeToolContainment(
+                name,
+                sandbox ? sandboxHostInput(input, req.worktreePath) : input,
+                req.worktreePath,
+              );
             try {
-              const access = marketToolAccess(name, input, req.worktreePath, containment.research);
+              const access = marketToolAccess(
+                name,
+                sandbox ? sandboxHostInput(input, req.worktreePath) : input,
+                req.worktreePath,
+                containment.research,
+              );
               if (!access.allowed) return access;
               if (
                 CLAUDE_WEB_TOOLS.includes(name) &&
@@ -583,7 +621,10 @@ export class ClaudeCliExecutor implements Executor {
                     const attempt = pendingContained.get(id);
                     if (!attempt) continue;
                     pendingContained.delete(id);
-                    if (isError === true || attempt.verdict.allowed) continue;
+                    if (isError === true || attempt.verdict.allowed) {
+                      if (sandbox) auditAttempt(attempt);
+                      continue;
+                    }
                     auditAttempt(attempt);
                     violate(
                       `Claude ran ${attempt.toolName} despite agent containment (${attempt.verdict.rule})`,

@@ -24,6 +24,7 @@ import {
   validateModelTiers,
 } from './modelTiers.js';
 import { researchLimitSchema } from './researchPolicy.js';
+import { sandboxConfig, sandboxConfigSchema } from './sandboxConfig.js';
 import { compileSchema, SchemaValidationError } from './schemaValidation.js';
 
 export interface AdapterSettings {
@@ -110,6 +111,7 @@ const validateProjectOperator = compileSchema<ProjectOperatorConfig>({
   required: ['autonomyLevel', 'allowedExecutors'],
   properties: {
     market: marketConfigSchema,
+    sandbox: sandboxConfigSchema,
     autonomyLevel: { enum: ['A0', 'A1', 'A2', 'A3', 'A4'] },
     allowedExecutors: { type: 'array', items: nonEmptyString, uniqueItems: true },
     modelTiers: tierPolicySchema,
@@ -378,6 +380,7 @@ export function parseProjects(raw: unknown): Record<string, ProjectOperatorConfi
       claudeConfigEnvironment(policy.executors?.claude?.configDir);
       out[id] = structuredClone(policy);
       if (policy.market) out[id].market = marketConfig(policy.market);
+      if (policy.sandbox) out[id].sandbox = sandboxConfig(policy.sandbox);
     } catch (error) {
       const diagnostic = error as Error;
       rejected[id] = { raw: structuredClone(policy), error: diagnostic };

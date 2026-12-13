@@ -76,6 +76,36 @@ function fakeCli(script: Record<string, ProbeRun | (() => Promise<ProbeRun>)>) {
 const ok = (output: string): ProbeRun => ({ code: 0, output });
 
 describe('probeExecutor', () => {
+  it('probes the configured Docker image and sandbox profile instead of host CLIs', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sandbox-probe-'));
+    vi.stubEnv('HOME', root);
+    const run = vi.fn(async (file: string, args: readonly string[]) => {
+      expect(file).toBe('docker');
+      expect(args).toContain('custom-executor:test');
+      expect(args.join(' ')).toContain('sandbox/claude-home');
+      expect(args.join(' ')).not.toContain('real-host-profile');
+      if (args.at(-1) === '--version') return ok('2.1.296 (Claude Code)');
+      if (args.at(-1) === '--help') return ok(claudeHelp);
+      return ok('{"loggedIn":true}');
+    });
+    const operator: ProjectOperatorConfig = {
+      autonomyLevel: 'A0',
+      allowedExecutors: ['claude'],
+      executors: { claude: { configDir: path.join(root, 'real-host-profile') } },
+      sandbox: { kind: 'docker', image: 'custom-executor:test' },
+    };
+    try {
+      const monitor = new ExecutorMonitor(run);
+      await monitor.refresh('claude', operator);
+      expect(monitor.observation('claude', operator)).toMatchObject({
+        installation: 'ready',
+        authentication: 'ready',
+      });
+      expect(run).toHaveBeenCalledTimes(3);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
   it('Claude: version, required flags, then auth status only because help lists it', async () => {
     const cli = fakeCli({
       '--version': ok('2.1.296 (Claude Code)'),

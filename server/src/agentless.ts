@@ -95,9 +95,27 @@ export function agentlessPatchPaths(
   const lines = diff.split('\n');
   const paths: string[] = [];
   let changed = 0;
+  let state: 'file' | 'old-header' | 'new-header' | 'hunk' | 'body' = 'file';
+  let oldRemaining = 0;
+  let newRemaining = 0;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    if (line.startsWith('diff --git ')) {
+    if (line === '\\ No newline at end of file' && state === 'body') continue;
+    if (state === 'body' && (oldRemaining || newRemaining)) {
+      if (line.startsWith(' ')) {
+        oldRemaining--;
+        newRemaining--;
+      } else if (line.startsWith('-')) {
+        oldRemaining--;
+        changed++;
+      } else if (line.startsWith('+')) {
+        newRemaining--;
+        changed++;
+      } else throw new Error('malformed_diff');
+      if (oldRemaining < 0 || newRemaining < 0) throw new Error('malformed_diff');
+      continue;
+    }
+    if (line.startsWith('diff --git ') && (state === 'file' || state === 'body')) {
       const match = /^diff --git a\/([^\s]+) b\/([^\s]+)$/.exec(line);
       if (!match || match[1] !== match[2]) throw new Error('malformed_diff');
       const file = match[1];
@@ -118,19 +136,22 @@ export function agentlessPatchPaths(
         throw new AgentlessBlockedError('patch_outside_change_zones');
       if (paths.includes(file)) throw new Error('duplicate_patch_path');
       paths.push(file);
-    } else if (line.startsWith('--- ') || line.startsWith('+++ ')) {
-      const prefix = line.startsWith('--- ') ? '--- a/' : '+++ b/';
-      if (line !== prefix + paths.at(-1)) throw new Error('malformed_diff');
-    } else if (/^[+-]/.test(line)) changed++;
-    else if (
-      line &&
-      !line.startsWith(' ') &&
-      !/^@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@/.test(line) &&
-      !/^index [a-f0-9]+\.\.[a-f0-9]+(?: 100644)?$/.test(line) &&
-      line !== '\\ No newline at end of file'
-    )
-      throw new Error('unsupported_diff');
+      state = 'old-header';
+    } else if (state === 'old-header' && /^index [a-f0-9]+\.\.[a-f0-9]+(?: 100644)?$/.test(line)) {
+      continue;
+    } else if (state === 'old-header' && line === '--- a/' + paths.at(-1)) {
+      state = 'new-header';
+    } else if (state === 'new-header' && line === '+++ b/' + paths.at(-1)) {
+      state = 'hunk';
+    } else if ((state === 'hunk' || state === 'body') && line.startsWith('@@ ')) {
+      const hunk = /^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@(?:.*)$/.exec(line);
+      if (!hunk) throw new Error('malformed_diff');
+      oldRemaining = Number(hunk[1] ?? 1);
+      newRemaining = Number(hunk[2] ?? 1);
+      state = 'body';
+    } else if (i !== lines.length - 1 || line) throw new Error('unsupported_diff');
   }
+  if (state !== 'body' || oldRemaining || newRemaining) throw new Error('malformed_diff');
   if (!paths.length || !changed || changed > AGENTLESS_MAX_CHANGED_LINES)
     throw new Error('malformed_or_oversized_diff');
   return paths;

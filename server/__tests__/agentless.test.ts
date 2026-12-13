@@ -13,7 +13,6 @@ import { buildEvalReport, evalResultsDirectory, readEvalRecords } from '../src/e
 import { evalGit, type EvalTask } from '../src/evalTasks.js';
 import { EXECUTOR_PROBE_CATALOG } from '../src/executorProbes.js';
 import { readExecutorSlots } from '../src/executorSlots.js';
-import { runWorker } from '../src/worker.js';
 import { operatorToken } from './helpers/operatorToken.js';
 import { readyProbeFor } from './helpers/readyProbe.js';
 

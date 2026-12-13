@@ -92,11 +92,14 @@ reconstruir y volver a validar compatibilidad de los CLIs.
   privados de ejecución se hacen legibles dentro del mount de solo lectura.
 - Recuperación bloqueada: restaurar acceso al daemon antes de reutilizar la Task.
   No tratar la muerte del cliente Docker como prueba de cierre del contenedor.
-- Los worktrees enlazados suelen tener un archivo `.git` que apunta al directorio
-  común del host. Ese directorio no se monta: comandos git del agente que dependan
-  de él pueden fallar. Los cambios de archivos y las operaciones git del runtime
-  en el host siguen disponibles. No ampliar mounts para resolverlo sin revisar
-  el alcance de acceso a otros worktrees.
+- Git dentro del contenedor (SA-QA-058b): el directorio común `.git` del repositorio
+  se monta **solo lectura** en `/opt/pixel-agents/repo.git` y `GIT_DIR` apunta al
+  gitdir del worktree, con `safe.directory` limitado a ese montaje por entorno.
+  El agente puede usar `git status`, `log` y `diff`; cualquier escritura (commit,
+  `index.lock`, refs) falla con «Read-only file system», igual que la política
+  SA-062 que ya prohíbe escribir `.git/**`. Contrapartida: el agente puede leer el
+  historial y metadatos de todas las ramas del repositorio (no los archivos de
+  otros worktrees). No guardes secretos en el historial git.
 
 ## Validación
 

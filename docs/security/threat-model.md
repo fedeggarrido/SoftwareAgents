@@ -486,6 +486,8 @@ ni seguridad semántica de sus resúmenes.
   ajustes/hooks de solo lectura; /tmp es tmpfs. Nunca se montan sockets o pipes
   Docker/Podman. El entorno usa allowlist y excluye el token del operador.
   Cancelación y recuperación eliminan los contenedores por nombre/label.
+  El `.git` común se monta solo lectura (SA-QA-058b): git de lectura funciona y
+  toda escritura en metadatos falla; el agente puede leer el historial de todas las ramas.
 - **Riesgos residuales:** Docker Desktop comparte el kernel de su VM; no es una
   frontera de VM por Execution. La red predeterminada permite llegar a las APIs
   y NO ofrece allowlisting real de egress; `network: "none"` elimina la red.

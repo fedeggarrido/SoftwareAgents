@@ -20,6 +20,7 @@ import {
   recordSandboxLaunch,
   recoverSandboxExecution,
   removeSandboxContainers,
+  sandboxGit,
 } from '../src/executors/sandboxLifecycle.js';
 import {
   prepareSandboxRuntime,
@@ -270,6 +271,48 @@ describe('Docker sandbox policy', () => {
     fs.mkdirSync(path.join(root, '.pixel-agents'));
     fs.writeFileSync(path.join(root, '.pixel-agents', 'config.json'), '{broken');
     expect(() => projectSandbox('project', 'claude', 'run-123', root)).toThrow();
+  });
+});
+
+describe('sandbox git metadata', () => {
+  it('mounts a linked worktree repository read-only and points git at it', () => {
+    const repo = path.join(root, 'repo');
+    fs.mkdirSync(repo);
+    execFileSync('git', ['init', '-q', repo]);
+    execFileSync('git', ['-C', repo, 'commit', '-q', '--allow-empty', '-m', 'init'], {
+      env: {
+        ...process.env,
+        GIT_AUTHOR_NAME: 't',
+        GIT_AUTHOR_EMAIL: 't@t',
+        GIT_COMMITTER_NAME: 't',
+        GIT_COMMITTER_EMAIL: 't@t',
+      },
+    });
+    const worktree = path.join(root, 'wt');
+    execFileSync('git', ['-C', repo, 'worktree', 'add', '-q', worktree]);
+    const git = sandboxGit(worktree);
+    expect(git).toEqual({
+      commonDir: fs.realpathSync(path.join(repo, '.git')),
+      worktreeGitDir: 'worktrees/wt',
+    });
+    const args = dockerRunArgs({ ...launch, git }, 'claude', [], {});
+    expect(args.find((arg) => arg.includes('target=/opt/pixel-agents/repo.git'))).toMatch(
+      /,readonly$/,
+    );
+    expect(args).toContain('GIT_DIR=/opt/pixel-agents/repo.git/worktrees/wt');
+    expect(args).toContain('GIT_WORK_TREE=/work');
+    expect(sandboxGit(path.join(root, 'no-git'))).toBeUndefined();
+  });
+
+  it('rejects a gitdir that escapes its repository', () => {
+    expect(() =>
+      dockerRunArgs(
+        { ...launch, git: { commonDir: root, worktreeGitDir: '../other' } },
+        'claude',
+        [],
+        {},
+      ),
+    ).toThrow(/escapes/);
   });
 });
 

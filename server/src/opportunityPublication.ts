@@ -108,10 +108,11 @@ async function publishRegisteredOpportunity(
     ['-c', 'core.hooksPath=', 'push', '--', url, `${sha}:refs/heads/${tree.branch}`],
     config.repoRoot,
   );
+  // With an `upstream` remote gh would pick the parent project: always name the push destination.
   const existing: unknown = JSON.parse(
     await command(
       'gh',
-      ['pr', 'list', '--head', tree.branch, '--state', 'all', '--json', 'url'],
+      ['pr', 'list', '--repo', url, '--head', tree.branch, '--state', 'all', '--json', 'url'],
       config.repoRoot,
     ),
   );
@@ -147,6 +148,8 @@ async function publishRegisteredOpportunity(
       [
         'pr',
         'create',
+        '--repo',
+        url,
         '--draft',
         '--base',
         config.project.repo.defaultBranch,

@@ -221,6 +221,10 @@ it('valid brief creates a draft PR and work store binding without changing the r
     expect(
       publication.mock.calls.some(([binary, args]) => binary === 'gh' && args.includes('--draft')),
     ).toBe(true);
+    const ghCalls = publication.mock.calls.filter(([binary]) => binary === 'gh');
+    expect(ghCalls.map(([, args]) => args[1])).toEqual(['list', 'create']);
+    for (const [, args] of ghCalls)
+      expect(args[args.indexOf('--repo') + 1]).toBe('https://github.com/test/repo.git');
     expect(
       fs.readFileSync(
         path.join(root, '.softwareagents/brain/features/requests/FEAT-005.md'),

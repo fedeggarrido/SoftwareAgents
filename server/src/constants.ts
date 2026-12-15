@@ -553,6 +553,8 @@ export const MARKET_ROLE = 'market-analyst';
 export const MARKET_PROPOSAL_TITLE = 'Propuesta de negocio de Mercado';
 export const MARKET_BRIEF_VALIDITY_MS = 30 * 24 * 60 * 60 * 1000;
 export const MARKET_VALIDATION_ATTEMPTS = 2;
+/** Latest owner answers given back to Mercado when it researches the same request again. */
+export const MARKET_OWNER_NOTES_MAX = 5;
 export const MARKET_OPPORTUNITY_KEY_DIGITS = 3;
 export const MARKET_OPPORTUNITY_KEY_MAX = 999;
 export const MARKET_OPPORTUNITY_DIRECTORY = 'opportunities';

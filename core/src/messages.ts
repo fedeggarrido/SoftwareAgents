@@ -78,6 +78,7 @@ export type ClientMessage =
   | ConfirmGithubHosting
   | RequestTaskDetail
   | SubmitTaskChange
+  | AnswerOpportunity
   | RequestFeaturePlan
   | ApproveFeaturePlan
   | RequestIdeas
@@ -241,6 +242,8 @@ export interface TaskDetail {
 }
 
 export interface OpportunityProposal {
+  answer: OpportunityAnswer | null;
+  canAnswer: boolean;
   requestRef: string;
   validUntil: string;
   verdict: OpportunityVerdict;
@@ -259,6 +262,14 @@ export interface OpportunityProposal {
   openQuestions: string[];
   sources: OpportunitySource[];
 }
+
+export interface OpportunityAnswer {
+  choice: OpportunityChoice;
+  text: string;
+  answeredAt: string;
+}
+
+export type OpportunityChoice = 'interested' | 'revise' | 'discard';
 
 export type OpportunityVerdict = 'proceed' | 'proceed_with_changes' | 'test_first' | 'park';
 
@@ -1478,6 +1489,16 @@ export interface SubmitTaskChange {
   requestId: string;
   key: string;
   revision: string;
+  text: string;
+}
+
+export interface AnswerOpportunity {
+  type: 'answerOpportunity';
+  projectId: string;
+  requestId: string;
+  key: string;
+  revision: string;
+  choice: OpportunityChoice;
   text: string;
 }
 

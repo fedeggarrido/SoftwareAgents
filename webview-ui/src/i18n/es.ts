@@ -60,7 +60,33 @@ export const es = {
   opportunity: {
     label: 'Propuesta de Mercado',
     readOnly:
-      'Léela con calma: abrirla no gasta dinero ni publica nada. Por ahora solo se puede leer; todavía no se puede responder desde aquí.',
+      'Léela con calma: abrirla no gasta dinero ni publica nada. Al final puedes responder a Mercado.',
+    answer: {
+      title: 'Tu respuesta',
+      text: 'Escribe aquí lo que Mercado necesita saber de ti y lo que quieres cambiar',
+      privacy:
+        'No pongas datos privados: Mercado los leerá en su próxima búsqueda y pueden aparecer en la propuesta que publique en GitHub.',
+      readOnly:
+        'Solo lectura. Para responder necesitas una oficina abierta por ti con acceso de operador.',
+      choice: {
+        interested: 'Me interesa',
+        revise: 'Repetir con cambios',
+        discard: 'Descartar',
+      },
+      consequence: {
+        interested:
+          'Queda guardado que te interesa. La prueba no empieza sola: no se gasta dinero ni se publica nada sin otra decisión tuya.',
+        revise:
+          'Mercado tendrá en cuenta tu texto la próxima vez que lo lances. No se lanza solo: cada búsqueda consume parte de tu cuota de Claude.',
+        discard:
+          'La idea queda descartada y deja de esperarte. Si vuelves a lanzar a Mercado, sabrá que no la quieres.',
+      },
+      reviseNeedsText: 'Para repetir con cambios, escribe antes qué quieres cambiar.',
+      confirm: (choice: string) => `Confirmar: ${choice}`,
+      back: 'Volver',
+      saving: 'Guardando…',
+      saved: 'Respuesta guardada.',
+    },
     recommendation: 'Qué recomienda',
     uncertainty: {
       low: 'Mercado tiene pocas dudas sobre esta recomendación.',

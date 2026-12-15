@@ -57,6 +57,7 @@ const OFFLINE_HANDLING: Record<ClientMessage['type'], OfflineHandling> = {
   setExecutorLevels: 'live',
   submitIdea: 'live',
   submitTaskChange: 'live',
+  answerOpportunity: 'live',
 };
 
 export function offlineHandling(type: ClientMessage['type']): OfflineHandling {

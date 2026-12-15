@@ -185,6 +185,7 @@ components:
         - $ref: '#/components/schemas/ConfirmGithubHosting'
         - $ref: '#/components/schemas/RequestTaskDetail'
         - $ref: '#/components/schemas/SubmitTaskChange'
+        - $ref: '#/components/schemas/AnswerOpportunity'
         - $ref: '#/components/schemas/RequestFeaturePlan'
         - $ref: '#/components/schemas/ApproveFeaturePlan'
         - $ref: '#/components/schemas/RequestIdeas'
@@ -261,6 +262,45 @@ components:
           type: string
           minLength: 1
           maxLength: 16000
+
+    AnswerOpportunity:
+      description: The owner's answer to the displayed Mercado proposal, replied with taskChangeResult. Records it only; never spends, publishes or launches. Text is required by revise.
+      type: object
+      additionalProperties: false
+      required: [type, projectId, requestId, key, revision, choice, text]
+      properties:
+        type:
+          const: answerOpportunity
+        projectId:
+          type: string
+        requestId:
+          type: string
+        key:
+          type: string
+        revision:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+        choice:
+          $ref: '#/components/schemas/OpportunityChoice'
+        text:
+          type: string
+          maxLength: 4000
+
+    OpportunityChoice:
+      type: string
+      enum: [interested, revise, discard]
+
+    OpportunityAnswer:
+      type: object
+      additionalProperties: false
+      required: [choice, text, answeredAt]
+      properties:
+        choice:
+          $ref: '#/components/schemas/OpportunityChoice'
+        text:
+          type: string
+        answeredAt:
+          type: string
 
     TaskDetailError:
       type: string
@@ -385,8 +425,16 @@ components:
           killCriteria,
           openQuestions,
           sources,
+          answer,
+          canAnswer,
         ]
       properties:
+        answer:
+          oneOf:
+            - $ref: '#/components/schemas/OpportunityAnswer'
+            - type: 'null'
+        canAnswer:
+          type: boolean
         requestRef:
           type: string
         validUntil:

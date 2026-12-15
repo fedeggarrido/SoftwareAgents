@@ -229,6 +229,7 @@ export interface TaskDetailSnapshot {
 }
 
 export interface TaskDetail {
+  opportunity: OpportunityProposal | null;
   item: BoardItem;
   description: string | null;
   featureTitle: string | null;
@@ -238,6 +239,67 @@ export interface TaskDetail {
   revision: string;
   canChange: boolean;
 }
+
+export interface OpportunityProposal {
+  requestRef: string;
+  validUntil: string;
+  verdict: OpportunityVerdict;
+  uncertainty: OpportunityUncertainty;
+  attention: boolean;
+  reasons: string[];
+  alternatives: string[];
+  offer: string;
+  notIncluded: string[];
+  customer: string;
+  pain: string;
+  price: OpportunityFigure;
+  candidates: OpportunityCandidate[];
+  experiments: OpportunityExperiment[];
+  killCriteria: string[];
+  openQuestions: string[];
+  sources: OpportunitySource[];
+}
+
+export type OpportunityVerdict = 'proceed' | 'proceed_with_changes' | 'test_first' | 'park';
+
+export type OpportunityUncertainty = 'low' | 'medium' | 'high';
+
+export interface OpportunityFigure {
+  value: number | null;
+  currency: string | null;
+  unit: string | null;
+  class: OpportunityFigureClass;
+}
+
+export type OpportunityFigureClass = 'observed' | 'estimated' | 'assumed' | 'unknown';
+
+export interface OpportunityCandidate {
+  name: string;
+  oneLiner: string;
+  selected: boolean;
+  reason: string;
+  baseRate: string;
+  baseRateClass: OpportunityFigureClass;
+}
+
+export interface OpportunityExperiment {
+  hypothesis: string;
+  method: string;
+  durationDays: number;
+  maxSpend: OpportunityFigure;
+  successThreshold: string;
+  killThreshold: string;
+}
+
+export interface OpportunitySource {
+  title: string;
+  url: string | null;
+  claim: string;
+  supports: boolean;
+  retrieval: OpportunityRetrieval;
+}
+
+export type OpportunityRetrieval = 'fetched' | 'seen_in_search' | 'not_retrieved' | 'internal';
 
 export interface BoardItem {
   prRef?: string;

@@ -131,6 +131,7 @@ function harness() {
       decisions: [],
       revision: 'a'.repeat(64),
       canChange: true,
+      opportunity: null,
     },
   };
   return {

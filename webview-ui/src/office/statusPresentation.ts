@@ -11,7 +11,7 @@ const TASK_STATE_EXPLANATIONS: Readonly<Record<string, string>> = {
   RUNNING: 'Un agente está realizando el trabajo de la tarea.',
   ACTIVE: 'Un agente está realizando el trabajo de la tarea.',
   REVIEW: 'Se están revisando los cambios realizados.',
-  AWAITING_REVIEW: 'Los cambios esperan una revisión antes de continuar.',
+  AWAITING_REVIEW: 'El trabajo está terminado y espera una revisión antes de continuar.',
   QA: 'Se está comprobando que los cambios cumplen los criterios de aceptación.',
   WAITING_HUMAN: 'La tarea necesita una decisión humana para continuar.',
   WAITING_QUOTA: 'La tarea espera que el servicio de IA vuelva a tener capacidad disponible.',

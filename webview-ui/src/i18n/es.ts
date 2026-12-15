@@ -33,6 +33,49 @@ export const es = {
     count: (count: number) =>
       `${count} ${count === 1 ? 'asunto espera' : 'asuntos esperan'} tu respuesta`,
   },
+  opportunity: {
+    label: 'Propuesta de Mercado',
+    readOnly:
+      'Léela con calma: abrirla no gasta dinero ni publica nada. Por ahora solo se puede leer; todavía no se puede responder desde aquí.',
+    recommendation: 'Qué recomienda',
+    uncertainty: {
+      low: 'Mercado tiene pocas dudas sobre esta recomendación.',
+      medium: 'Mercado tiene algunas dudas sobre esta recomendación.',
+      high: 'Mercado tiene muchas dudas sobre esta recomendación.',
+    },
+    alternatives: 'Otras opciones',
+    candidates: 'Ideas comparadas',
+    noCandidates: 'Esta propuesta estudió una sola idea, sin compararla con otras.',
+    baseRate: 'Cómo les va a negocios parecidos',
+    offer: 'La idea elegida',
+    customer: 'A quién se vendería',
+    pain: 'Qué problema resuelve',
+    price: 'Precio pensado',
+    notIncluded: 'Qué no incluye',
+    experiment: 'La prueba que propone',
+    days: (count: number) => `${count} ${count === 1 ? 'día' : 'días'}`,
+    duration: 'Duración',
+    maxSpend: 'Gasto máximo',
+    success: 'Sale bien si',
+    kill: 'Se para si',
+    killCriteria: 'Cuándo abandonar la idea',
+    openQuestions: 'Lo que Mercado necesita saber de ti',
+    sources: 'Fuentes',
+    sourcesRead: (read: number, total: number) =>
+      read === 0
+        ? `Mercado no abrió ninguna de las ${total} fuentes. Toma sus cifras con cautela.`
+        : `Mercado abrió ${read} de ${total} fuentes.`,
+    supports: 'A favor',
+    against: 'En contra',
+    noFigure: 'Sin cifra',
+    figureClass: {
+      observed: 'dato observado',
+      estimated: 'estimación',
+      assumed: 'suposición sin comprobar',
+      unknown: 'sin dato',
+    },
+    validUntil: (date: string) => `Válida hasta el ${date}.`,
+  },
   agentList: {
     title: 'Agentes de la oficina',
     empty: 'No hay agentes en la oficina.',

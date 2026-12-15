@@ -6,8 +6,10 @@ import { AuditLog } from './auditLog.js';
 import { companyWorkspaceRoot } from './companyControl.js';
 import { WORKSTORE_BUSY_TIMEOUT_MS } from './constants.js';
 import { featureIngressActor } from './featureIngress.js';
+import { readOpportunityBrief } from './opportunityContext.js';
+import { projectOpportunity } from './opportunityProposal.js';
 import { loadProjectConfig } from './projectConfig.js';
-import { projectTaskDetail } from './taskDetailProjection.js';
+import { opportunityRevision, projectTaskDetail } from './taskDetailProjection.js';
 import { openReadOnlyWorkStore, workStoreFile } from './workstore/readOnlyWorkStore.js';
 import { retryBusy } from './workstore/retryBusy.js';
 import { TaskChangeFailure, writeTaskChange } from './workstore/taskChangeWrites.js';
@@ -65,12 +67,17 @@ export async function handleTaskDetailMessage(
     db.exec('BEGIN');
     const detail = projectTaskDetail(db, msg.projectId, msg.key);
     if (!submitting) {
+      const revision = opportunityRevision(db, msg.projectId, msg.key);
       send({
         ...base,
         type: 'taskDetailSnapshot',
         detail: {
           ...detail,
           canChange: detail.canChange && featureIngressActor() === 'human',
+          // An unreadable registered document fails the read instead of looking like no proposal.
+          opportunity: revision
+            ? projectOpportunity(readOpportunityBrief(config, msg.key, revision))
+            : null,
         },
         errorCode: null,
       });

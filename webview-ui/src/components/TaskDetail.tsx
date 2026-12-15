@@ -16,6 +16,7 @@ import { TaskDetailController } from '../office/taskDetailController.js';
 import { taskPrDescription, taskTitle } from '../office/taskDetailPresentation.js';
 import { isBrowserRuntime } from '../runtime.js';
 import { transport } from '../transport/index.js';
+import { OpportunityView } from './OpportunityView.js';
 import { StatusChip } from './StatusChip.js';
 import { Button } from './ui/Button.js';
 
@@ -97,61 +98,74 @@ export function TaskDetail({
       <div className="self-start">
         <StatusChip state={task.phase} />
       </div>
-      {explanation && <p>{explanation}</p>}
-      {description ? (
-        <p className="whitespace-pre-wrap">{description}</p>
+      {detail?.opportunity ? (
+        <OpportunityView proposal={detail.opportunity} />
       ) : (
-        <p>
-          Esta tarea aún no tiene una descripción registrada. Puedes consultar su estado y sus
-          decisiones pendientes.
-        </p>
+        <>
+          {explanation && <p>{explanation}</p>}
+          {description ? (
+            <p className="whitespace-pre-wrap">{description}</p>
+          ) : (
+            <p>
+              Esta tarea aún no tiene una descripción registrada. Puedes consultar su estado y sus
+              decisiones pendientes.
+            </p>
+          )}
+        </>
       )}
-      <section aria-label="Decisiones pendientes">
-        <h4>Decisiones pendientes</h4>
-        {decisions.length === 0 && <p>No hay decisiones pendientes para esta tarea.</p>}
-        {decisions.map((decision) => (
-          <div key={decision.id} className="border-2 border-border p-8">
-            <p className="whitespace-pre-wrap">{readableStateText(decision.question)}</p>
-            <ul>
-              {decisionOptions(decision).map((option) => (
-                <li key={option.id}>
-                  <strong>{readableStateText(option.label)}</strong>
-                  {option.details && (
-                    <p>
-                      {[option.details.benefit, option.details.cost, option.details.risk]
-                        .map(readableStateText)
-                        .filter(Boolean)
-                        .join(' ')}
-                    </p>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </section>
-      <section aria-label="Dependencias">
-        <h4>Dependencias</h4>
-        {dependencies?.length ? (
-          <ul>
-            {dependencies.map((dependency) => (
-              <li key={dependency.id}>{taskTitle(dependency)}</li>
+      {(!detail?.opportunity || decisions.length > 0) && (
+        <section aria-label="Decisiones pendientes">
+          <h4>Decisiones pendientes</h4>
+          {decisions.length === 0 && <p>No hay decisiones pendientes para esta tarea.</p>}
+          {decisions.map((decision) => (
+            <div key={decision.id} className="border-2 border-border p-8">
+              <p className="whitespace-pre-wrap">{readableStateText(decision.question)}</p>
+              <ul>
+                {decisionOptions(decision).map((option) => (
+                  <li key={option.id}>
+                    <strong>{readableStateText(option.label)}</strong>
+                    {option.details && (
+                      <p>
+                        {[option.details.benefit, option.details.cost, option.details.risk]
+                          .map(readableStateText)
+                          .filter(Boolean)
+                          .join(' ')}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </section>
+      )}
+      {!detail?.opportunity && (
+        <>
+          <section aria-label="Dependencias">
+            <h4>Dependencias</h4>
+            {dependencies?.length ? (
+              <ul>
+                {dependencies.map((dependency) => (
+                  <li key={dependency.id}>{taskTitle(dependency)}</li>
+                ))}
+              </ul>
+            ) : (
+              <p>Esta tarea puede avanzar sin esperar a otras tareas.</p>
+            )}
+          </section>
+          <section aria-label="Propuesta de cambios">
+            <h4>Propuesta de cambios</h4>
+            <p>{taskPrDescription(task)}</p>
+            {task.prStatus?.failedChecks.map((check) => (
+              <p key={check}>{readableStateText(check)}</p>
             ))}
-          </ul>
-        ) : (
-          <p>Esta tarea puede avanzar sin esperar a otras tareas.</p>
-        )}
-      </section>
-      <section aria-label="Propuesta de cambios">
-        <h4>Propuesta de cambios</h4>
-        <p>{taskPrDescription(task)}</p>
-        {task.prStatus?.failedChecks.map((check) => (
-          <p key={check}>{readableStateText(check)}</p>
-        ))}
-      </section>
+          </section>
+        </>
+      )}
       {view.loading && <p role="status">Leyendo la tarea y su impacto…</p>}
       {view.notice && <p role="status">{view.notice}</p>}
-      {kind && (
+      {/* Nothing picks up a change request on a proposal yet, so none is offered. */}
+      {kind && !detail?.opportunity && (
         <section aria-label="Pedir un cambio" className="flex flex-col gap-6">
           <h4>Pedir un cambio</h4>
           <p>{TASK_CHANGE_TEXT[kind]}</p>

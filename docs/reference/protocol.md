@@ -137,3 +137,7 @@ Both unions use `oneOf` with `discriminator: type`. Every concrete message sets 
   approval capability. Only reads are retried, and approval requires another click.
   All content is escaped text, including Markdown and links. Content stays out of
   logs and audit. The modal overrides its base minimum width for a 375px viewport.
+
+## Mercado proposals (SA-165)
+
+`TaskDetail.opportunity` is the readable projection of the MarketBrief a `market-analyst` Task registered, read with Git from `review_ref.sha` (never from the worktree or the default branch) and validated against its key and Project. It is `null` for every other Task and before a document exists; an unreadable registered document fails the read with `unavailable`. Only `http(s)` source addresses cross the boundary as links. On the board a finished proposal (`REVIEW`) is projected as `AWAITING_REVIEW`, since the owner is its next step; the WorkStore status does not change.

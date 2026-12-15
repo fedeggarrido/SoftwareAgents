@@ -2,6 +2,7 @@ import './index.css';
 import './components/NewProjectDialog.css';
 import './components/GithubHostingWizard.css';
 import './components/NewIdeaDialog.css';
+import './components/OpportunityView.css';
 import './components/ProjectSummaryPanel.css';
 
 import { StrictMode } from 'react';

@@ -275,11 +275,184 @@ components:
           stale_revision,
         ]
 
+    OpportunityVerdict:
+      type: string
+      enum: [proceed, proceed_with_changes, test_first, park]
+
+    OpportunityUncertainty:
+      type: string
+      enum: [low, medium, high]
+
+    OpportunityFigureClass:
+      type: string
+      enum: [observed, estimated, assumed, unknown]
+
+    OpportunityRetrieval:
+      type: string
+      enum: [fetched, seen_in_search, not_retrieved, internal]
+
+    OpportunityFigure:
+      type: object
+      additionalProperties: false
+      required: [value, currency, unit, class]
+      properties:
+        value:
+          type: [number, 'null']
+        currency:
+          type: [string, 'null']
+        unit:
+          type: [string, 'null']
+        class:
+          $ref: '#/components/schemas/OpportunityFigureClass'
+
+    OpportunityCandidate:
+      type: object
+      additionalProperties: false
+      required: [name, oneLiner, selected, reason, baseRate, baseRateClass]
+      properties:
+        name:
+          type: string
+        oneLiner:
+          type: string
+        selected:
+          type: boolean
+        reason:
+          type: string
+        baseRate:
+          type: string
+        baseRateClass:
+          $ref: '#/components/schemas/OpportunityFigureClass'
+
+    OpportunitySource:
+      type: object
+      additionalProperties: false
+      required: [title, url, claim, supports, retrieval]
+      properties:
+        title:
+          type: string
+        url:
+          type: [string, 'null']
+        claim:
+          type: string
+        supports:
+          type: boolean
+        retrieval:
+          $ref: '#/components/schemas/OpportunityRetrieval'
+
+    OpportunityExperiment:
+      type: object
+      additionalProperties: false
+      required: [hypothesis, method, durationDays, maxSpend, successThreshold, killThreshold]
+      properties:
+        hypothesis:
+          type: string
+        method:
+          type: string
+        durationDays:
+          type: number
+        maxSpend:
+          $ref: '#/components/schemas/OpportunityFigure'
+        successThreshold:
+          type: string
+        killThreshold:
+          type: string
+
+    OpportunityProposal:
+      description: Readable projection of the MarketBrief registered by its Task. Text is untrusted agent output, rendered as plain text. Null sources URL means it is not a web address.
+      type: object
+      additionalProperties: false
+      required:
+        [
+          requestRef,
+          validUntil,
+          verdict,
+          uncertainty,
+          attention,
+          reasons,
+          alternatives,
+          offer,
+          notIncluded,
+          customer,
+          pain,
+          price,
+          candidates,
+          experiments,
+          killCriteria,
+          openQuestions,
+          sources,
+        ]
+      properties:
+        requestRef:
+          type: string
+        validUntil:
+          type: string
+        verdict:
+          $ref: '#/components/schemas/OpportunityVerdict'
+        uncertainty:
+          $ref: '#/components/schemas/OpportunityUncertainty'
+        attention:
+          type: boolean
+        reasons:
+          type: array
+          items:
+            type: string
+        alternatives:
+          type: array
+          items:
+            type: string
+        offer:
+          type: string
+        notIncluded:
+          type: array
+          items:
+            type: string
+        customer:
+          type: string
+        pain:
+          type: string
+        price:
+          $ref: '#/components/schemas/OpportunityFigure'
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpportunityCandidate'
+        experiments:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpportunityExperiment'
+        killCriteria:
+          type: array
+          items:
+            type: string
+        openQuestions:
+          type: array
+          items:
+            type: string
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpportunitySource'
+
     TaskDetail:
       type: object
       additionalProperties: false
-      required: [item, description, featureTitle, origin, impact, decisions, revision, canChange]
+      required:
+        [
+          item,
+          description,
+          featureTitle,
+          origin,
+          impact,
+          decisions,
+          revision,
+          canChange,
+          opportunity,
+        ]
       properties:
+        opportunity:
+          oneOf:
+            - $ref: '#/components/schemas/OpportunityProposal'
+            - type: 'null'
         item:
           $ref: '#/components/schemas/BoardItem'
         description:

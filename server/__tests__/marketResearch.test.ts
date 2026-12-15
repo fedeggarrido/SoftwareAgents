@@ -12,7 +12,7 @@ import { compileAgent, executorSupportsRole } from '../src/agentCompiler.js';
 import { readConfig, writeConfig } from '../src/configPersistence.js';
 import { marketToolContainment } from '../src/executors/marketContainment.js';
 import { marketConfig } from '../src/marketConfig.js';
-import { marketConfidentialDecisionScope } from '../src/marketContext.js';
+import { marketConfidentialDecisionScope, marketContext } from '../src/marketContext.js';
 import { marketAdmission, researchAdmission } from '../src/marketPolicy.js';
 import { evaluatePolicy } from '../src/policy.js';
 import { marketRunsToday } from '../src/usageLedger.js';
@@ -65,6 +65,18 @@ it('snapshots Claude research policy and excludes Codex', () => {
     publicSummary: 'Public question',
   });
   expect(compiled.systemPrompt).not.toMatch(/provenance|Boichenco|Graham|Bezos/);
+});
+it('tells a web run how many candidates to compare without leaking the request', () => {
+  const { context } = marketContext(
+    {
+      config,
+      metadata: { confidentiality: 'confidential', publicSummary: 'Summary', candidateCount: 3 },
+      request: 'PRIVATE request',
+    },
+    {},
+  );
+  expect(context).toMatchObject({ candidateCount: 3, publicSummary: 'Summary' });
+  expect(JSON.stringify(context)).not.toContain('PRIVATE');
 });
 it('disables web without publicSummary or with webMode off', () => {
   for (const compiled of [compile('off'), compile('public', '')]) {

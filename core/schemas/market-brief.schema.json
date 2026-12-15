@@ -422,6 +422,14 @@
           "$ref": "#/definitions/figure"
         }
       }
+    },
+    "portfolio": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 5,
+      "items": {
+        "$ref": "#/definitions/candidate"
+      }
     }
   },
   "definitions": {
@@ -663,6 +671,68 @@
         "materials": {
           "type": "array",
           "minItems": 0,
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/definitions/text"
+          }
+        }
+      }
+    },
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "oneLiner",
+        "baseRate",
+        "decision",
+        "reason",
+        "sharedRisks",
+        "evidenceRefs"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/definitions/text"
+        },
+        "oneLiner": {
+          "$ref": "#/definitions/text"
+        },
+        "baseRate": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "claim",
+            "figure"
+          ],
+          "properties": {
+            "claim": {
+              "$ref": "#/definitions/text"
+            },
+            "figure": {
+              "$ref": "#/definitions/figure"
+            }
+          }
+        },
+        "decision": {
+          "enum": [
+            "selected",
+            "discarded"
+          ]
+        },
+        "reason": {
+          "$ref": "#/definitions/text"
+        },
+        "sharedRisks": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/definitions/text"
+          }
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "minItems": 1,
           "maxItems": 100,
           "items": {
             "$ref": "#/definitions/text"

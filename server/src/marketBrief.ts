@@ -34,9 +34,21 @@ export function validateMarketBrief(raw: unknown): MarketBrief {
     }
   }
   checkRefs(brief);
+  if (
+    brief.portfolio &&
+    brief.portfolio.filter((item) => item.decision === 'selected').length !== 1
+  )
+    throw new Error('portfolio: exactly one candidate must be selected');
   if (Date.parse(brief.validUntil) <= Date.parse(brief.createdAt))
     throw new Error('validUntil must be after createdAt');
   return brief;
+}
+
+/** The request sets how many bets to compare; a shorter portfolio does not answer it. */
+export function requireCandidates(brief: MarketBrief, candidateCount = 0): void {
+  const found = brief.portfolio?.length ?? 0;
+  if (found < candidateCount)
+    throw new Error(`portfolio: request needs at least ${candidateCount} candidates, got ${found}`);
 }
 
 /** Strip agent claims to runtime authority before validating, without mutating input. */

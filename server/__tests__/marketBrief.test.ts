@@ -2,8 +2,12 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import type { MarketBrief } from '../../core/src/marketBrief.js';
-import { normalizeMarketBrief, validateMarketBrief } from '../src/marketBrief.js';
+import type { MarketBrief, MarketCandidate } from '../../core/src/marketBrief.js';
+import {
+  normalizeMarketBrief,
+  requireCandidates,
+  validateMarketBrief,
+} from '../src/marketBrief.js';
 import { parseMarketRequestMetadata } from '../src/marketRequest.js';
 
 function fixture(): MarketBrief {
@@ -139,7 +143,47 @@ describe('Market Brief v1alpha1', () => {
   });
 });
 
+describe('market portfolio', () => {
+  const candidate = (name: string, decision: MarketCandidate['decision']): MarketCandidate => ({
+    name,
+    oneLiner: name,
+    baseRate: { claim: 'Sin tasa publicada', figure: { value: null, class: 'unknown' } },
+    decision,
+    reason: 'Motivo',
+    sharedRisks: [],
+    evidenceRefs: ['E1'],
+  });
+  it('requires exactly one selected candidate with existing evidence', () => {
+    const b = fixture();
+    b.portfolio = [candidate('A', 'selected'), candidate('B', 'discarded')];
+    expect(validateMarketBrief(b)).toBe(b);
+    b.portfolio[1].decision = 'selected';
+    expect(() => validateMarketBrief(b)).toThrow(/exactly one/);
+    b.portfolio = [candidate('A', 'selected'), candidate('B', 'discarded')];
+    b.portfolio[1].evidenceRefs = ['missing'];
+    expect(() => validateMarketBrief(b)).toThrow(/missing/);
+  });
+  it('enforces the count the request asks for, and only then', () => {
+    const b = fixture();
+    expect(() => requireCandidates(b)).not.toThrow();
+    b.portfolio = [candidate('A', 'selected'), candidate('B', 'discarded')];
+    expect(() => requireCandidates(b, 3)).toThrow(/at least 3 candidates, got 2/);
+    b.portfolio.push(candidate('C', 'discarded'));
+    expect(() => requireCandidates(b, 3)).not.toThrow();
+  });
+});
+
 describe('market request metadata', () => {
+  it('reads FEAT-005 with the portfolio size it asks for', () => {
+    const source = readFileSync(
+      new URL('../../.softwareagents/brain/features/requests/FEAT-005.md', import.meta.url),
+      'utf8',
+    );
+    expect(parseMarketRequestMetadata(source).candidateCount).toBe(3);
+    expect(() => parseMarketRequestMetadata('---\ncandidateCount: 9\n---\n')).toThrow(
+      /candidateCount/,
+    );
+  });
   it('defaults confidentiality without changing free-form requests', () => {
     expect(parseMarketRequestMetadata('# Petición libre')).toEqual({
       confidentiality: 'confidential',

@@ -25,6 +25,10 @@ async function render(detail?: Partial<CharacterDetail>, history?: readonly Agen
 }
 
 describe('agent card', () => {
+  it('shows a Task whose title is its key only once', async () => {
+    const html = await render({ taskKey: 'OPP-003', taskTitle: 'OPP-003' });
+    expect(html.match(/OPP-003/g)).toHaveLength(1);
+  });
   it('names the dialog, renders known facts and hides unknown fields and UUIDs', async () => {
     const html = await render({
       taskKey: 'SA-119',

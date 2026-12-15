@@ -3,6 +3,7 @@ import {
   MODEL_TIER_LABELS,
   TOOL_STATUS_TRANSLATIONS,
 } from '../constants.js';
+import { knownText } from './displayText.js';
 
 /** Map status prefixes back to tool names for animation selection */
 const STATUS_TO_TOOL: Record<string, string> = {
@@ -105,7 +106,8 @@ export function assignmentReason(
   managedProject: boolean,
 ): string | undefined {
   if (role?.selectionReason) return role.selectionReason;
-  if (role?.tier) return undefined;
+  // A recorded Executor means the runtime launched this Session, with or without a tier.
+  if (role?.tier || knownText(role?.characterDetail?.executor)) return undefined;
   return managedProject ? EXTERNAL_SESSION_LABEL : undefined;
 }
 

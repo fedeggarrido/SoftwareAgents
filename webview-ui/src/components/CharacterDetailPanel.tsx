@@ -162,7 +162,9 @@ export function CharacterDetailPanel({
         <section>
           <h3>Ahora</h3>
           {task?.state && task.state !== WORK_STATE.AVAILABLE && <StatusChip state={task.state} />}
-          {(taskKey || taskTitle) && <p>{[taskKey, taskTitle].filter(Boolean).join(' · ')}</p>}
+          {(taskKey || taskTitle) && (
+            <p>{[...new Set([taskKey, taskTitle])].filter(Boolean).join(' · ')}</p>
+          )}
           {elapsed && <p>Tiempo en la tarea: {elapsed}</p>}
         </section>
       )}

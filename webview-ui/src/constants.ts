@@ -274,6 +274,7 @@ export const TOOL_OVERLAY_VERTICAL_OFFSET = 32;
 export const TOOL_OVERLAY_EDGE_MARGIN_PX = 8;
 /** Vertical gap between stacked labels of agents sitting side by side. */
 export const TOOL_OVERLAY_STACK_GAP_PX = 4;
+export const COMPANY_HUD_SELECTOR = '[data-testid="company-hud"]';
 
 // ── Greeter + Intro bubble ──────────────────────────────────
 /** Reserved character id for the Intro's greeter. Far outside both real agent

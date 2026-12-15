@@ -2,6 +2,7 @@
 confidentiality: confidential
 publicSummary: 'Encontrar y validar una primera oportunidad de negocio que SoftwareAgents pueda ejecutar con poco trato con el público, aplicando los principios P1–P13 y N1–N5 del agente de Mercado.'
 opportunity: OPP-001
+candidateCount: 3
 ---
 
 # FEAT-005 · Primera oportunidad de negocio (OPP-001)

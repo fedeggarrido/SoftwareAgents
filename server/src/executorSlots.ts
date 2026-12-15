@@ -230,7 +230,9 @@ export function withExecutorAdmission<T>(
   if (held.has(executor)) return undefined;
   const dir = executorSlotsDirectory(executor);
   retryFileOperation(() => fs.mkdirSync(dir, { recursive: true, mode: 0o700 }));
-  const identity = slotProcessIdentity(process.pid);
+  // This process is alive, so a missing answer is the query timing out on a loaded host: ask
+  // once more. A second failure still refuses the admission.
+  const identity = slotProcessIdentity(process.pid) ?? slotProcessIdentity(process.pid);
   if (!identity) throw new Error(`Cannot verify admission owner: ${dir}`);
   const owner: Owner = {
     pid: process.pid,

@@ -20,6 +20,10 @@ variable de entorno, puerto ni script obligatorio.
 Antes de lanzarlo, activar `projects.<id>.market.enabled=true` en Operator config,
 habilitar Claude y configurar sus candidatos `research` en la política existente.
 La petición confidencial de FEAT-005 usa únicamente su `publicSummary` para web.
+Lo que el resumen no dice, el agente no lo ve: si la petición pide comparar
+varias candidatas, se declara con `candidateCount: 2..5` en el front matter. Ese
+número sí llega al agente, y el runtime rechaza un brief con una `portfolio` más
+corta. Cada candidata lleva su tasa base y solo una queda como `selected`.
 Conservar `docs/agents/market-analyst.provenance.yaml` en el checkout: el runtime
 lee los referentes para validar la salida, sin enviarlos al prompt ni publicarlos
 en el paquete. No se debe ejecutar desde un proceso gestionado de un agente.

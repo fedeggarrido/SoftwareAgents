@@ -5,6 +5,7 @@ import { ContextGauge } from '../../components/ContextGauge.js';
 import {
   CHARACTER_ACTIVITY_TEXT,
   CHARACTER_SITTING_OFFSET_PX,
+  COMPANY_HUD_SELECTOR,
   DOCK_ICON_SIZE_PX,
   STATUS_ICONS,
   TOOL_OVERLAY_EDGE_MARGIN_PX,
@@ -73,7 +74,8 @@ export function ToolOverlay({
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
   }, []);
-  // Runs after each label's edge shift: agents sitting side by side get stacked labels.
+  // Runs after each label's edge shift: agents sitting side by side get stacked
+  // labels, and none hides under the company HUD.
   useLayoutEffect(() => {
     const labels = [
       ...(containerRef.current?.querySelectorAll<HTMLElement>('.character-hover-label') ?? []),
@@ -83,6 +85,7 @@ export function ToolOverlay({
     const offsets = stackOffsets(
       labels.map((label) => label.getBoundingClientRect()),
       TOOL_OVERLAY_STACK_GAP_PX,
+      document.querySelector(COMPANY_HUD_SELECTOR)?.getBoundingClientRect(),
     );
     labels.forEach((label, i) => {
       if (offsets[i]) label.style.translate = `${shifts[i]}px ${offsets[i]}px`;

@@ -313,6 +313,40 @@ it('returns validation errors once and then fails retryably', async () => {
   }
 });
 
+it('asks again and then fails when the brief compares fewer candidates than requested', async () => {
+  const { config, store, publication } = await setup();
+  fs.writeFileSync(
+    path.join(root, '.softwareagents/brain/features/requests/FEAT-005.md'),
+    '---\nconfidentiality: public\ncandidateCount: 3\n---\nPetición\n',
+  );
+  git(['commit', '-qam', 'ask for three candidates']);
+  const inputs: string[][] = [];
+  const executor: Executor = {
+    id: 'claude',
+    start: (request) => {
+      inputs.push([...(request.taskData?.market?.validationErrors ?? [])]);
+      return {
+        cancel() {},
+        events: (async function* (): AsyncGenerator<ExecutionEvent> {
+          yield { type: 'finished', exitCode: 0, resultSummary: JSON.stringify(fixture()) };
+        })(),
+      };
+    },
+  };
+  try {
+    await expect(
+      runOpportunityWorker('FEAT-005', config, store, { executor, publish: publication }),
+    ).rejects.toThrow(/twice/);
+    expect(inputs).toHaveLength(2);
+    expect(inputs[0]).toEqual([]);
+    expect(inputs[1][0]).toMatch(/at least 3 candidates, got 0/);
+    expect(store.getTask('OPP-001')?.status).toBe('FAILED_RETRYABLE');
+    expect(publication).not.toHaveBeenCalled();
+  } finally {
+    store.close();
+  }
+});
+
 it('retains the document and requires a human before pushing protected paths', async () => {
   const { config, store, publication } = await setup();
   config.operator.protectedPaths = ['.softwareagents/brain/opportunities/**'];

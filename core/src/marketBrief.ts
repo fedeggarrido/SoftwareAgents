@@ -25,6 +25,18 @@ export type MarketEvidence = {
   retrievalStatus?: 'fetched' | 'seen_in_search' | 'not_retrieved' | 'internal';
 };
 
+/** One bet of the portfolio (N5). The brief develops the single selected one. */
+export type MarketCandidate = {
+  name: string;
+  oneLiner: string;
+  /** N1. An unknown rate is stated as class "unknown", never invented. */
+  baseRate: { claim: string; figure: Figure };
+  decision: 'selected' | 'discarded';
+  reason: string;
+  sharedRisks: string[];
+  evidenceRefs: string[];
+};
+
 export type MarketExperiment = {
   hypothesis: string;
   method: string;
@@ -98,6 +110,7 @@ export type MarketBrief = {
     figure: Figure;
     evidenceRef: string;
   };
+  portfolio?: MarketCandidate[];
   evidence: MarketEvidence[];
   noCounterEvidence?: {
     queries: string[];
@@ -137,4 +150,6 @@ export type MarketBrief = {
 export interface MarketRequestMetadata {
   confidentiality: 'public' | 'confidential';
   publicSummary?: string;
+  /** Minimum portfolio size; structured so it reaches web runs that only get publicSummary. */
+  candidateCount?: number;
 }

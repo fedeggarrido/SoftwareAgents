@@ -36,6 +36,7 @@ export function marketContext(input: MarketCompilerInput, brain: Readonly<Record
     metadata.publicSummary ??
     (metadata.confidentiality === 'public' || confidentialApproved ? input.request : '');
   const validation = {
+    ...(metadata.candidateCount ? { candidateCount: metadata.candidateCount } : {}),
     ...(input.outputContract ? { outputContract: input.outputContract } : {}),
     ...(input.validationErrors?.length ? { validationErrors: input.validationErrors } : {}),
   };

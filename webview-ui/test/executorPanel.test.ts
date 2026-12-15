@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ExecutorAvailability, ExecutorState } from '../../core/src/messages.js';
+import type {
+  CharacterDetail,
+  ExecutorAvailability,
+  ExecutorState,
+} from '../../core/src/messages.js';
 import { EXECUTOR_STATUS_COLORS, EXECUTOR_TOGGLE_TIMEOUT_MS } from '../src/constants.js';
 import { executorPanelView, executorStatus } from '../src/office/executorPanelView.js';
 import {
@@ -362,6 +366,15 @@ describe('assignment reason in the overlay', () => {
       assignmentReason({ label: 'DEV', department: 'Ingeniería', tier: 'standard' }, true),
     ).toBeUndefined();
     expect(assignmentReason(undefined, true)).toBe('Abierta por ti');
+    const detail = { projectId: 'p', executor: 'claude' } as CharacterDetail; // SAFETY: only executor is read.
+    const market = { label: 'Mercado', department: 'Análisis', characterDetail: detail };
+    expect(assignmentReason(market, true)).toBeUndefined();
+    expect(
+      assignmentReason(
+        { ...market, characterDetail: { ...detail, executor: 'desconocido' } },
+        true,
+      ),
+    ).toBe('Abierta por ti');
     expect(assignmentReason(undefined, false)).toBeUndefined();
   });
 });

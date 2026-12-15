@@ -534,7 +534,11 @@ export const CLICKUP_SECRETS_FILE = 'secrets.json';
 // Market Brief v1alpha1 runtime policy (SA-071).
 export const MARKET_RUNTIME_FIELDS = new Set(['trace', 'retrievalStatus', 'requiresHuman']);
 export const MARKET_PROCEED_EVIDENCE_KINDS = new Set(['behavior', 'commitment', 'market_data']);
-export const MARKET_REQUEST_FIELDS = new Set(['confidentiality', 'publicSummary']);
+export const MARKET_REQUEST_FIELDS = new Set([
+  'confidentiality',
+  'publicSummary',
+  'candidateCount',
+]);
 export const MARKET_YAML_MAX_ALIASES = 100;
 /** SA-070 operator defaults; market research remains opt-in. */
 export const MARKET_DEFAULTS = {

@@ -286,7 +286,8 @@ export interface OpportunityExperiment {
   hypothesis: string;
   method: string;
   durationDays: number;
-  maxSpend: OpportunityFigure;
+  costEstimate: OpportunityFigure;
+  maxSpend: OpportunityFigure | null;
   successThreshold: string;
   killThreshold: string;
 }

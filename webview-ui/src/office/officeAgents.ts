@@ -1,5 +1,6 @@
 import type { BoardState } from '../../../core/src/messages.js';
 import { OWNER_SESSION_ROLE } from '../constants.js';
+import { roleLabel } from '../i18n/roles.js';
 import { agentTask } from './agentHistory.js';
 import type { CharacterActivity } from './characterActivity.js';
 import {
@@ -18,6 +19,8 @@ export interface OfficeAgent {
   state: CharacterActivity;
   /** False for a conversation the owner opened, which has no role in the company. */
   team: boolean;
+  /** Spanish role name, even when the agent has a name of its own. */
+  role?: string;
   task?: string;
 }
 
@@ -39,6 +42,7 @@ export function officeAgents(
         activity: characterActivityLabel(ch, agentTools[ch.id]),
         state: characterActivity(ch),
         team: role !== undefined && role.label !== OWNER_SESSION_ROLE,
+        role: role && roleLabel(role.label),
         task: [...new Set([task.title, task.key])].filter(Boolean).join(' · ') || undefined,
       };
     })

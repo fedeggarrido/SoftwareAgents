@@ -13,6 +13,7 @@ import {
   TOOL_OVERLAY_VERTICAL_OFFSET,
 } from '../../constants.js';
 import type { SubagentCharacter } from '../../hooks/useExtensionMessages.js';
+import { roleLabel } from '../../i18n/roles.js';
 import type { AgentHistory } from '../agentHistory.js';
 import { agentTask } from '../agentHistory.js';
 import { useBoard } from '../boardStore.js';
@@ -165,6 +166,23 @@ export function ToolOverlay({
             />
           );
         })()}
+      {officeState.team.entries().map(([role, ch]) => (
+        <div
+          key={role}
+          className="agent-label team-label absolute -translate-x-1/2 -translate-y-full layer-hud"
+          style={{
+            left: project.toScreenX(ch.x),
+            top: project.toScreenY(ch.y - TOOL_OVERLAY_VERTICAL_OFFSET),
+            pointerEvents: 'none',
+          }}
+          data-testid="team-label"
+          data-collapsed
+        >
+          <EdgeSafeLabel container={containerRef}>
+            <span className="agent-name">{roleLabel(role)}</span>
+          </EdgeSafeLabel>
+        </div>
+      ))}
       {allIds.map((id) => {
         const ch = officeState.characters.get(id);
         if (!ch) return null;

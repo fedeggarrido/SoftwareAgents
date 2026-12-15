@@ -48,6 +48,7 @@ import { createCharacter, updateCharacter } from './characters.js';
 import { advanceMatrixEffect, startMatrixEffect } from './matrixEffectState.js';
 import { createPet, updatePet } from './petEntity.js';
 import { anchorTile, closestFreeSeat, isMeetingArea } from './seatPlacement.js';
+import { TeamRoster } from './teamRoster.js';
 
 /** Internal helper: facing-tile coords for a seat. Returns null for invalid direction. */
 function seatFacingOffset(direction: Direction): { dCol: number; dRow: number } {
@@ -123,6 +124,9 @@ export class OfficeState {
    */
   greeter: Character | null = null;
 
+  /** Company roles without a Session; like the greeter, drawn but never agents. */
+  readonly team = new TeamRoster();
+
   /** World-space point the camera drifts to while the greeter is up
    *  (the bubble overlay recomputes it every frame: the combined center of the
    *  character and its speech bubble). An explicit cameraFollowId outranks it. */
@@ -142,6 +146,7 @@ export class OfficeState {
     this.blockedTiles = getBlockedTiles(this.layout.furniture);
     this.furniture = layoutToFurnitureInstances(this.layout.furniture);
     this.walkableTiles = getWalkableTiles(this.tileMap, this.blockedTiles);
+    this.team.relocate(this.walkableTiles);
     // Pets are built last because they need walkableTiles populated for spawn.
     this.rebuildPetsFromLayout(this.layout);
   }
@@ -156,6 +161,7 @@ export class OfficeState {
     this.blockedTiles = getBlockedTiles(layout.furniture);
     this.rebuildFurnitureInstances();
     this.walkableTiles = getWalkableTiles(this.tileMap, this.blockedTiles);
+    this.team.relocate(this.walkableTiles);
 
     const changedMeetingSeats = new Set<number>();
     for (const ch of this.characters.values()) {
@@ -1371,7 +1377,7 @@ export class OfficeState {
    *  is up, the consent greeter. This is the ONE place the greeter joins the
    *  agents — every other consumer reads `characters` and gets agents only. */
   getCharacters(): Character[] {
-    const chars = Array.from(this.characters.values());
+    const chars = [...this.team.characters(), ...this.characters.values()];
     if (this.greeter) chars.push(this.greeter);
     return chars;
   }
@@ -1380,8 +1386,15 @@ export class OfficeState {
    *  Agents only: clicks pass straight through the consent greeter, which is
    *  a prop, not something to select or follow. */
   getCharacterAt(worldX: number, worldY: number): number | null {
-    const chars = Array.from(this.characters.values()).sort((a, b) => b.y - a.y);
-    for (const ch of chars) {
+    return this.hitTest([...this.characters.values()], worldX, worldY);
+  }
+
+  teamMemberAt(worldX: number, worldY: number): number | null {
+    return this.hitTest(this.team.characters(), worldX, worldY);
+  }
+
+  private hitTest(candidates: Character[], worldX: number, worldY: number): number | null {
+    for (const ch of candidates.sort((a, b) => b.y - a.y)) {
       // Skip characters that are despawning
       if (ch.matrixEffect === 'despawn') continue;
       // Character sprite is 16x24, anchored bottom-center

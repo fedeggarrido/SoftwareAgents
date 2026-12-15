@@ -130,7 +130,9 @@ it('projects a readable proposal without turning agent text into links', () => {
     verdict: 'test_first',
     candidates: [],
     price: { value: 20, currency: 'EUR', unit: null, class: 'assumed' },
-    experiments: [{ durationDays: 7, maxSpend: { value: 0, class: 'assumed' } }],
+    experiments: [
+      { durationDays: 7, costEstimate: { value: 0, class: 'assumed' }, maxSpend: null },
+    ],
     sources: [{ url: null, supports: false, retrieval: 'not_retrieved' }],
   });
   brief.evidence[0].source.url = 'https://example.com/a';

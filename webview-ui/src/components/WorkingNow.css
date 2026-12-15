@@ -29,10 +29,27 @@
   overflow-wrap: anywhere;
   cursor: pointer;
 }
-.work-row:hover {
+.working-now summary {
+  min-height: 44px;
+  line-height: 44px;
+  cursor: pointer;
+}
+.working-now summary:hover {
+  color: var(--color-accent-bright);
+}
+.working-now summary:focus-visible {
+  outline: 2px solid var(--color-accent-bright);
+}
+.work-row-static {
+  cursor: default;
+}
+.team-label .agent-name {
+  color: var(--color-text-muted);
+}
+.work-row:not(.work-row-static):hover {
   background: var(--color-btn-hover);
 }
-.work-row:active {
+.work-row:not(.work-row-static):active {
   border-color: var(--color-accent-bright);
 }
 .work-row:focus-visible {

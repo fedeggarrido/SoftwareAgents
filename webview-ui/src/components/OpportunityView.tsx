@@ -89,7 +89,11 @@ export function OpportunityView({ proposal }: { proposal: OpportunityProposal })
               <Facts
                 facts={[
                   [copy.duration, copy.days(experiment.durationDays)],
-                  [copy.maxSpend, amountText(experiment.maxSpend)],
+                  [copy.cost, figureText(experiment.costEstimate)],
+                  [
+                    copy.maxSpend,
+                    experiment.maxSpend ? amountText(experiment.maxSpend) : copy.noMaxSpend,
+                  ],
                   [copy.success, experiment.successThreshold],
                   [copy.kill, experiment.killThreshold],
                 ]}

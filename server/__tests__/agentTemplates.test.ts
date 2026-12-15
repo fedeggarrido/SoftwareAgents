@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
 import * as schema from '../../core/schemas/agent-spec.schema.json';
+import * as marketSchema from '../../core/schemas/market-brief.schema.json';
 import type { AgentSpec } from '../../core/src/agentSpec.js';
 import { compileSchema, validateSchema } from '../src/schemaValidation.js';
 
@@ -68,4 +69,12 @@ describe('platform AgentSpec templates', () => {
       }
     },
   );
+
+  it('labels Mercado principles with every reference its brief contract accepts', () => {
+    const value: unknown = parse(readFileSync(new URL('market-analyst.yaml', directory), 'utf8'));
+    const labels = validateSchema(validate, value).identity.principles.map(
+      (principle) => principle.split(' · ', 1)[0],
+    );
+    expect(labels).toEqual(marketSchema.properties.principleRefs.items.enum);
+  });
 });

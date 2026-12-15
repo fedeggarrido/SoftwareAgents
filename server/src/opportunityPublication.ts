@@ -12,9 +12,8 @@ import {
   type GithubCommandRunner,
   runGithubCommand,
 } from './githubCommand.js';
-import { validateMarketBrief } from './marketBrief.js';
 import { marketTraceability, renderMarketBrief } from './marketProvenance.js';
-import { opportunityDocPath } from './opportunityContext.js';
+import { opportunityDocPath, readOpportunityBrief } from './opportunityContext.js';
 import { guardRequirementsWrites, requirementsSnapshot } from './requirements.js';
 import { WorkerLifecycle } from './workerLifecycle.js';
 import type { WorkStore } from './workstore/WorkStore.js';
@@ -188,15 +187,7 @@ export async function resumeOpportunityPublication(
   )
     throw new Error('Opportunity requires a registered document and an idle publication state');
   if (task.status === 'REVIEW' && task.pr_ref) return { key, status: 'draft', pr: task.pr_ref };
-  const source = evalGit(task.worktree_ref, [
-    'show',
-    task.review_ref.sha + ':' + opportunityDocPath(config.project.brain.path, key),
-  ]);
-  const json = /```json\n([\s\S]*?)\n```/.exec(source)?.[1];
-  if (!json) throw new Error('Registered opportunity has no MarketBrief');
-  const brief = validateMarketBrief(JSON.parse(json));
-  if (brief.key !== key || brief.projectId !== config.project.id)
-    throw new Error('Opportunity document binding mismatch');
+  const brief = readOpportunityBrief(config, key, task.review_ref.sha, task.worktree_ref);
   const lifecycle = new WorkerLifecycle(store, key);
   try {
     if (task.status !== 'REVIEW')

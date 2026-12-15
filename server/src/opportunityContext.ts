@@ -9,21 +9,33 @@ export function opportunityDocPath(brain: string, key: string): string {
   return `${brain}/${MARKET_OPPORTUNITY_DIRECTORY}/${key}.md`;
 }
 
+/** Read and validate the document at an exact revision, bound to its key and Project. */
+export function readOpportunityBrief(
+  config: ProjectConfig,
+  key: string,
+  revision: string,
+  cwd = config.repoRoot,
+): MarketBrief {
+  const source = evalGit(cwd, [
+    'show',
+    `${revision}:${opportunityDocPath(config.project.brain.path, key)}`,
+  ]);
+  const json = /```json\r?\n([\s\S]*?)\r?\n```/.exec(source)?.[1];
+  if (!json) throw new Error('Opportunity document has no MarketBrief');
+  const brief = validateMarketBrief(JSON.parse(json));
+  if (brief.key !== key || brief.projectId !== config.project.id)
+    throw new Error('Opportunity document binding mismatch');
+  return brief;
+}
+
 /** Read the merged document from main; a draft worktree never supplies Requirements context. */
 export function loadOpportunityContext(
   config: ProjectConfig,
   key: string,
   request: string,
 ): MarketBrief {
-  const source = evalGit(config.repoRoot, [
-    'show',
-    `${config.project.repo.defaultBranch}:${opportunityDocPath(config.project.brain.path, key)}`,
-  ]);
-  const json = /```json\n([\s\S]*?)\n```/.exec(source)?.[1];
-  if (!json) throw new Error('Opportunity document has no MarketBrief');
-  const brief = validateMarketBrief(JSON.parse(json));
-  if (brief.key !== key || brief.projectId !== config.project.id || brief.requestRef !== request)
-    throw new Error('Opportunity context binding mismatch');
+  const brief = readOpportunityBrief(config, key, config.project.repo.defaultBranch);
+  if (brief.requestRef !== request) throw new Error('Opportunity context binding mismatch');
   if (Date.parse(brief.validUntil) <= Date.now()) throw new Error('Opportunity context expired');
   return brief;
 }

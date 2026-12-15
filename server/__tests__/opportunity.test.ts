@@ -19,6 +19,7 @@ import {
   renderMarketBrief,
 } from '../src/marketProvenance.js';
 import { loadOpportunityContext } from '../src/opportunityContext.js';
+import { boardTask, projectOpportunity } from '../src/opportunityProposal.js';
 import { publicationFailure, resumeOpportunityPublication } from '../src/opportunityPublication.js';
 import { marketExecutorFailure, runOpportunityWorker } from '../src/opportunityWorker.js';
 import * as projectConfig from '../src/projectConfig.js';
@@ -120,6 +121,34 @@ async function setup() {
   });
   return { config, store, publication };
 }
+
+it('projects a readable proposal without turning agent text into links', () => {
+  const brief = fixture();
+  brief.evidence[0].source.url = 'javascript:alert(1)';
+  const proposal = projectOpportunity(brief);
+  expect(proposal).toMatchObject({
+    verdict: 'test_first',
+    candidates: [],
+    price: { value: 20, currency: 'EUR', unit: null, class: 'assumed' },
+    experiments: [{ durationDays: 7, maxSpend: { value: 0, class: 'assumed' } }],
+    sources: [{ url: null, supports: false, retrieval: 'not_retrieved' }],
+  });
+  brief.evidence[0].source.url = 'https://example.com/a';
+  expect(projectOpportunity(brief).sources[0].url).toBe('https://example.com/a');
+});
+
+it('presents only a finished proposal as waiting for the owner', () => {
+  const task = { key: 'OPP-001', status: 'REVIEW', agentRole: 'market-analyst' };
+  expect(boardTask(task)).toEqual({
+    title: 'Propuesta de negocio de Mercado',
+    phase: 'AWAITING_REVIEW',
+  });
+  expect(boardTask({ ...task, status: 'RUNNING' }).phase).toBe('RUNNING');
+  expect(boardTask({ ...task, agentRole: 'developer' })).toEqual({
+    title: 'OPP-001',
+    phase: 'REVIEW',
+  });
+});
 
 it('derives retrieval only from WebFetch input and correlated search results', () => {
   const retrieval = new MarketRetrieval(['brain/MARKET.md']);

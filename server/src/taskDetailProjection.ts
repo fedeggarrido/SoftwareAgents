@@ -5,6 +5,8 @@ import type { HumanDecision } from '../../core/src/humanDecision.js';
 import type { BoardDecision, BoardItem, TaskDetail } from '../../core/src/messages.js';
 import { projectPullRequest, projectPullRequestObservation } from '../../core/src/pullRequest.js';
 import { taskChangeImpact, taskChangePolicy } from '../../core/src/taskChangePolicy.js';
+import { MARKET_ROLE } from './constants.js';
+import { boardTask } from './opportunityProposal.js';
 import { approvedTaskDescription, taskDecisionText } from './taskChangeDecisions.js';
 
 export function taskDeclarationText(declaration: string | null | undefined): {
@@ -39,8 +41,26 @@ export function projectTaskDecision(decision: HumanDecision): BoardDecision {
   };
 }
 
+/** Revision of the document a proposal registered; undefined before it has one. */
+export function opportunityRevision(
+  db: DatabaseSync,
+  projectId: string,
+  key: string,
+): string | undefined {
+  const row = db
+    .prepare(
+      "SELECT json_extract(review_ref, '$.sha') AS sha FROM tasks WHERE project_id = ? AND key = ? AND agent_role = ?",
+    )
+    .get(projectId, key, MARKET_ROLE);
+  return typeof row?.sha === 'string' ? row.sha : undefined;
+}
+
 /** Caller holds one SQLite snapshot, or the writer fence for confirmation. */
-export function projectTaskDetail(db: DatabaseSync, projectId: string, key: string): TaskDetail {
+export function projectTaskDetail(
+  db: DatabaseSync,
+  projectId: string,
+  key: string,
+): Omit<TaskDetail, 'opportunity'> {
   const tasks = db.prepare('SELECT * FROM tasks WHERE project_id = ? ORDER BY key').all(projectId);
   const task = tasks.find((candidate) => candidate.key === key);
   if (!task) throw new Error('Task is unavailable');
@@ -58,10 +78,14 @@ export function projectTaskDetail(db: DatabaseSync, projectId: string, key: stri
   const decisions = rows.map((row) => JSON.parse(String(row.escalation)) as HumanDecision);
   const items: BoardItem[] = tasks.map((record) => ({
     id: String(record.key),
-    title:
-      taskDeclarationText(record.declaration === null ? null : String(record.declaration)).title ??
-      String(record.key),
-    phase: String(record.status),
+    ...boardTask(
+      {
+        key: String(record.key),
+        status: String(record.status),
+        agentRole: record.agent_role === null ? null : String(record.agent_role),
+      },
+      taskDeclarationText(record.declaration === null ? null : String(record.declaration)).title,
+    ),
     epic: record.feature_key === null ? undefined : String(record.feature_key),
     dependsOn: dependencies
       .filter((dependency) => dependency.task_key === record.key)

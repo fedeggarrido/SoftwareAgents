@@ -550,6 +550,7 @@ export const MARKET_DEFAULTS = {
   maxRunsPerDay: 2,
 } satisfies import('../../core/src/project.js').MarketOperatorConfig;
 export const MARKET_ROLE = 'market-analyst';
+export const MARKET_PROPOSAL_TITLE = 'Propuesta de negocio de Mercado';
 export const MARKET_BRIEF_VALIDITY_MS = 30 * 24 * 60 * 60 * 1000;
 export const MARKET_VALIDATION_ATTEMPTS = 2;
 export const MARKET_OPPORTUNITY_KEY_DIGITS = 3;

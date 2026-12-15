@@ -5,6 +5,7 @@ import type { HumanDecision } from '../../core/src/humanDecision.js';
 import type { BoardDecision, BoardEvent, BoardItem } from '../../core/src/messages.js';
 import { projectPullRequest, projectPullRequestObservation } from '../../core/src/pullRequest.js';
 import { BOARD_RECENT_EVENTS } from './constants.js';
+import { boardTask } from './opportunityProposal.js';
 import { taskDecisionText } from './taskChangeDecisions.js';
 
 interface TaskRow {
@@ -228,9 +229,8 @@ function projectBoard(snapshot: Snapshot, now: number): WorkStoreBoard {
       return {
         id: t.key,
         // Task declarations are private; the canonical Task key is its safe title.
-        title: t.key,
+        ...boardTask({ key: t.key, status: t.status, agentRole: t.agent_role }),
         epic: t.feature_key ?? undefined,
-        phase: t.status,
         prRef: t.pr_ref?.slice(0, PR_DISPLAY_REF_CHARS),
         prStatus: projectPullRequest(t.pr_status),
         prObservation: projectPullRequestObservation(t.pr_observation),

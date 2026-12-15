@@ -169,7 +169,7 @@ it('refreshes phase, lease holder and last domain event without writing or sweep
   expect(watcher.build()?.items[0]).toMatchObject({
     id: first,
     phase: 'LEASED',
-    owner: { worker: 'fixture-worker', state: 'active', stale: false },
+    owner: { worker: 'developer', state: 'active', stale: false },
     lastEvent: {
       task: first,
       session: first,

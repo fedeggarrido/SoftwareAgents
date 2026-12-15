@@ -69,6 +69,8 @@ const roles: Readonly<Record<string, string>> = {
   docs: 'Documentalista',
   Docs: 'Documentación',
   'Ayudante DEV': 'Ayudante de desarrollo',
+  'market-analyst': 'Mercado',
+  Dueño: 'Fuera del equipo de agentes',
   system: 'Sistema',
   operator: 'Tú (operador)',
 };

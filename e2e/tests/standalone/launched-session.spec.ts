@@ -6,6 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { expect, test } from '../../fixtures/standalone';
 import { sendHookEvent, sessionStartStartup } from '../../helpers/hooks';
 import { launchStandalone } from '../../helpers/standalone';
+import { getClaudeProjectDir } from '../../helpers/team';
 
 const PROJECT = 'launched-session-e2e';
 const SESSION = 'c1341975-f60c-47a6-b8fa-3b60433dd434';
@@ -41,17 +42,17 @@ test('a Session the runtime launched outside the project shows its role, and str
       stdio: 'pipe',
     },
   );
-  const now = new Date().toISOString();
+  const createdAt = new Date().toISOString();
   const db = new DatabaseSync(path.join(workspaceDir, '.git/softwareagents/work.sqlite3'));
   try {
     db.prepare(
       `INSERT INTO tasks(project_id,key,type,agent_role,status,priority,version,attempt,max_attempts,created_at,updated_at,lease_owner,lease_expires_at)
        VALUES (?,'OPP-004','docs','market-analyst','RUNNING',0,5,0,3,?,?,'fixture-worker',?)`,
-    ).run(PROJECT, now, now, new Date(Date.now() + 3600000).toISOString());
+    ).run(PROJECT, createdAt, createdAt, new Date(Date.now() + 3600000).toISOString());
     db.prepare(
       `INSERT INTO executions(project_id,key,task_key,agent_template_version,executor,model_id,session_id,started_at,system_prompt_hash,project_brain_sha,task_version,tool_policy_version,agent_role)
        VALUES (?,'run-1','OPP-004','0.1.1','claude','claude-sonnet-5-5',?,?,'fixture','fixture',5,'fixture','market-analyst')`,
-    ).run(PROJECT, SESSION, now);
+    ).run(PROJECT, SESSION, createdAt);
   } finally {
     db.close();
   }
@@ -82,6 +83,39 @@ test('a Session the runtime launched outside the project shows its role, and str
     await expect(card).toContainText('Planificando');
     await expect(card).toContainText('OPP-004');
     await page.screenshot({ path: testInfo.outputPath('launched-session.png') });
+    await page.keyboard.press('Escape');
+
+    // The owner's own conversation in the project is told apart from the team.
+    const own = path.join(getClaudeProjectDir(homeDir, workspaceDir), 'own-session.jsonl');
+    fs.mkdirSync(path.dirname(own), { recursive: true });
+    fs.writeFileSync(
+      own,
+      `${JSON.stringify({ type: 'user', message: { content: 'Mejora la oficina' } })}\n`,
+    );
+    await sendHookEvent(
+      session.hookServerConfig,
+      sessionStartStartup('own-session', workspaceDir, own),
+    );
+    await sendHookEvent(session.hookServerConfig, {
+      session_id: 'own-session',
+      cwd: workspaceDir,
+      transcript_path: own,
+      hook_event_name: 'PreToolUse',
+      tool_name: 'Read',
+      tool_input: { file_path: path.join(workspaceDir, 'demo.ts') },
+    });
+    await expect(page.locator('.agent-name', { hasText: 'Tu sesión · Claude' })).toBeVisible();
+    await expect(page.locator('.agent-name', { hasText: 'Mercado' })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('names.png') });
+    await page
+      .locator('.bottom-toolbar')
+      .getByRole('button', { name: 'Trabajo pendiente', exact: true })
+      .click();
+    const now = page.getByTestId('working-now').getByRole('button');
+    await expect(now).toHaveCount(2);
+    await expect(now.first()).toContainText('Propuesta de negocio de Mercado · OPP-004');
+    await expect(now.last()).toContainText('fuera del equipo de agentes');
+    await page.screenshot({ path: testInfo.outputPath('working-now.png') });
 
     await sendHookEvent(session.hookServerConfig, {
       session_id: SESSION,
@@ -90,7 +124,7 @@ test('a Session the runtime launched outside the project shows its role, and str
       hook_event_name: 'SessionEnd',
       reason: 'other',
     });
-    await expect(page.getByTestId('agent-overlay')).toHaveCount(0);
+    await expect(page.getByTestId('agent-overlay')).toHaveCount(1);
   } finally {
     await session.cleanup();
   }

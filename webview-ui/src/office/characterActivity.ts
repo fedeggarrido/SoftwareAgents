@@ -1,4 +1,9 @@
-import { CHARACTER_ACTIVITY_TEXT, RELATIVE_MINUTE_MS, WORK_STATE } from '../constants.js';
+import {
+  CHARACTER_ACTIVITY_TEXT,
+  OWNER_SESSION_ROLE,
+  RELATIVE_MINUTE_MS,
+  WORK_STATE,
+} from '../constants.js';
 import { es } from '../i18n/es.js';
 import { roleLabel } from '../i18n/roles.js';
 import { knownText } from './displayText.js';
@@ -82,7 +87,9 @@ export function characterDisplayName(
   if (ch.isTeamLead) return 'Responsable';
   return (
     knownText(ch.agentName) ??
-    (role === 'Dueño' || !role ? undefined : knownText(roleLabel(role))) ??
+    (role === OWNER_SESSION_ROLE
+      ? es.workingNow.ownSession(provider)
+      : role && knownText(roleLabel(role))) ??
     provider
   );
 }

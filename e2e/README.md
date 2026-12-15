@@ -273,7 +273,7 @@ This section is auto-generated. Do not edit between the markers; CI fails on dri
 - `e2e/standalone/hooks.spec.ts:162` — an untokened spectator page never sees the consent dialog (Standalone / hooks consent)
 - `e2e/standalone/hooks.spec.ts:195` — the hooks checkbox reflects install state and its click is the consent grant (Standalone / hooks consent)
 - `e2e/standalone/inbox.spec.ts:7` — one inbox gathers what needs the owner and leads to it
-- `e2e/standalone/launched-session.spec.ts:13` — a Session the runtime launched outside the project shows its role, and strangers do not
+- `e2e/standalone/launched-session.spec.ts:14` — a Session the runtime launched outside the project shows its role, and strangers do not
 - `e2e/standalone/layout-conflict.spec.ts:43` — a stale save never silently replaces a newer layout from another tab (keep mine: false)
 - `e2e/standalone/layout-conflict.spec.ts:43` — a stale save never silently replaces a newer layout from another tab (keep mine: true)
 - `e2e/standalone/meetings.spec.ts:20` — Standalone meeting stays out of the way and explains itself at 390px
@@ -283,7 +283,7 @@ This section is auto-generated. Do not edit between the markers; CI fails on dri
 - `e2e/standalone/news.spec.ts:5` — news speak about SoftwareAgents and credit the original at 390px
 - `e2e/standalone/news.spec.ts:5` — news speak about SoftwareAgents and credit the original at 1440px
 - `e2e/standalone/office-glance.spec.ts:7` — the office answers who works and who needs you at a glance
-- `e2e/standalone/office-glance.spec.ts:54` — agent labels cover neither each other nor hide under the company HUD
+- `e2e/standalone/office-glance.spec.ts:55` — agent labels cover neither each other nor hide under the company HUD
 - `e2e/standalone/offline.spec.ts:8` — stopping the office is noticed at once and no action leaves silently at 390px
 - `e2e/standalone/offline.spec.ts:8` — stopping the office is noticed at once and no action leaves silently at 1440px
 - `e2e/standalone/opportunity.spec.ts:97` — a finished Mercado proposal reaches the owner and reads without raw data

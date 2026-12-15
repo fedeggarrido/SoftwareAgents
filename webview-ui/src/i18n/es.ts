@@ -33,6 +33,17 @@ export const es = {
     count: (count: number) =>
       `${count} ${count === 1 ? 'asunto espera' : 'asuntos esperan'} tu respuesta`,
   },
+  workingNow: {
+    title: 'Quién trabaja ahora',
+    empty:
+      'Ningún agente del equipo está en la oficina. Aparecerán aquí, con su rol y su tarea, cuando empiecen a trabajar.',
+    noTask: 'Sin tarea asignada',
+    ownerSession: 'Conversación abierta por ti, fuera del equipo de agentes',
+    ownSession: (provider: string) => `Tu sesión · ${provider}`,
+    recent: 'Actividad reciente',
+    lastChange: (when: string) => `Último cambio ${when}`,
+    seeAgent: (name: string) => `Ver a ${name}`,
+  },
   opportunity: {
     label: 'Propuesta de Mercado',
     readOnly:

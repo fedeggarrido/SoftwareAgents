@@ -31,7 +31,7 @@ test('the office answers who works and who needs you at a glance @area:standalon
   });
 
   // Labels open on hover so they never cover the agents; a pending need keeps its «!».
-  // At rest each agent shows only a state icon (or the «!» of a need); text opens on hover.
+  // At rest each agent shows its name and a state icon (or the «!» of a need); the rest opens on hover.
   const labels = page.locator('.agent-label .character-hover-label');
   await expect(labels).toHaveCount(2);
   await expect(page.locator('.agent-label[data-collapsed]')).toHaveCount(2);
@@ -43,6 +43,7 @@ test('the office answers who works and who needs you at a glance @area:standalon
   // The need is told by a mark and by text, not only by colour.
   await expect(needs.locator('.agent-needs-mark')).toHaveText('!');
   await expect(needs).toContainText(/aprobación/i);
+  await expect(needs.locator('.agent-name')).toBeVisible();
 
   // The office fills the free space instead of the small default zoom (2 at DPR 1).
   await expect

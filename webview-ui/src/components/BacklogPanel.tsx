@@ -151,10 +151,13 @@ interface BacklogPanelProps {
   onFocusAgent: (id: number) => void;
   officeState: OfficeState;
   agentTools: Record<number, ToolActivity[]>;
+  /** Opened from a team member in the office: show the free roles at once. */
+  showTeam?: boolean;
 }
 
 /** The company's backlog next to the office: phases, owners and last reports. */
 export function BacklogPanel({
+  showTeam = false,
   agentTools,
   isOpen,
   onClose,
@@ -287,6 +290,9 @@ export function BacklogPanel({
       {!workflowStage && (
         <WorkingNow
           agents={officeAgents(officeState, agentTools, board)}
+          board={board}
+          now={now}
+          showTeam={showTeam}
           onFocusAgent={onFocusAgent}
         />
       )}

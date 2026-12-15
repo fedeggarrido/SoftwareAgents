@@ -40,6 +40,7 @@ import { layoutSync, useLayoutSync } from './hooks/useLayoutSync.js';
 import { useOwnerInbox } from './hooks/useOwnerInbox.js';
 import { usePanelWindow } from './hooks/usePanelWindow.js';
 import { useProjectGuide } from './hooks/useProjectGuide.js';
+import { useTeamRoster } from './hooks/useTeamRoster.js';
 import { es } from './i18n/es.js';
 import { OfficeCanvas } from './office/components/OfficeCanvas.js';
 import { ToolOverlay } from './office/components/ToolOverlay.js';
@@ -320,6 +321,15 @@ function App() {
     transport.send({ type: 'closeAgent', id });
   }, []);
 
+  useTeamRoster(getOfficeState());
+  const [showTeam, setShowTeam] = useState(false);
+  const openTeam = () => {
+    setShowTeam(true);
+    setWorkflowStage(null);
+    setFocusedTask(null);
+    panel.select('backlog');
+  };
+
   const handleClick = useCallback((agentId: number) => {
     // If clicked agent is a sub-agent, focus the parent's terminal instead
     const os = getOfficeState();
@@ -434,6 +444,7 @@ function App() {
         <OfficeCanvas
           officeState={officeState}
           onClick={handleClick}
+          onTeamClick={openTeam}
           isEditMode={editor.isEditMode}
           editorState={editorState}
           onEditorTileAction={editor.handleEditorTileAction}
@@ -689,6 +700,7 @@ function App() {
 
           <BacklogPanel
             hosted
+            showTeam={showTeam}
             agentTools={agentTools}
             isOpen={panel.isOpen && panel.tab === 'backlog'}
             onClose={panel.close}

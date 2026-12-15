@@ -151,7 +151,7 @@ export class ExecutionRegistry {
       });
     }
     // SQLite is authoritative for new worker runs; legacy JSONL remains readable.
-    const rows = readRows<StoredExecution & { role: string | null }>(
+    const rows = readRows<StoredExecution & { role: string | null; execution_role: string | null }>(
       resolveInside(this.root, 'softwareagents/work.sqlite3'),
       `SELECT e.key, e.project_id, e.task_key, e.agent_template_version, e.executor,
         e.agent_role AS execution_role, e.model_id, e.model_tier, e.model_effort,
@@ -171,7 +171,8 @@ export class ExecutionRegistry {
         }),
         executionId: row.key,
         taskKey: row.task_key,
-        role: row.role ?? 'developer',
+        // The Execution's own role: a Reviewer on a developer's Task is still the Reviewer.
+        role: row.execution_role ?? row.role ?? 'developer',
         ...(row.model_tier ? { tier: row.model_tier } : {}),
         model: row.model_id || null,
         ...(row.model_effort ? { effort: row.model_effort } : {}),

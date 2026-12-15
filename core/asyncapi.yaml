@@ -342,7 +342,8 @@ components:
     OpportunityExperiment:
       type: object
       additionalProperties: false
-      required: [hypothesis, method, durationDays, maxSpend, successThreshold, killThreshold]
+      required:
+        [hypothesis, method, durationDays, costEstimate, maxSpend, successThreshold, killThreshold]
       properties:
         hypothesis:
           type: string
@@ -350,8 +351,12 @@ components:
           type: string
         durationDays:
           type: number
-        maxSpend:
+        costEstimate:
           $ref: '#/components/schemas/OpportunityFigure'
+        maxSpend:
+          oneOf:
+            - $ref: '#/components/schemas/OpportunityFigure'
+            - type: 'null'
         successThreshold:
           type: string
         killThreshold:

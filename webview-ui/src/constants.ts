@@ -280,6 +280,19 @@ export const COMPANY_HUD_SELECTOR = '[data-testid="company-hud"]';
 /** Reserved character id for the Intro's greeter. Far outside both real agent
  *  ids (positive) and sub-agent ids (small negatives from -1 down). */
 export const GREETER_ID = -1_000_000_000;
+/** Standing team members take ids below this one, away from agents and sub-agents. */
+export const TEAM_MEMBER_ID_BASE = -2_000_000_000;
+/** Roles the runtime launches, in the order a feature meets them. */
+export const TEAM_ROLES: readonly string[] = [
+  'market-analyst',
+  'requirements-analyst',
+  'architect',
+  'product-designer',
+  'developer',
+  'qa-author',
+  'reviewer',
+  'qa',
+];
 /** Intro notices follow the shared scale and remain below modal dialogs. */
 export const INTRO_BUBBLE_Z_INDEX = UI_LAYERS.notices;
 /** The greeter stands this many tiles in from the office's bottom-left corner
@@ -663,6 +676,7 @@ export const STATUS_MAP: Readonly<Record<string, StatusDefinition>> = {
     tone: 'attention',
   },
   verdict_park: { label: 'Recomienda no seguir por ahora', icon: 'pause', tone: 'muted' },
+  team_free: { label: 'Libre', icon: 'pause', tone: 'muted' },
   candidate_selected: { label: 'Elegida', icon: 'check', tone: 'success' },
   candidate_discarded: { label: 'Descartada', icon: 'minus', tone: 'muted' },
   source_fetched: { label: 'Página leída', icon: 'check', tone: 'success' },

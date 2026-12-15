@@ -26,6 +26,8 @@ import { computeNormalModeCursor } from './officeCanvasCursor.js';
 interface OfficeCanvasProps {
   officeState: OfficeState;
   onClick: (agentId: number) => void;
+  /** A standing team member, who has no Session to open. */
+  onTeamClick: () => void;
   isEditMode: boolean;
   editorState: EditorState;
   onEditorTileAction: (col: number, row: number) => void;
@@ -47,6 +49,7 @@ interface OfficeCanvasProps {
 export function OfficeCanvas({
   officeState,
   onClick,
+  onTeamClick,
   isEditMode,
   editorState,
   onEditorTileAction,
@@ -548,13 +551,14 @@ export function OfficeCanvas({
       if (!pos) return;
       const hitId = officeState.getCharacterAt(pos.worldX, pos.worldY);
       // Only run pet hit-test if no character was hit (avoids redundant work).
+      const teamId = hitId === null ? officeState.teamMemberAt(pos.worldX, pos.worldY) : null;
       const petId = hitId === null ? officeState.getPetAt(pos.worldX, pos.worldY) : null;
       const tile = screenToTile(e.clientX, e.clientY);
       officeState.hoveredTile = tile;
       const canvas = canvasRef.current;
       if (canvas) {
         canvas.style.cursor = computeNormalModeCursor({
-          hitId,
+          hitId: hitId ?? teamId,
           petId,
           selectedAgentId: officeState.selectedAgentId,
           tile,
@@ -807,6 +811,11 @@ export function OfficeCanvas({
         return;
       }
 
+      if (officeState.teamMemberAt(pos.worldX, pos.worldY) !== null) {
+        onTeamClick();
+        return;
+      }
+
       // Pet hit: toggle the heart bubble.
       const petId = officeState.getPetAt(pos.worldX, pos.worldY);
       if (petId !== null) {
@@ -856,7 +865,7 @@ export function OfficeCanvas({
         officeState.cameraFollowId = null;
       }
     },
-    [officeState, onClick, screenToWorld, screenToTile, isEditMode],
+    [officeState, onClick, onTeamClick, screenToWorld, screenToTile, isEditMode],
   );
 
   const handleMouseLeave = useCallback(() => {

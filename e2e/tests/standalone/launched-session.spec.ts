@@ -106,6 +106,9 @@ test('a Session the runtime launched outside the project shows its role, and str
     });
     await expect(page.locator('.agent-name', { hasText: 'Tu sesión · Claude' })).toBeVisible();
     await expect(page.locator('.agent-name', { hasText: 'Mercado' })).toBeVisible();
+    // The other roles wait in the office; the one Mercado plays is not drawn twice.
+    await expect(page.getByTestId('team-label')).toHaveCount(7);
+    await expect(page.getByTestId('team-label').filter({ hasText: 'Mercado' })).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath('names.png') });
     await page
       .locator('.bottom-toolbar')
@@ -116,6 +119,9 @@ test('a Session the runtime launched outside the project shows its role, and str
     await expect(now.first()).toContainText('Propuesta de negocio de Mercado · OPP-004');
     await expect(now.last()).toContainText('fuera del equipo de agentes');
     await page.screenshot({ path: testInfo.outputPath('working-now.png') });
+    await page.getByText('Equipo libre · 7', { exact: true }).click();
+    await expect(page.getByTestId('free-team')).toContainText('Escribe el código de cada tarea');
+    await page.screenshot({ path: testInfo.outputPath('team.png') });
 
     await sendHookEvent(session.hookServerConfig, {
       session_id: SESSION,

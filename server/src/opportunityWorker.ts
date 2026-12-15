@@ -31,6 +31,7 @@ import { marketConfig } from './marketConfig.js';
 import { marketExecutor } from './marketExecution.js';
 import { finalizeMarketBrief, MarketRetrieval } from './marketProvenance.js';
 import { parseMarketRequestMetadata } from './marketRequest.js';
+import { ownerNotes } from './opportunityAnswers.js';
 import { OpportunityPublicationNeedsHuman, publishOpportunity } from './opportunityPublication.js';
 import { guardRequirementsWrites, requirementsSnapshot } from './requirements.js';
 import { WorkerLifecycle } from './workerLifecycle.js';
@@ -170,6 +171,7 @@ export async function runOpportunityWorker(
       remainingWebCalls: limits.maxWebCalls,
     };
     const retrieval = new MarketRetrieval();
+    const notes = ownerNotes(store.listDecisions(), requestRef);
     let errors: string[] = [];
     let spent = 0;
     let costKnown = true;
@@ -208,6 +210,7 @@ export async function runOpportunityWorker(
             metadata,
             config: marketConfig(config.operator.market),
             validationErrors: errors,
+            ownerNotes: notes,
             outputContract: Object.fromEntries(
               Object.entries(marketBriefContract).filter(([field]) => field !== 'default'),
             ),

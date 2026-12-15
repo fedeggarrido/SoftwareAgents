@@ -163,6 +163,7 @@ export function handleClientMessage(
       break;
     case 'requestTaskDetail':
     case 'submitTaskChange':
+    case 'answerOpportunity':
       void handleTaskDetailMessage(
         msg,
         send,

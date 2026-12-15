@@ -4,6 +4,7 @@ import type { HumanDecision } from '../../core/src/humanDecision.js';
 import type { MarketRequestMetadata } from '../../core/src/marketBrief.js';
 import type { MarketOperatorConfig } from '../../core/src/project.js';
 import { MARKET_CONFIDENTIAL_DECISION, MARKET_RULES_PATH } from './constants.js';
+import type { OwnerNote } from './opportunityAnswers.js';
 
 /** Supplied by runtime after Operator config and HumanDecision validation, never from request data. */
 export interface MarketCompilerInput {
@@ -13,6 +14,8 @@ export interface MarketCompilerInput {
   confidentialContextDecision?: HumanDecision;
   validationErrors?: readonly string[];
   outputContract?: Readonly<Record<string, unknown>>;
+  /** Answers the owner wrote for Mercado, warned that they may become public. */
+  ownerNotes?: readonly OwnerNote[];
 }
 
 export function marketConfidentialDecisionScope(request: string): string {
@@ -38,6 +41,7 @@ export function marketContext(input: MarketCompilerInput, brain: Readonly<Record
   const validation = {
     ...(metadata.candidateCount ? { candidateCount: metadata.candidateCount } : {}),
     ...(input.outputContract ? { outputContract: input.outputContract } : {}),
+    ...(input.ownerNotes?.length ? { ownerNotes: input.ownerNotes } : {}),
     ...(input.validationErrors?.length ? { validationErrors: input.validationErrors } : {}),
   };
   return {

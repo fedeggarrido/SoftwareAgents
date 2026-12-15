@@ -25,7 +25,9 @@ const figure = (value: Figure): OpportunityFigure => ({
 });
 
 /** The fields an owner needs to judge the proposal; the full brief stays in its document. */
-export function projectOpportunity(brief: MarketBrief): OpportunityProposal {
+export function projectOpportunity(
+  brief: MarketBrief,
+): Omit<OpportunityProposal, 'answer' | 'canAnswer'> {
   return {
     requestRef: brief.requestRef,
     validUntil: brief.validUntil,

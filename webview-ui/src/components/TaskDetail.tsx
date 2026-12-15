@@ -16,6 +16,7 @@ import { TaskDetailController } from '../office/taskDetailController.js';
 import { taskPrDescription, taskTitle } from '../office/taskDetailPresentation.js';
 import { isBrowserRuntime } from '../runtime.js';
 import { transport } from '../transport/index.js';
+import { OpportunityAnswer } from './OpportunityAnswer.js';
 import { OpportunityView } from './OpportunityView.js';
 import { StatusChip } from './StatusChip.js';
 import { Button } from './ui/Button.js';
@@ -53,11 +54,8 @@ export function TaskDetail({
   const detail = view.detail;
   const task = detail?.item ?? item;
   const kind = taskChangePolicy(task.phase);
-  const writable =
-    isBrowserRuntime &&
-    access?.privileged === true &&
-    access.reason === null &&
-    detail?.canChange === true;
+  const operator = isBrowserRuntime && access?.privileged === true && access.reason === null;
+  const writable = operator && detail?.canChange === true;
   const decisions =
     detail?.decisions ??
     board.decisions.filter(
@@ -99,7 +97,15 @@ export function TaskDetail({
         <StatusChip state={task.phase} />
       </div>
       {detail?.opportunity ? (
-        <OpportunityView proposal={detail.opportunity} />
+        <>
+          <OpportunityView proposal={detail.opportunity} />
+          <OpportunityAnswer
+            proposal={detail.opportunity}
+            writable={writable}
+            pending={view.pending}
+            onAnswer={controller.answer}
+          />
+        </>
       ) : (
         <>
           {explanation && <p>{explanation}</p>}
@@ -164,7 +170,7 @@ export function TaskDetail({
       )}
       {view.loading && <p role="status">Leyendo la tarea y su impacto…</p>}
       {view.notice && <p role="status">{view.notice}</p>}
-      {/* Nothing picks up a change request on a proposal yet, so none is offered. */}
+      {/* A proposal has its own answers. */}
       {kind && !detail?.opportunity && (
         <section aria-label="Pedir un cambio" className="flex flex-col gap-6">
           <h4>Pedir un cambio</h4>

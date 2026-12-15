@@ -1,4 +1,6 @@
 import type {
+  AnswerOpportunity,
+  OpportunityChoice,
   ServerMessage,
   SubmitTaskChange,
   TaskDetail,
@@ -6,6 +8,7 @@ import type {
 } from '../../../core/src/messages.js';
 import type { MessageTransport } from '../../../core/src/transport.js';
 import { FEATURE_PLAN_TIMEOUT_MS } from '../constants.js';
+import { es } from '../i18n/es.js';
 import { newRequestId } from './requestId.js';
 
 export const taskDetailErrorText = (code: TaskDetailError | null): string => {
@@ -37,7 +40,7 @@ export class TaskDetailController {
   private listeners = new Set<() => void>();
   private readId: string | null = null;
   private writeId: string | null = null;
-  private submission: SubmitTaskChange | null = null;
+  private submission: SubmitTaskChange | AnswerOpportunity | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   private transport: MessageTransport;
@@ -103,25 +106,29 @@ export class TaskDetailController {
     });
   }
   confirm = (text: string) => {
-    if (
-      !text.trim() ||
-      this.view.pending ||
-      !this.view.detail?.canChange ||
-      this.transport.state !== 'connected'
-    )
-      return;
-    // An explicit retry of an uncertain confirmation reuses its durable idempotency key.
-    const request: SubmitTaskChange =
-      this.submission?.text === text
-        ? this.submission
-        : {
-            type: 'submitTaskChange',
-            projectId: this.projectId,
-            key: this.key,
-            requestId: newRequestId(),
-            revision: this.view.detail.revision,
-            text,
-          };
+    if (!text.trim() || !this.view.detail?.canChange) return;
+    const previous = this.submission;
+    this.submit(
+      previous?.type === 'submitTaskChange' && previous.text === text
+        ? previous
+        : { type: 'submitTaskChange', ...this.writeBase(this.view.detail), text },
+    );
+  };
+  answer = (choice: OpportunityChoice, text: string) => {
+    if (!this.view.detail?.opportunity?.canAnswer) return;
+    const previous = this.submission;
+    this.submit(
+      previous?.type === 'answerOpportunity' && previous.choice === choice && previous.text === text
+        ? previous
+        : { type: 'answerOpportunity', ...this.writeBase(this.view.detail), choice, text },
+    );
+  };
+  private writeBase({ revision }: TaskDetail) {
+    return { projectId: this.projectId, key: this.key, requestId: newRequestId(), revision };
+  }
+  /** An explicit retry of an uncertain confirmation reuses its durable idempotency key. */
+  private submit(request: SubmitTaskChange | AnswerOpportunity) {
+    if (this.view.pending || this.transport.state !== 'connected') return;
     this.submission = request;
     this.writeId = request.requestId;
     this.update({ ...this.view, pending: true, notice: '' });
@@ -133,7 +140,7 @@ export class TaskDetailController {
         'La conexión con la oficina se ha cerrado. Actualiza la tarea y vuelve a confirmar el cambio.',
       );
     }
-  };
+  }
   receive = (message: ServerMessage) => {
     if (message.type !== 'taskDetailSnapshot' && message.type !== 'taskChangeResult') return;
     if (message.projectId !== this.projectId || message.key !== this.key) return;
@@ -149,12 +156,15 @@ export class TaskDetailController {
       });
     } else {
       if (message.requestId !== this.writeId) return;
+      const answered = this.submission?.type === 'answerOpportunity';
       this.submission = null;
       const notice = message.errorCode
         ? taskDetailErrorText(message.errorCode)
-        : message.followUpKey
-          ? 'Tarea de seguimiento creada, pendiente de planificar.'
-          : 'Cambio registrado. Revisa las decisiones pendientes antes de continuar.';
+        : answered
+          ? es.opportunity.answer.saved
+          : message.followUpKey
+            ? 'Tarea de seguimiento creada, pendiente de planificar.'
+            : 'Cambio registrado. Revisa las decisiones pendientes antes de continuar.';
       this.invalidate(notice);
       this.read(notice);
     }

@@ -664,6 +664,9 @@ export const STATUS_MAP: Readonly<Record<string, StatusDefinition>> = {
   stack_accepted: { label: 'Aceptado', icon: 'check', tone: 'success' },
   summary_in_progress: { label: 'En curso', icon: 'play', tone: 'active' },
   summary_pending: { label: 'Pendiente', icon: 'clock', tone: 'muted' },
+  answer_interested: { label: 'Te interesa', icon: 'check', tone: 'success' },
+  answer_revise: { label: 'Pediste cambios', icon: 'pause', tone: 'attention' },
+  answer_discard: { label: 'La descartaste', icon: 'stop', tone: 'muted' },
   verdict_proceed: { label: 'Recomienda seguir adelante', icon: 'check', tone: 'success' },
   verdict_proceed_with_changes: {
     label: 'Recomienda seguir con cambios',

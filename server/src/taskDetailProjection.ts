@@ -2,10 +2,16 @@ import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 
 import type { HumanDecision } from '../../core/src/humanDecision.js';
-import type { BoardDecision, BoardItem, TaskDetail } from '../../core/src/messages.js';
+import type {
+  BoardDecision,
+  BoardItem,
+  OpportunityProposal,
+  TaskDetail,
+} from '../../core/src/messages.js';
 import { projectPullRequest, projectPullRequestObservation } from '../../core/src/pullRequest.js';
 import { taskChangeImpact, taskChangePolicy } from '../../core/src/taskChangePolicy.js';
 import { MARKET_ROLE } from './constants.js';
+import { opportunityAnswer } from './opportunityAnswers.js';
 import { boardTask } from './opportunityProposal.js';
 import { approvedTaskDescription, taskDecisionText } from './taskChangeDecisions.js';
 
@@ -41,6 +47,18 @@ export function projectTaskDecision(decision: HumanDecision): BoardDecision {
   };
 }
 
+function humanDecisions(db: DatabaseSync, projectId: string): HumanDecision[] {
+  return (
+    db
+      .prepare(
+        'SELECT escalation FROM human_decisions WHERE project_id = ? AND escalation IS NOT NULL ORDER BY key',
+      )
+      .all(projectId)
+      // SAFETY: Escalations are validated HumanDecision JSON at the existing WorkStore ingress.
+      .map((row) => JSON.parse(String(row.escalation)) as HumanDecision)
+  );
+}
+
 /** Revision of the document a proposal registered; undefined before it has one. */
 export function opportunityRevision(
   db: DatabaseSync,
@@ -53,6 +71,19 @@ export function opportunityRevision(
     )
     .get(projectId, key, MARKET_ROLE);
   return typeof row?.sha === 'string' ? row.sha : undefined;
+}
+
+/** The owner's answer, and whether the finished proposal still waits for one. */
+export function opportunityAnswerState(
+  db: DatabaseSync,
+  projectId: string,
+  key: string,
+): Pick<OpportunityProposal, 'answer' | 'canAnswer'> {
+  const answer = opportunityAnswer(humanDecisions(db, projectId), key);
+  const task = db
+    .prepare('SELECT status FROM tasks WHERE project_id = ? AND key = ?')
+    .get(projectId, key);
+  return { answer, canAnswer: !answer && task?.status === 'REVIEW' };
 }
 
 /** Caller holds one SQLite snapshot, or the writer fence for confirmation. */
@@ -69,13 +100,7 @@ export function projectTaskDetail(
       'SELECT task_key, depends_on_key FROM task_dependencies WHERE project_id = ? ORDER BY task_key, depends_on_key',
     )
     .all(projectId);
-  const rows = db
-    .prepare(
-      'SELECT escalation FROM human_decisions WHERE project_id = ? AND escalation IS NOT NULL ORDER BY key',
-    )
-    .all(projectId);
-  // SAFETY: Escalations are validated HumanDecision JSON at the existing WorkStore ingress.
-  const decisions = rows.map((row) => JSON.parse(String(row.escalation)) as HumanDecision);
+  const decisions = humanDecisions(db, projectId);
   const items: BoardItem[] = tasks.map((record) => ({
     id: String(record.key),
     ...boardTask(
@@ -138,7 +163,7 @@ export function projectTaskDetail(
             declaration,
           })),
           dependencies,
-          rows,
+          decisions,
           feature,
         }),
       )

@@ -30,7 +30,7 @@ export function approvedTaskDescription(
 }
 
 export function taskDecisionText(context: string): string {
-  return /^(task-spec|task-change)\//.test(context)
+  return /^(task-spec|task-change|opportunity-answer)\//.test(context)
     ? context.slice(context.indexOf('\n') + 1)
     : context;
 }

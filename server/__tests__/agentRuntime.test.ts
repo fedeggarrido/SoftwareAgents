@@ -67,6 +67,16 @@ describe('AgentRuntime -- D5 foreign-session gate', () => {
     expect(store.size).toBe(1);
   });
 
+  it('adopts only the sessions its own runtime launched, wherever they run', () => {
+    store = new AgentStateStore();
+    runtime = new AgentRuntime(store, claudeProvider);
+    runtime.setLaunchedSessions({ root: untrackedDir(), has: (id) => id === 'launched' });
+    fireSessionStartThenStop('someone-else', untrackedDir());
+    expect(store.size).toBe(0);
+    fireSessionStartThenStop('launched', untrackedDir());
+    expect([...store.values()].map((agent) => agent.sessionId)).toEqual(['launched']);
+  });
+
   it('adopts a session under a project dir this instance has scanned, even with watchAllSessions off', () => {
     store = new AgentStateStore();
     runtime = new AgentRuntime(store, claudeProvider);

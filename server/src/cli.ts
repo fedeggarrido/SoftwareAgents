@@ -411,14 +411,22 @@ async function startServer(argv: string[]): Promise<void> {
       configureCompanyControl(root, boardSelection);
       store.bindProjectWorkspace(root);
       let executionRegistry: ExecutionRegistry | undefined;
+      const registry = () => (executionRegistry ??= new ExecutionRegistry(root));
+      runtime.setLaunchedSessions({
+        root,
+        has: (sessionId) => {
+          try {
+            return registry().hasSession(sessionId);
+          } catch {
+            return false; // Without Git or a WorkStore nothing was launched from here.
+          }
+        },
+      });
       // Who each character is (Manager, Analista, DEV, QA...).
       roleResolver = new RoleResolver(
         store,
         2000,
-        () => {
-          executionRegistry ??= new ExecutionRegistry(root);
-          return executionRegistry.sessionMap();
-        },
+        () => registry().sessionMap(),
         (project, task, session) => executionRegistry?.characterDetail(project, task, session),
         (() => {
           try {

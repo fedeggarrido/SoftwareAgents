@@ -105,6 +105,15 @@ export class ExecutionRegistry {
     }
   }
 
+  /** Whether this Project's runtime launched the Session; hook payloads cannot claim it. */
+  hasSession(sessionId: string): boolean {
+    return !!readRows<{ key: string }>(
+      resolveInside(this.root, 'softwareagents/work.sqlite3'),
+      'SELECT key FROM executions WHERE session_id = ? LIMIT 1',
+      sessionId,
+    )?.length;
+  }
+
   sessionMap(): ReadonlyMap<string, SessionExecution> {
     const file = resolveInside(this.root, 'softwareagents/executions.jsonl');
     const result = new Map<string, SessionExecution>();

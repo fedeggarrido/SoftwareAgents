@@ -58,6 +58,11 @@ export interface RuntimeLifecycleCallbacks {
   onTeammateRemoved?: (teammateId: number, agent: AgentState, source: string) => void;
 }
 
+export interface LaunchedSessions {
+  root: string;
+  has(sessionId: string): boolean;
+}
+
 export class AgentRuntime {
   // Per-agent timer Maps (shared by all fileWatcher/hookEventHandler operations)
   readonly fileWatchers = new Map<number, fs.FSWatcher>();
@@ -85,6 +90,7 @@ export class AgentRuntime {
   readonly subagentWatch: SubagentWatch;
   private hookEventHandler: HookEventHandler;
   private lifecycleCallbacks: RuntimeLifecycleCallbacks = {};
+  private launchedSessions: LaunchedSessions | undefined;
 
   constructor(
     private readonly store: AgentStateStore,
@@ -194,7 +200,11 @@ export class AgentRuntime {
             }
           }
         }
-        if (!isTrackedProjectDir(projectDir) && !this.watchAllSessions.current) {
+        if (
+          !isTrackedProjectDir(projectDir) &&
+          !this.watchAllSessions.current &&
+          !this.launchedSessions?.has(sessionId)
+        ) {
           console.log(
             `[Pixel Agents] Hook: external session ${sessionId.slice(0, 8)}... not adopted ` +
               `(project untracked, Watch All Sessions off)`,
@@ -287,6 +297,11 @@ export class AgentRuntime {
     this.lifecycleCallbacks = callbacks;
   }
 
+  /** Sessions the Project's own runtime launched belong in the office wherever they run. */
+  setLaunchedSessions(sessions: LaunchedSessions): void {
+    this.launchedSessions = sessions;
+  }
+
   // ── Hook event routing ──
 
   /** Route an incoming hook event to the appropriate agent. */
@@ -299,8 +314,14 @@ export class AgentRuntime {
           : (tracked?.sessionCwd ?? (tracked?.hooksOnly ? tracked.projectDir : undefined)),
         typeof event.transcript_path === 'string' ? event.transcript_path : tracked?.jsonlFile,
       ).allowed
-    )
-      return;
+    ) {
+      if (typeof event.session_id !== 'string' || !this.launchedSessions?.has(event.session_id))
+        return;
+      // Isolated roles (Mercado) run in a temporary directory and keep no transcript:
+      // attribute them to the Project root and follow their hooks only.
+      const { transcript_path: _transcript, ...rest } = event;
+      event = { ...rest, cwd: this.launchedSessions.root };
+    }
     this.hookEventHandler.handleEvent(providerId, event as HookEvent);
   }
 

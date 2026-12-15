@@ -157,6 +157,7 @@ it('derives retrieval only from WebFetch input and correlated search results', (
   const brief = fixture();
   brief.evidence = [
     'https://example.com/fetched',
+    'https://example.com/refused',
     'https://example.com/search',
     'https://example.com/fabricated',
   ].map((url, i) => ({
@@ -169,8 +170,16 @@ it('derives retrieval only from WebFetch input and correlated search results', (
     type: 'toolUse',
     toolId: 'f',
     toolName: 'WebFetch',
-    input: { url: 'https://example.com/fetched' },
+    input: { url: 'https://example.com/fetched#top' },
   });
+  retrieval.observe({ type: 'toolResult', toolId: 'f', isError: false, content: 'page' });
+  retrieval.observe({
+    type: 'toolUse',
+    toolId: 'r',
+    toolName: 'WebFetch',
+    input: { url: 'https://example.com/refused' },
+  });
+  retrieval.observe({ type: 'toolResult', toolId: 'r', isError: true, content: '403' });
   retrieval.observe({
     type: 'toolUse',
     toolId: 's',
@@ -187,6 +196,7 @@ it('derives retrieval only from WebFetch input and correlated search results', (
   retrieval.setInternalContext(['brain/RULES.md']);
   expect(retrieval.apply(brief).evidence.map((item) => item.retrievalStatus)).toEqual([
     'fetched',
+    'not_retrieved',
     'seen_in_search',
     'not_retrieved',
   ]);

@@ -3,6 +3,14 @@ import { MARKET_ATTENTION_TEXT } from './constants.js';
 import type { ExecutionEvent } from './executors/executor.js';
 import { normalizeMarketBrief, validateMarketBrief } from './marketBrief.js';
 
+/** A fragment or a missing root slash does not make it another page. */
+function pageUrl(url: string): string {
+  if (!URL.canParse(url)) return url;
+  const page = new URL(url);
+  page.hash = '';
+  return page.href;
+}
+
 /** Observations come exclusively from adapter events, never the agent's final prose. */
 export class MarketRetrieval {
   constructor(private brainPaths: readonly string[] = []) {}
@@ -11,6 +19,8 @@ export class MarketRetrieval {
   setInternalContext(paths: readonly string[]): void {
     this.brainPaths = [...paths];
   }
+  /** WebFetch call id to the page it asked for; asking is not opening. */
+  private fetches = new Map<string, string>();
   private fetched = new Set<string>();
   private searched = new Set<string>();
   private searches = new Set<string>();
@@ -20,13 +30,16 @@ export class MarketRetrieval {
       if (event.toolName === 'WebSearch') this.searches.add(event.toolId);
       if (event.toolName === 'WebFetch' && event.input && typeof event.input === 'object') {
         const url = Object.entries(event.input).find(([key]) => key === 'url')?.[1];
-        if (typeof url === 'string') this.fetched.add(url);
+        if (typeof url === 'string') this.fetches.set(event.toolId, pageUrl(url));
       }
     }
-    if (event.type === 'toolResult' && this.searches.has(event.toolId) && !event.isError) {
+    if (event.type !== 'toolResult' || event.isError) return;
+    const opened = this.fetches.get(event.toolId);
+    if (opened) this.fetched.add(opened);
+    if (this.searches.has(event.toolId)) {
       for (const url of (JSON.stringify(event.content) ?? '').match(/https?:\/\/[^\s"<>\\]+/g) ??
         [])
-        this.searched.add(url);
+        this.searched.add(pageUrl(url));
     }
   }
 
@@ -38,9 +51,9 @@ export class MarketRetrieval {
         retrievalStatus:
           item.source.docPath && this.brainPaths.includes(item.source.docPath)
             ? 'internal'
-            : item.source.url && this.fetched.has(item.source.url)
+            : item.source.url && this.fetched.has(pageUrl(item.source.url))
               ? 'fetched'
-              : item.source.url && this.searched.has(item.source.url)
+              : item.source.url && this.searched.has(pageUrl(item.source.url))
                 ? 'seen_in_search'
                 : 'not_retrieved',
       })),

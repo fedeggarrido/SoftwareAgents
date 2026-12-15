@@ -43,7 +43,7 @@ fechas y `trace.budgetUsed` (estimación USD reportada por el ejecutor; `unknown
 si falta). No introduce umbrales de negocio ni decisiones humanas por veredicto.
 Un nombre de referente en texto libre exige corrección; `source.url` y
 `source.title` conservan la atribución de la fuente. La trazabilidad distingue
-`fetched` (URL en entrada WebFetch), `seen_in_search` (URL en un resultado
+`fetched` (página que WebFetch abrió sin error), `seen_in_search` (URL en un resultado
 WebSearch correlacionado), `not_retrieved` e `internal` (documentos del Brain
 incluidos en el contexto). Ninguno de estos estados demuestra que una afirmación
 sea cierta. El documento y la PR muestran los tres recuentos de URLs. Si

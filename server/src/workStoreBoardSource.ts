@@ -224,7 +224,8 @@ function projectBoard(snapshot: Snapshot, now: number): WorkStoreBoard {
     recent: events.slice(0, BOARD_RECENT_EVENTS),
     items: tasks.map((t) => {
       const role = t.execution_role ?? t.agent_role;
-      const holder = t.lease_owner ?? role ?? t.execution_key;
+      // The lease owner is an internal process id; the role is who the human recognizes.
+      const holder = role ?? t.lease_owner ?? t.execution_key;
       const active = t.status === 'LEASED' || t.status === 'RUNNING';
       return {
         id: t.key,

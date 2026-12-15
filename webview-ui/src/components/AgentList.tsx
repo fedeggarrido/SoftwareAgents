@@ -2,13 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 
 import { AGENT_LIST_REFRESH_MS } from '../constants.js';
 import { es } from '../i18n/es.js';
-import {
-  characterActivity,
-  characterActivityLabel,
-  characterDisplayName,
-} from '../office/characterActivity.js';
 import type { OfficeState } from '../office/engine/officeState.js';
-import { getAgentRole, getProviderLabel } from '../office/toolUtils.js';
+import { officeAgents } from '../office/officeAgents.js';
 import type { ToolActivity } from '../office/types.js';
 
 /** The card mounts with the next office render; give it a few frames. */
@@ -31,25 +26,14 @@ export function AgentList({ officeState, agentTools }: AgentListProps) {
     const timer = setInterval(() => setTick((n) => n + 1), AGENT_LIST_REFRESH_MS);
     return () => clearInterval(timer);
   }, []);
-  const rows = officeState
-    .getCharacters()
-    .filter((ch) => ch.id > 0 && !ch.isSubagent && ch.matrixEffect !== 'despawn')
-    .map((ch) => {
-      const role = getAgentRole(ch.id);
-      return {
-        id: ch.id,
-        name: characterDisplayName(ch, role?.label, getProviderLabel(ch.id)),
-        activity: characterActivityLabel(ch, agentTools[ch.id]),
-        needsYou: characterActivity(ch) === 'needs_you',
-      };
-    });
+  const rows = officeAgents(officeState, agentTools);
 
   // Announce only arrivals: a list that repeats itself every second is noise.
   const needing = useRef(new Set<number>());
   const [announcement, setAnnouncement] = useState({ text: '', count: 0 });
-  const arrivals = rows.filter((row) => row.needsYou && !needing.current.has(row.id));
+  const arrivals = rows.filter((row) => row.state === 'needs_you' && !needing.current.has(row.id));
   const arrivalText = arrivals.map((row) => row.name).join(', ');
-  const needIds = rows.filter((row) => row.needsYou).map((row) => row.id);
+  const needIds = rows.filter((row) => row.state === 'needs_you').map((row) => row.id);
   const needKey = needIds.join(',');
   useEffect(() => {
     needing.current = new Set(needKey ? needKey.split(',').map(Number) : []);

@@ -4,6 +4,7 @@ import './components/GithubHostingWizard.css';
 import './components/NewIdeaDialog.css';
 import './components/OpportunityView.css';
 import './components/ProjectSummaryPanel.css';
+import './components/WorkingNow.css';
 
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

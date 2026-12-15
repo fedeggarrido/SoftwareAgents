@@ -587,6 +587,9 @@ export const FEATURE_PLAN_REVISION_CHARS = 8;
 export const OFFICE_BOOTSTRAP_REQUEST_TIMEOUT_MS = 10_000;
 
 export const TEXT_SIZE_STORAGE_KEY = 'pixel-agents.text-size.v1';
+/** Label the server gives a Session without a company role (agentRoles.ts OWNER_SESSION). */
+export const OWNER_SESSION_ROLE = 'Dueño';
+export const BACKLOG_RECENT_TASKS = 6;
 export const EXTERNAL_SESSION_LABEL = 'Abierta por ti';
 export const EXTERNAL_SESSION_TOOLTIP =
   'La oficina la observa, pero no la asignó; no hay motivo de selección de modelo registrado';

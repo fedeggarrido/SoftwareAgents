@@ -185,7 +185,8 @@ it('keeps reading text at 14–16 px and status/button text above AA contrast', 
 
 it('keeps character names short and makes event transitions readable without UUIDs', () => {
   const ch = createCharacter(1, 0, null, null);
-  expect(characterDisplayName(ch, 'Dueño', 'Claude')).toBe('Claude');
+  expect(characterDisplayName(ch, 'Dueño', 'Claude')).toBe('Tu sesión · Claude');
+  expect(characterDisplayName(ch, 'Mercado', 'Claude')).toBe('Mercado');
   ch.agentName = 'Ada';
   expect(characterDisplayName(ch, 'Dueño', 'Claude')).toBe('Ada');
   expect(readableStateText('WAITING_HUMAN → REVIEW · 3b547b5e-a1b2-4c3d-8e9f-123456789abc')).toBe(

@@ -83,7 +83,7 @@ it.each(PANEL_TABS)(
       entries: [],
       onAct: vi.fn(),
       onOpenDecisions: vi.fn(),
-      officeState: { characters: new Map() },
+      officeState: { characters: new Map(), agentProjects: new Map(), getCharacters: () => [] },
     });
     const content = renderToStaticMarkup(child);
     expect(content).not.toMatch(/<h2\b/);

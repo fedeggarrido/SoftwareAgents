@@ -689,6 +689,7 @@ function App() {
 
           <BacklogPanel
             hosted
+            agentTools={agentTools}
             isOpen={panel.isOpen && panel.tab === 'backlog'}
             onClose={panel.close}
             officeState={officeState}

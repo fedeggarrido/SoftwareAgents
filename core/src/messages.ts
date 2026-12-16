@@ -1098,6 +1098,7 @@ export interface BoardState {
   decisions: BoardDecision[];
   meeting?: MeetingState;
   autopilot?: AutopilotState;
+  lastWork?: RoleWork[];
   generatedAt: number;
 }
 
@@ -1200,6 +1201,12 @@ export interface AutopilotState {
   lastRound?: number;
   intervalMinutes?: number;
   additionalProperties?: Record<string, any>;
+}
+
+export interface RoleWork {
+  role: string;
+  task: string;
+  at: number;
 }
 
 export interface AgentRole {

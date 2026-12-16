@@ -122,6 +122,15 @@ test('a Session the runtime launched outside the project shows its role, and str
     await page.getByText('Equipo libre · 7', { exact: true }).click();
     await expect(page.getByTestId('free-team')).toContainText('Escribe el código de cada tarea');
     await page.screenshot({ path: testInfo.outputPath('team.png') });
+    // A free team member answers a click with the team, even over an open task.
+    await page.getByTestId('backlog-card').first().getByRole('button').first().click();
+    await expect(page.getByTestId('task-detail')).toBeVisible();
+    const label = page.getByTestId('team-label').filter({ hasText: 'Analista de requisitos' });
+    const box = await label.boundingBox();
+    expect(box).not.toBeNull();
+    await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height + 50);
+    await expect(page.getByTestId('task-detail')).toHaveCount(0);
+    await expect(page.getByTestId('free-team')).toHaveAttribute('open', '');
 
     await sendHookEvent(session.hookServerConfig, {
       session_id: SESSION,

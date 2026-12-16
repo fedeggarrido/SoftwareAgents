@@ -2,7 +2,7 @@ import { Worker } from 'node:worker_threads';
 
 import { PR_DISPLAY_REF_CHARS } from '../../core/src/constants.js';
 import type { HumanDecision } from '../../core/src/humanDecision.js';
-import type { BoardDecision, BoardEvent, BoardItem } from '../../core/src/messages.js';
+import type { BoardDecision, BoardEvent, BoardItem, RoleWork } from '../../core/src/messages.js';
 import { projectPullRequest, projectPullRequestObservation } from '../../core/src/pullRequest.js';
 import { BOARD_RECENT_EVENTS } from './constants.js';
 import { boardTask } from './opportunityProposal.js';
@@ -38,13 +38,24 @@ interface Snapshot {
   events: EventRow[];
   dependencies: { task_key: string; depends_on_key: string }[];
   decisions: { escalation: string }[];
+  lastWork: { role: string; task: string; at: string }[];
 }
 export interface WorkStoreBoard {
   items: BoardItem[];
   recent: BoardEvent[];
   readable: boolean;
   decisions: BoardDecision[];
+  lastWork: RoleWork[];
 }
+
+/** An existing store that could not be read: nothing to show, and never stale claims. */
+export const UNREADABLE_BOARD: Readonly<WorkStoreBoard> = {
+  items: [],
+  recent: [],
+  decisions: [],
+  lastWork: [],
+  readable: false,
+};
 
 /** Self-contained worker entry point, also valid in the bundled standalone CLI.
  * SQLite's synchronous API and lock waits never run on the office event loop.
@@ -114,7 +125,14 @@ function readInWorker(): void {
         'SELECT escalation FROM human_decisions WHERE project_id = ? AND escalation IS NOT NULL ORDER BY key',
       )
       .all(project);
-    parentPort.postMessage({ tasks, events, dependencies, decisions });
+    // SQLite takes the bare columns from the row that holds the MAX.
+    const lastWork = db
+      .prepare(
+        `SELECT agent_role AS role, task_key AS task, MAX(started_at) AS at FROM executions
+        WHERE project_id = ? AND agent_role IS NOT NULL GROUP BY agent_role ORDER BY agent_role`,
+      )
+      .all(project);
+    parentPort.postMessage({ tasks, events, dependencies, decisions, lastWork });
   } catch {
     parentPort.postMessage({ error: true });
   } finally {
@@ -140,8 +158,8 @@ export class WorkStoreBoardSource {
         workerData: { file, projectId, recentEvents: BOARD_RECENT_EVENTS },
       });
       this.worker = worker;
-      let result: WorkStoreBoard | null = { items: [], recent: [], decisions: [], readable: false };
-      const failed = () => resolve({ items: [], recent: [], decisions: [], readable: false });
+      let result: WorkStoreBoard | null = { ...UNREADABLE_BOARD };
+      const failed = () => resolve({ ...UNREADABLE_BOARD });
       worker.once('error', failed);
       worker.once('exit', () => resolve(result));
       worker.once('message', (data: Snapshot | { error: true } | null) => {
@@ -154,7 +172,7 @@ export class WorkStoreBoardSource {
         }
       });
     })
-      .catch(() => ({ items: [], recent: [], decisions: [], readable: false }))
+      .catch(() => ({ ...UNREADABLE_BOARD }))
       .finally(() => {
         this.pending = undefined;
         this.worker = undefined;
@@ -222,6 +240,7 @@ function projectBoard(snapshot: Snapshot, now: number): WorkStoreBoard {
         blocks: [...d.blocks],
       })),
     recent: events.slice(0, BOARD_RECENT_EVENTS),
+    lastWork: snapshot.lastWork.map((work) => ({ ...work, at: Date.parse(work.at) })),
     items: tasks.map((t) => {
       const role = t.execution_role ?? t.agent_role;
       // The lease owner is an internal process id; the role is who the human recognizes.

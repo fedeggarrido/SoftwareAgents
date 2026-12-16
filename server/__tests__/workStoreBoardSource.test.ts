@@ -161,6 +161,34 @@ it('shows task import rows with their exact states, keys and dependencies instea
   expect(JSON.stringify(board)).not.toContain('private prompt');
 });
 
+it('remembers the last work of every role, even after another role takes the Task', async () => {
+  const work = await imported();
+  const run = (key: string, task_key: string, agent_role: string, started_at: string) =>
+    work.createExecution({
+      key,
+      task_key,
+      agent_role,
+      started_at,
+      agent_template_version: '1',
+      executor: 'claude',
+      model_id: 'model',
+      session_id: key,
+      pid: null,
+      system_prompt_hash: 'fixture',
+      project_brain_sha: 'fixture',
+      task_version: 1,
+      tool_policy_version: 'fixture',
+    });
+  await run('run-1', second, 'developer', '2026-12-01T00:00:00.000Z');
+  await run('run-2', first, 'developer', '2026-12-02T00:00:00.000Z');
+  await run('run-3', first, 'reviewer', '2026-12-03T00:00:00.000Z');
+  await poll();
+  expect(watcher.build()?.lastWork).toEqual([
+    { role: 'developer', task: first, at: Date.parse('2026-12-02T00:00:00.000Z') },
+    { role: 'reviewer', task: first, at: Date.parse('2026-12-03T00:00:00.000Z') },
+  ]);
+});
+
 it('refreshes phase, lease holder and last domain event without writing or sweeping expired leases', async () => {
   const work = await imported();
   await work.transition(first, 1, 'READY', 'private reason', 'private actor');

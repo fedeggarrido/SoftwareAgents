@@ -3297,7 +3297,23 @@ components:
           $ref: '#/components/schemas/MeetingState'
         autopilot:
           $ref: '#/components/schemas/AutopilotState'
+        lastWork:
+          description: Latest Execution of each role. Absent without a WorkStore.
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleWork'
         generatedAt:
+          type: number
+    RoleWork:
+      type: object
+      additionalProperties: false
+      required: [role, task, at]
+      properties:
+        role:
+          type: string
+        task:
+          type: string
+        at:
           type: number
     AgentRole:
       type: object

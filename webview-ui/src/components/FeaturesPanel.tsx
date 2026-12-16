@@ -1,9 +1,6 @@
 import { useEffect } from 'react';
 
-import {
-  OFFICE_ACCESS_INSTRUCTIONS,
-  OFFICE_MANAGED_EXPLANATION,
-} from '../../../core/src/officeAccess.js';
+import { OFFICE_MANAGED_EXPLANATION } from '../../../core/src/officeAccess.js';
 import { PROJECT_EMPTY_TEXT } from '../constants.js';
 import { FEATURE_PROGRESS_PERCENT_MAX } from '../constants.js';
 import { es } from '../i18n/es.js';
@@ -79,6 +76,8 @@ export function FeaturesPanel({
   const selectedStore =
     store.projectId === projectId && connectionState === 'connected' ? store : emptyFeaturesStore();
   const state = viewState(selectedStore);
+  const readOnly = ideas.snapshot?.errorCode === 'denied' || state === 'denied';
+  const managed = ideas.snapshot?.preparationError === 'denied';
   const refresh = () => {
     if (connectionState === 'connected') {
       requestIdeas(transport);
@@ -104,17 +103,15 @@ export function FeaturesPanel({
           </Button>
         )}
       </PanelHeading>
+      {connectionState === 'connected' && readOnly && !managed && (
+        <OperatorOnlyNotice message="La lista de funcionalidades solo la ve el operador." />
+      )}
       <div aria-label="Ideas pendientes">
-        {connectionState !== 'connected' ? null : !ideas.snapshot ? (
+        {connectionState !== 'connected' || (readOnly && !managed) ? null : !ideas.snapshot ? (
           <p role="status">Cargando ideas pendientes…</p>
-        ) : ideas.snapshot.errorCode === 'denied' ||
-          ideas.snapshot.preparationError === 'denied' ? (
+        ) : managed ? (
           <div role="status">
-            <p>
-              {ideas.snapshot.preparationError === 'denied'
-                ? OFFICE_MANAGED_EXPLANATION
-                : OFFICE_ACCESS_INSTRUCTIONS}
-            </p>
+            <p>{OFFICE_MANAGED_EXPLANATION}</p>
             <OfficeRecoveryActions />
           </div>
         ) : ideas.snapshot.errorCode ? (
@@ -162,9 +159,6 @@ export function FeaturesPanel({
               </TerminalInstructions>
             )}
           </div>
-          {state === 'denied' && (
-            <OperatorOnlyNotice message="La lista de funcionalidades solo la ve el operador." />
-          )}
           {state === 'read_error' && (
             <PanelError
               cause={`Error de lectura: ${featuresReasonText(selectedStore.snapshot?.reason ?? null)}`}

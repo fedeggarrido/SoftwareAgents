@@ -7,6 +7,7 @@ describe('backlog groups (SA-152)', () => {
     expect(backlogGroupOf('WAITING_HUMAN')).toBe('needsYou');
     expect(backlogGroupOf('RUNNING')).toBe('inProgress');
     expect(backlogGroupOf('DONE')).toBe('done');
+    expect(backlogGroupOf('CANCELLED')).toBe('discarded');
     expect(backlogGroupOf('SOMETHING_NEW')).toBe('pending');
   });
 
@@ -29,6 +30,7 @@ describe('backlog groups (SA-152)', () => {
       ['inProgress', 0],
       ['pending', 1],
       ['done', 1],
+      ['discarded', 0],
     ]);
   });
 });

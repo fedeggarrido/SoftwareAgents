@@ -4,7 +4,13 @@ import type { WorkflowStageId } from '../../../core/src/messages.js';
 import { BACKLOG_RECENT_TASKS, PHASE_COLORS, PRIORITY_COLORS } from '../constants.js';
 import { es } from '../i18n/es.js';
 import { roleLabel } from '../i18n/roles.js';
-import { backlogPulse, groupBacklog } from '../office/backlogGroups.js';
+import {
+  type BacklogGroupId,
+  backlogGroupOf,
+  backlogPulse,
+  FOLDED_GROUPS,
+  groupBacklog,
+} from '../office/backlogGroups.js';
 import { backlogView } from '../office/backlogView.js';
 import type { BoardItem } from '../office/boardStore.js';
 import { useBoard } from '../office/boardStore.js';
@@ -171,7 +177,15 @@ export function BacklogPanel({
   const board = useBoard();
   const summary = useProjectSummary(isOpen && workflowStage !== null);
   const [now, setNow] = useState(() => Date.now());
-  const [showDone, setShowDone] = useState(false);
+  const [unfolded, setUnfolded] = useState<ReadonlySet<BacklogGroupId>>(new Set());
+  const setFold = (group: BacklogGroupId, open: boolean) =>
+    setUnfolded((groups) => {
+      if (groups.has(group) === open) return groups;
+      const next = new Set(groups);
+      if (open) next.add(group);
+      else next.delete(group);
+      return next;
+    });
   const [selectedTask, setSelectedTask] = useState<string | null>(null);
   const [returnFocus, setReturnFocus] = useState<string | null>(null);
   const needsYouRef = useRef<HTMLElement>(null);
@@ -192,14 +206,8 @@ export function BacklogPanel({
   }, [isOpen]);
 
   useEffect(() => {
-    if (
-      isOpen &&
-      focusedTask &&
-      board?.items.some(
-        (item) => item.id === focusedTask && ['DONE', 'VERIFIED'].includes(item.phase),
-      )
-    )
-      setShowDone(true);
+    const focused = isOpen && board?.items.find((item) => item.id === focusedTask);
+    if (focused) setFold(backlogGroupOf(focused.phase), true);
   }, [isOpen, focusedTask, board]);
 
   if (!isOpen) return null;
@@ -374,13 +382,13 @@ export function BacklogPanel({
                 />
               ));
               const heading = `${g.label} · ${g.items.length}`;
-              if (g.id === 'done')
+              if (FOLDED_GROUPS.has(g.id))
                 return (
                   <details
                     key={g.id}
                     className="flex flex-col gap-4"
-                    open={showDone || workflowStage !== null}
-                    onToggle={(e) => setShowDone(e.currentTarget.open)}
+                    open={unfolded.has(g.id) || workflowStage !== null}
+                    onToggle={(e) => setFold(g.id, e.currentTarget.open)}
                   >
                     <summary className="text-sm cursor-pointer">{heading}</summary>
                     <div className="flex flex-col gap-4 mt-4">{cards}</div>

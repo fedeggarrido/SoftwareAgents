@@ -63,6 +63,7 @@ import { hooksConsentRequest } from './providers/hook/consentGate.js';
 import { claudeProvider, hookProviderById, hookProviders } from './providers/index.js';
 import { readSelectionSnapshot } from './quotaCommand.js';
 import { handleTaskDetailMessage } from './taskDetail.js';
+import { handleTaskTitlesMessage } from './taskTitles.js';
 import { uiCopy } from './uiCopy.js';
 
 type WsSend = (message: Record<string, unknown>) => void;
@@ -160,6 +161,9 @@ export function handleClientMessage(
     case 'validateNewProject':
     case 'createNewProject':
       handleNewProjectMessage(msg, send, ctx.privileged === true, 'standalone', bindProject);
+      break;
+    case 'requestTaskTitles':
+      handleTaskTitlesMessage(msg, send, ctx.privileged === true);
       break;
     case 'requestTaskDetail':
     case 'submitTaskChange':

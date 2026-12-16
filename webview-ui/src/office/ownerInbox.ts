@@ -89,7 +89,7 @@ export function ownerInbox(sources: InboxSources): InboxEntry[] {
       rank: failed ? RANK.failedTask : RANK.task,
       kindLabel:
         copy.kinds[failed ? 'failedTask' : item.phase === 'AWAITING_REVIEW' ? 'review' : 'task'],
-      title: `${item.id} · ${item.title}`,
+      title: [...new Set([item.id, item.title])].join(' · '),
       action: { kind: 'task', taskKey: item.id },
     });
   }

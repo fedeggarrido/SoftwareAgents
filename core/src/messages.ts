@@ -16,6 +16,7 @@ export type ServerMessage =
   | GithubHostingResult
   | TaskDetailSnapshot
   | TaskChangeResult
+  | TaskTitles
   | OfficeTokenRotationFailed
   | OfficeAccess
   | FeaturePlanSnapshot
@@ -77,6 +78,7 @@ export type ClientMessage =
   | RequestGithubHosting
   | ConfirmGithubHosting
   | RequestTaskDetail
+  | RequestTaskTitles
   | SubmitTaskChange
   | AnswerOpportunity
   | RequestFeaturePlan
@@ -428,6 +430,19 @@ export interface TaskChangeResult {
   key: string;
   followUpKey: string | null;
   errorCode: TaskDetailError | null;
+}
+
+export interface TaskTitles {
+  type: 'taskTitles';
+  projectId: string;
+  requestId: string;
+  titles: TaskTitle[];
+  errorCode: TaskDetailError | null;
+}
+
+export interface TaskTitle {
+  key: string;
+  title: string;
 }
 
 export interface OfficeTokenRotationFailed {
@@ -1488,6 +1503,12 @@ export interface RequestTaskDetail {
   projectId: string;
   requestId: string;
   key: string;
+}
+
+export interface RequestTaskTitles {
+  type: 'requestTaskTitles';
+  projectId: string;
+  requestId: string;
 }
 
 export interface SubmitTaskChange {

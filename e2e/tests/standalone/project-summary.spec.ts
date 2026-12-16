@@ -118,6 +118,10 @@ test.describe('Standalone / project summary', () => {
       await expect(panel.getByRole('button', { name: 'Abrir Ajustes' })).toBeVisible();
       await expect(panel).not.toContainText('Tienda de barrio');
       await expect(panel).not.toContainText('Consultar los pedidos de la tienda');
+      await spectator.getByRole('button', { name: 'Trabajo pendiente', exact: true }).click();
+      const cards = spectator.getByTestId('backlog-card');
+      await expect(cards.filter({ hasText: 'FEAT-001-T02' })).toHaveCount(1);
+      await expect(cards.filter({ hasText: 'Enviar recibos' })).toHaveCount(0);
     } finally {
       await context.close();
     }
@@ -159,6 +163,7 @@ test.describe('Standalone / project summary', () => {
       await expect(backlog.getByText('Etapa · Pruebas', { exact: true })).toBeVisible();
       await expect(backlog.getByTestId('backlog-card')).toHaveCount(1);
       await expect(backlog.getByTestId('backlog-card')).toContainText('FEAT-001-T02');
+      await expect(backlog.getByTestId('backlog-card')).toContainText('Enviar recibos');
       await backlog
         .getByRole('button', { name: 'Ver todo el trabajo pendiente', exact: true })
         .click();

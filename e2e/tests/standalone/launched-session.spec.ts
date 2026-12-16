@@ -125,7 +125,7 @@ test('a Session the runtime launched outside the project shows its role, and str
     // A free team member answers a click with the team, even over an open task.
     await page.getByTestId('backlog-card').first().getByRole('button').first().click();
     await expect(page.getByTestId('task-detail')).toBeVisible();
-    const label = page.getByTestId('team-label').filter({ hasText: 'Analista de requisitos' });
+    const label = page.getByTestId('team-label').filter({ hasText: 'Revisor' });
     const box = await label.boundingBox();
     expect(box).not.toBeNull();
     await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height + 50);

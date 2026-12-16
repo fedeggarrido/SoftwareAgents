@@ -109,6 +109,11 @@ test('a finished Mercado proposal reaches the owner and reads without raw data @
     .getByTestId('inbox-entry')
     .filter({ hasText: 'Propuesta de Mercado: Plantillas' });
   await entry.getByRole('button').click();
+  await expect(
+    page
+      .getByTestId('task-detail')
+      .getByRole('heading', { name: 'Propuesta de Mercado: Plantillas' }),
+  ).toBeVisible();
   const proposal = page.getByTestId('opportunity');
   await expect(proposal).toContainText('Recomienda probar antes de invertir');
   await expect(proposal.getByTestId('opportunity-candidate')).toHaveCount(2);

@@ -1,9 +1,10 @@
+import { STALLED_WORK_MS } from '../constants.js';
+
 /**
  * SA-152: the Trabajo panel groups tasks by what they ask of the human, not by
  * raw phase. One table maps every phase to a group, so a new phase lands in
  * «Pendientes» until someone places it on purpose.
  */
-
 export const BACKLOG_GROUPS = [
   { id: 'needsYou', label: 'Te necesitan' },
   { id: 'inProgress', label: 'En curso' },
@@ -39,6 +40,11 @@ const BLOCKED_PHASES: ReadonlySet<string> = new Set([
 
 export function backlogGroupOf(phase: string): BacklogGroupId {
   return GROUP_OF_PHASE[phase] ?? 'pending';
+}
+
+/** Work that started and then stopped moving: its phase alone would read as someone on it. */
+export function isStalled(phase: string, lastChangeAt: number, now: number): boolean {
+  return backlogGroupOf(phase) === 'inProgress' && now - lastChangeAt > STALLED_WORK_MS;
 }
 
 export interface BacklogPulse {

@@ -10,6 +10,7 @@ import {
   backlogPulse,
   FOLDED_GROUPS,
   groupBacklog,
+  isStalled,
 } from '../office/backlogGroups.js';
 import { backlogView } from '../office/backlogView.js';
 import type { BoardItem } from '../office/boardStore.js';
@@ -80,7 +81,10 @@ function Card({
   const facts = [
     title !== knownText(item.id) && knownText(item.id),
     item.owner && knownText(roleLabel(item.owner.worker)),
-    item.lastEvent && es.workingNow.lastChange(relativeTime(item.lastEvent.at, now)),
+    item.lastEvent &&
+      es.workingNow[isStalled(item.phase, item.lastEvent.at, now) ? 'stalled' : 'lastChange'](
+        relativeTime(item.lastEvent.at, now),
+      ),
   ].filter(Boolean);
   return (
     <div

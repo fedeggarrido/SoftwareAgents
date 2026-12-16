@@ -60,3 +60,9 @@
   grid-column: 1 / -1;
   color: var(--color-text-muted);
 }
+/* On a phone eight names cover the office; a tap on any of them opens the team. */
+@media (max-width: 640px) {
+  .team-label {
+    display: none;
+  }
+}

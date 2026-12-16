@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 
+import { TASK_TITLES_RETRY_MS } from '../constants.js';
 import { useOfficeAccess } from '../office/accessStore.js';
 import { setTaskTitles, useBoard } from '../office/boardStore.js';
 import { newRequestId } from '../office/requestId.js';
@@ -18,11 +19,19 @@ export function useTaskTitles(): void {
       return;
     }
     const requestId = newRequestId();
+    const request = () => transport.send({ type: 'requestTaskTitles', projectId, requestId });
+    let retry: ReturnType<typeof setTimeout> | undefined;
     const off = transport.onMessage((message) => {
       if (message.type !== 'taskTitles' || message.requestId !== requestId) return;
       if (!message.errorCode) setTaskTitles(message);
+      // The store may be busy for a moment; any other answer will not change by asking again.
+      else if (message.errorCode === 'unavailable')
+        retry = setTimeout(request, TASK_TITLES_RETRY_MS);
     });
-    transport.send({ type: 'requestTaskTitles', projectId, requestId });
-    return off;
+    request();
+    return () => {
+      clearTimeout(retry);
+      off();
+    };
   }, [privileged, projectId, keys]);
 }

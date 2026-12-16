@@ -1,4 +1,4 @@
-import type { BoardState } from '../../../core/src/messages.js';
+import type { BoardState, TaskTitles } from '../../../core/src/messages.js';
 export type {
   AutopilotState,
   BoardEvent,
@@ -17,12 +17,40 @@ import { useSyncExternalStore } from 'react';
 // once more to a client that connects late. Nothing here is derived: the
 // panel renders exactly what the company's own files and databases said.
 
+let received: BoardState | null = null;
+let titles: Pick<TaskTitles, 'projectId' | 'titles'> | null = null;
 let board: BoardState | null = null;
 const listeners = new Set<() => void>();
 
-export function setBoardState(next: BoardState | null): void {
-  board = next;
+/** Titles the operator asked for replace the keys of their own Project's Tasks. */
+function publish(): void {
+  const byKey = new Map(
+    titles && titles.projectId === received?.projectId
+      ? titles.titles.map(({ key, title }) => [key, title])
+      : [],
+  );
+  board =
+    received && byKey.size > 0
+      ? {
+          ...received,
+          items: received.items.map((item) => ({
+            ...item,
+            title: byKey.get(item.id) ?? item.title,
+          })),
+        }
+      : received;
   for (const l of listeners) l();
+}
+
+export function setBoardState(next: BoardState | null): void {
+  received = next;
+  publish();
+}
+
+export function setTaskTitles(next: typeof titles): void {
+  if (next === titles) return;
+  titles = next;
+  publish();
 }
 
 export function subscribeBoard(listener: () => void): () => void {

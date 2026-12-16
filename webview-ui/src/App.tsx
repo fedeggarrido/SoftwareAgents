@@ -40,6 +40,7 @@ import { layoutSync, useLayoutSync } from './hooks/useLayoutSync.js';
 import { useOwnerInbox } from './hooks/useOwnerInbox.js';
 import { usePanelWindow } from './hooks/usePanelWindow.js';
 import { useProjectGuide } from './hooks/useProjectGuide.js';
+import { useTaskTitles } from './hooks/useTaskTitles.js';
 import { useTeamRoster } from './hooks/useTeamRoster.js';
 import { es } from './i18n/es.js';
 import { OfficeCanvas } from './office/components/OfficeCanvas.js';
@@ -322,6 +323,7 @@ function App() {
   }, []);
 
   useTeamRoster(getOfficeState());
+  useTaskTitles();
   const [teamRequests, setTeamRequests] = useState(0);
   const openTeam = () => {
     setTeamRequests((count) => count + 1);

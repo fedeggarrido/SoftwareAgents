@@ -108,6 +108,7 @@ components:
         - $ref: '#/components/schemas/GithubHostingResult'
         - $ref: '#/components/schemas/TaskDetailSnapshot'
         - $ref: '#/components/schemas/TaskChangeResult'
+        - $ref: '#/components/schemas/TaskTitles'
         - $ref: '#/components/schemas/OfficeTokenRotationFailed'
         - $ref: '#/components/schemas/OfficeAccess'
         - $ref: '#/components/schemas/FeaturePlanSnapshot'
@@ -184,6 +185,7 @@ components:
         - $ref: '#/components/schemas/RequestGithubHosting'
         - $ref: '#/components/schemas/ConfirmGithubHosting'
         - $ref: '#/components/schemas/RequestTaskDetail'
+        - $ref: '#/components/schemas/RequestTaskTitles'
         - $ref: '#/components/schemas/SubmitTaskChange'
         - $ref: '#/components/schemas/AnswerOpportunity'
         - $ref: '#/components/schemas/RequestFeaturePlan'
@@ -239,6 +241,49 @@ components:
         requestId:
           type: string
         key:
+          type: string
+
+    RequestTaskTitles:
+      description: Declared Task titles of the bound Project. Privileged connection only; the broadcast board carries Task keys.
+      type: object
+      additionalProperties: false
+      required: [type, projectId, requestId]
+      properties:
+        type:
+          const: requestTaskTitles
+        projectId:
+          type: string
+        requestId:
+          type: string
+
+    TaskTitles:
+      type: object
+      additionalProperties: false
+      required: [type, projectId, requestId, titles, errorCode]
+      properties:
+        type:
+          const: taskTitles
+        projectId:
+          type: string
+        requestId:
+          type: string
+        titles:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskTitle'
+        errorCode:
+          oneOf:
+            - $ref: '#/components/schemas/TaskDetailError'
+            - type: 'null'
+
+    TaskTitle:
+      type: object
+      additionalProperties: false
+      required: [key, title]
+      properties:
+        key:
+          type: string
+        title:
           type: string
 
     SubmitTaskChange:

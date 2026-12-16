@@ -17,6 +17,7 @@ const OFFLINE_HANDLING: Record<ClientMessage['type'], OfflineHandling> = {
   requestExecutorState: 'read',
   requestFeaturePlan: 'read',
   requestFeatures: 'read',
+  requestTaskTitles: 'read',
   requestGithubHosting: 'read',
   requestIdeas: 'read',
   requestNewProject: 'read',

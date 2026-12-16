@@ -937,10 +937,52 @@
 .feature-plan-actions > span {
   margin-right: auto;
 }
+.backlog-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: var(--border-thin) solid var(--color-border);
+  border-left-width: 4px;
+  background: var(--color-bg-dark);
+  font-family: var(--font-reading);
+  font-size: var(--reading-size);
+  line-height: var(--reading-line-height);
+  cursor: pointer;
+}
+.backlog-card:hover {
+  background: var(--color-btn-hover);
+}
+.backlog-card:active {
+  border-color: var(--color-accent-bright);
+}
+.backlog-card:focus-visible,
+.backlog-card-title:focus-visible {
+  outline: 2px solid var(--color-accent-bright);
+  outline-offset: 2px;
+}
+.backlog-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+}
 .backlog-card-title {
+  flex: 1 1 12rem;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
   text-align: left;
-  white-space: normal;
-  justify-content: flex-start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.backlog-card-facts {
+  color: var(--color-text-muted);
 }
 .task-detail {
   font-family: var(--font-reading);

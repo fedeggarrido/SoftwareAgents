@@ -36,18 +36,18 @@ function workStatus(
   board: ReturnType<typeof useBoard>,
   office: OfficeState,
 ): string | undefined {
-  if (item.phase === 'AWAITING_REVIEW') return 'esperando revisión';
-  if (item.phase === 'VERIFIED') return 'verificada, pendiente de integrar';
-  if (item.owner?.stale) return 'reserva sin latido';
-  if (board?.waiting?.some((e) => e.session === item.owner?.session)) return 'esperando cuota';
+  if (item.phase === 'VERIFIED') return 'Verificada, pendiente de integrar';
+  if (item.owner?.stale) return 'Sin señales de quien la tiene';
+  if (board?.waiting?.some((e) => e.session === item.owner?.session))
+    return 'Esperando a que se renueve la cuota';
   if (
     item.agentIds.some((id) => {
       const ch = office.characters.get(id);
       return ch && characterActivity(ch) === 'working';
     })
   )
-    return 'trabajando ahora';
-  if (item.owner?.state === 'active') return 'reservada, sin actividad visible';
+    return 'Trabajando ahora';
+  if (item.owner?.state === 'active') return 'Asignada, sin actividad visible';
   // Otherwise the card's StatusChip already says it; repeating it adds noise.
   return undefined;
 }
@@ -75,9 +75,16 @@ function Card({
     ref.current?.scrollIntoView({ block: 'nearest' });
     ref.current?.focus({ preventScroll: true });
   }, [focused]);
+  const title = taskTitle(item);
+  const status = item.owner && workStatus(item, board, officeState);
+  const facts = [
+    title !== knownText(item.id) && knownText(item.id),
+    item.owner && knownText(roleLabel(item.owner.worker)),
+    item.lastEvent && es.workingNow.lastChange(relativeTime(item.lastEvent.at, now)),
+  ].filter(Boolean);
   return (
     <div
-      className="bg-bg-dark border-2 border-border p-6 flex flex-col gap-2 cursor-pointer"
+      className="backlog-card"
       style={{ borderLeftColor: PRIORITY_COLORS[item.priority ?? ''] ?? undefined }}
       onClick={onOpen}
       ref={ref}
@@ -85,29 +92,22 @@ function Card({
       data-task-key={item.id}
       data-testid="backlog-card"
     >
-      <Button
-        className="backlog-card-title"
-        variant="ghost"
-        onClick={(event) => {
-          event.stopPropagation();
-          onOpen();
-        }}
-      >
-        {taskTitle(item)}
-      </Button>
-      <div className="flex items-center gap-6 flex-wrap text-2xs text-text-muted">
-        <StatusChip state={item.phase} />
-        {taskTitle(item) !== knownText(item.id) && <span>{knownText(item.id)}</span>}
-      </div>
-      {item.owner && (
-        <div
-          className="text-2xs"
-          style={{ color: item.owner.stale ? PHASE_COLORS.BLOCKED : undefined }}
+      <div className="backlog-card-head">
+        <button
+          type="button"
+          className="backlog-card-title"
+          onClick={(event) => {
+            event.stopPropagation();
+            onOpen();
+          }}
         >
-          {[knownText(roleLabel(item.owner.worker)), workStatus(item, board, officeState)]
-            .filter(Boolean)
-            .join(' · ')}
-        </div>
+          {title}
+        </button>
+        <StatusChip state={item.phase} />
+      </div>
+      {facts.length > 0 && <p className="backlog-card-facts">{facts.join(' · ')}</p>}
+      {status && (
+        <p style={{ color: item.owner?.stale ? PHASE_COLORS.BLOCKED : undefined }}>{status}</p>
       )}
       {item.agentIds.length > 0 && (
         <div className="flex gap-4 flex-wrap">
@@ -133,15 +133,10 @@ function Card({
           })}
         </div>
       )}
-      {item.lastEvent && (
-        <div className="text-2xs text-text-muted">
-          {es.workingNow.lastChange(relativeTime(item.lastEvent.at, now))}
-        </div>
-      )}
       {item.prRef && (
-        <div className="text-2xs text-text-muted" data-testid="task-pr-status">
+        <p className="backlog-card-facts" data-testid="task-pr-status">
           {taskPrDescription(item)}
-        </div>
+        </p>
       )}
     </div>
   );

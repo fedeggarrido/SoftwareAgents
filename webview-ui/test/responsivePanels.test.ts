@@ -818,7 +818,7 @@ it('uses one movable office window at 390/1024/1440px, with modal-first Escape a
       }
       // PR observations update the existing Trabajo tooltip without adding a control.
       const work = page.getByRole('button', { name: 'Trabajo pendiente', exact: true });
-      expect(await work.getAttribute('title')).toContain('Estado de propuestas:');
+      expect(await work.getAttribute('title')).toContain('Estado de los cambios en GitHub:');
       expect(await page.getByTestId('dock-pr-status').count()).toBe(0);
       await work.click();
       await activePanel(page, 'Trabajo pendiente').waitFor();

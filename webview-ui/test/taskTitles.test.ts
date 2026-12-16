@@ -47,7 +47,7 @@ it('names the Tasks of its own Project and survives the next board', () => {
   expect(
     lastWorkOf('architect', {
       ...board,
-      lastWork: [{ role: 'architect', task: 'FEAT-001-DESIGN', at: 1 }],
+      lastWork: [{ role: 'architect', task: 'FEAT-001-DESIGN', phase: 'REVIEW', at: 1 }],
     })?.title,
   ).toBe('Diseño de Recibos');
   setBoardState({ ...board, projectId: 'otro' });

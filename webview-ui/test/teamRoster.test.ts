@@ -55,8 +55,8 @@ it('names the last work of each role, feature documents included', () => {
   const work = {
     ...board(true),
     lastWork: [
-      { role: 'architect', task: 'FEAT-001-DESIGN', at: 5 },
-      { role: 'qa', task: 'T1', at: 7 },
+      { role: 'architect', task: 'FEAT-001-DESIGN', phase: 'REVIEW', at: 5 },
+      { role: 'qa', task: 'T1', phase: 'QA', at: 7 },
     ],
   };
   expect(lastWorkOf('architect', work)).toEqual({ title: 'Diseño de FEAT-001', at: 5 });

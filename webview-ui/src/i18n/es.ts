@@ -521,6 +521,9 @@ export const es = {
     label: (version: string) => `Novedades · ${version}`,
   },
   pullRequest: {
+    title: 'Cambio en GitHub',
+    none: 'Esta tarea aún no tiene ningún cambio en GitHub.',
+    pending: 'Hay un cambio en GitHub, pendiente de consultar su estado.',
     labels: {
       OPEN: 'Cambio abierto en GitHub',
       CLOSED: 'Cambio cerrado en GitHub',

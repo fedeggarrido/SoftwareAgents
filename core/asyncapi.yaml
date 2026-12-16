@@ -244,7 +244,7 @@ components:
           type: string
 
     RequestTaskTitles:
-      description: Declared Task titles of the bound Project. Privileged connection only; the broadcast board carries Task keys.
+      description: Declared Task and feature titles of the bound Project. Privileged connection only; the broadcast board carries Task keys.
       type: object
       additionalProperties: false
       required: [type, projectId, requestId]

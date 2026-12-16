@@ -41,7 +41,7 @@ function proposalTitles(db: DatabaseSync, config: ProjectConfig): TaskTitle[] {
     });
 }
 
-/** Declared titles for the operator only: the board every viewer receives shows Task keys. */
+/** Declared Task and feature titles for the operator only: the board every viewer receives shows Task keys. */
 export function handleTaskTitlesMessage(
   msg: Record<string, unknown>,
   send: (message: Record<string, unknown>) => void,
@@ -61,9 +61,12 @@ export function handleTaskTitlesMessage(
     db = openReadOnlyWorkStore(config.repoRoot);
     const rows = db
       .prepare(
-        "SELECT key, json_extract(declaration, '$.title') AS title FROM tasks WHERE project_id = ? AND json_type(declaration, '$.title') = 'text' ORDER BY key",
+        `SELECT key, json_extract(declaration, '$.title') AS title FROM tasks
+         WHERE project_id = ? AND json_type(declaration, '$.title') = 'text'
+         UNION ALL SELECT key, title FROM features WHERE project_id = ? AND title IS NOT NULL
+         ORDER BY key`,
       )
-      .all(projectId);
+      .all(projectId, projectId);
     reply({
       titles: [
         ...rows.map((row) => ({ key: String(row.key), title: String(row.title) })),

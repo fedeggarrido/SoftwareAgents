@@ -43,6 +43,7 @@ export const es = {
     ownSession: (provider: string) => `Tu sesión · ${provider}`,
     recent: 'Actividad reciente',
     lastChange: (when: string) => `Último cambio ${when}`,
+    stalled: (when: string) => `Parada: sin cambios desde ${when}`,
     seeAgent: (name: string) => `Ver a ${name}`,
     free: (count: number) => `Equipo libre · ${count}`,
     design: (feature: string) => `Diseño de ${feature}`,

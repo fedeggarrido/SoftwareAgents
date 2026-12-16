@@ -763,6 +763,8 @@ export const NEW_PROJECT_REQUEST_TIMEOUT_MS = 15_000;
 export const GITHUB_HOSTING_REQUEST_TIMEOUT_MS = 180_000;
 /** Longer than a system double-click interval. */
 export const DECISION_REVIEW_ARM_MS = 600;
+/** A started Task without any change for this long is shown as stalled. */
+export const STALLED_WORK_MS = 7 * 24 * 60 * 60 * 1000;
 /** Wait before asking again for Task titles when the WorkStore was busy. */
 export const TASK_TITLES_RETRY_MS = 10_000;
 /** The accessible agent list mirrors the canvas; once a second is enough for reading. */

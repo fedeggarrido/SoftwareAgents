@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { backlogGroupOf, backlogPulse, groupBacklog } from '../src/office/backlogGroups.js';
+import {
+  backlogGroupOf,
+  backlogPulse,
+  groupBacklog,
+  isStalled,
+} from '../src/office/backlogGroups.js';
 
 describe('backlog groups (SA-152)', () => {
   it('puts work waiting for the human first and unknown phases in Pendientes', () => {
@@ -17,6 +22,14 @@ describe('backlog groups (SA-152)', () => {
       needsYou: 1,
       blocked: 1,
     });
+  });
+
+  it('calls stalled only work that started and has not moved for a week', () => {
+    const day = 24 * 60 * 60 * 1000;
+    expect(isStalled('REVIEW', 0, 8 * day)).toBe(true);
+    expect(isStalled('REVIEW', 0, 6 * day)).toBe(false);
+    expect(isStalled('AWAITING_REVIEW', 0, 8 * day)).toBe(false);
+    expect(isStalled('DONE', 0, 8 * day)).toBe(false);
   });
 
   it('keeps the fixed group order', () => {

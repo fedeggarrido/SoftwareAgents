@@ -17,6 +17,12 @@ export function boardTask(
   };
 }
 
+/** Names the idea, so several proposals can be told apart. */
+export function proposalTitle(brief: Pick<MarketBrief, 'offer' | 'portfolio'>): string {
+  const chosen = brief.portfolio?.find((item) => item.decision === 'selected');
+  return `Propuesta de Mercado: ${chosen?.name ?? brief.offer.oneLiner}`;
+}
+
 const figure = (value: Figure): OpportunityFigure => ({
   value: value.value,
   currency: value.currency ?? null,

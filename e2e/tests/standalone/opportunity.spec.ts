@@ -107,7 +107,7 @@ test('a finished Mercado proposal reaches the owner and reads without raw data @
   const entry = page
     .getByTestId('inbox-panel')
     .getByTestId('inbox-entry')
-    .filter({ hasText: 'Propuesta de negocio de Mercado' });
+    .filter({ hasText: 'Propuesta de Mercado: Plantillas' });
   await entry.getByRole('button').click();
   const proposal = page.getByTestId('opportunity');
   await expect(proposal).toContainText('Recomienda probar antes de invertir');

@@ -12,6 +12,7 @@ import { marketContext } from '../src/marketContext.js';
 import { ownerNotes } from '../src/opportunityAnswers.js';
 import { loadProjectConfig } from '../src/projectConfig.js';
 import { handleTaskDetailMessage } from '../src/taskDetail.js';
+import { handleTaskTitlesMessage } from '../src/taskTitles.js';
 import { openWorkStore } from '../src/workstore/SqliteWorkStore.js';
 import type { WorkStore } from '../src/workstore/WorkStore.js';
 
@@ -164,4 +165,26 @@ it('only a person with operator access answers', async () => {
   vi.stubEnv('CLAUDECODE', '1');
   expect(await send(message)).toMatchObject({ errorCode: 'managed_process' });
   expect(store.getTask('OPP-001')?.status).toBe('REVIEW');
+});
+
+it('tells the operator which idea each proposal is about, and survives an unreadable one', () => {
+  const ask = () => {
+    const reply = vi.fn<(message: Record<string, unknown>) => void>();
+    handleTaskTitlesMessage(
+      { type: 'requestTaskTitles', projectId: PROJECT, requestId: 'titles' },
+      reply,
+      true,
+    );
+    return reply.mock.calls[0][0];
+  };
+  expect(ask()).toMatchObject({
+    titles: [{ key: 'OPP-001', title: expect.stringMatching(/^Propuesta de Mercado: \S/) }],
+    errorCode: null,
+  });
+  const db = new DatabaseSync(path.join(root, 'repo/.git/softwareagents/work.sqlite3'));
+  db.prepare("UPDATE tasks SET review_ref = ? WHERE key = 'OPP-001'").run(
+    JSON.stringify({ branch: 'b', sha: 'f'.repeat(40), base: 'main' }),
+  );
+  db.close();
+  expect(ask()).toMatchObject({ titles: [], errorCode: null });
 });

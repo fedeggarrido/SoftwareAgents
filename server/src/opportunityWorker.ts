@@ -26,7 +26,7 @@ import { ExecutionRegistry } from './executors/executionRegistry.js';
 import type { Executor } from './executors/executor.js';
 import { WorktreeManager } from './executors/worktreeManager.js';
 import type { GithubCommandRunner } from './githubCommand.js';
-import { requireCandidates } from './marketBrief.js';
+import { requireOwnerContent } from './marketBrief.js';
 import { marketConfig } from './marketConfig.js';
 import { marketExecutor } from './marketExecution.js';
 import { finalizeMarketBrief, MarketRetrieval } from './marketProvenance.js';
@@ -264,7 +264,7 @@ export async function runOpportunityWorker(
           retrieval,
           names,
         );
-        requireCandidates(brief, metadata.candidateCount);
+        requireOwnerContent(brief, metadata.candidateCount);
       } catch (error) {
         errors = [error instanceof Error ? error.message : 'Invalid MarketBrief'];
         lifecycle.audit('market_validation_failed');

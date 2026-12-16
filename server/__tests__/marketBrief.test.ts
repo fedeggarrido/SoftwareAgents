@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { MarketBrief, MarketCandidate } from '../../core/src/marketBrief.js';
 import {
   normalizeMarketBrief,
-  requireCandidates,
+  requireOwnerContent,
   validateMarketBrief,
 } from '../src/marketBrief.js';
 import { parseMarketRequestMetadata } from '../src/marketRequest.js';
@@ -165,11 +165,19 @@ describe('market portfolio', () => {
   });
   it('enforces the count the request asks for, and only then', () => {
     const b = fixture();
-    expect(() => requireCandidates(b)).not.toThrow();
+    expect(() => requireOwnerContent(b)).not.toThrow();
     b.portfolio = [candidate('A', 'selected'), candidate('B', 'discarded')];
-    expect(() => requireCandidates(b, 3)).toThrow(/at least 3 candidates, got 2/);
+    expect(() => requireOwnerContent(b, 3)).toThrow(/at least 3 candidates, got 2/);
     b.portfolio.push(candidate('C', 'discarded'));
-    expect(() => requireCandidates(b, 3)).not.toThrow();
+    expect(() => requireOwnerContent(b, 3)).not.toThrow();
+  });
+  it('asks a new run for a summary the owner can read, and still opens older documents', () => {
+    const b = fixture();
+    b.plainSummary!.catch = 'Falla P13';
+    expect(() => requireOwnerContent(b)).toThrow(/internal codes/);
+    delete b.plainSummary;
+    expect(() => validateMarketBrief(b)).not.toThrow();
+    expect(() => requireOwnerContent(b, 3)).toThrow(/candidates.*plainSummary: required/);
   });
 });
 

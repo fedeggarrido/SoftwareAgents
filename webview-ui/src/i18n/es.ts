@@ -63,19 +63,44 @@ export const es = {
   },
   opportunity: {
     label: 'Propuesta de Mercado',
-    readOnly:
-      'Léela con calma: abrirla no gasta dinero ni publica nada. Al final puedes responder a Mercado.',
+    made: (key: string, made: string, until: string) =>
+      `${key} · hecha el ${made} · válida hasta el ${until}`,
+    newer: 'Mercado hizo después otra propuesta que también espera tu respuesta.',
+    openNewer: 'Ver la más reciente',
+    summary: {
+      title: 'La idea en un minuto',
+      example: 'Un ejemplo',
+      money: 'Cómo se gana dinero',
+      catch: 'Lo que puede salir mal',
+      decision: 'Qué tienes que decidir',
+      missing:
+        'Mercado escribió esta propuesta antes de tener que resumirla con palabras sencillas. Si no la entiendes, márcalo en tu respuesta.',
+    },
+    details: 'Más detalle',
+    questions: (count: number) =>
+      count === 1 ? 'Mercado te hace 1 pregunta' : `Mercado te hace ${count} preguntas`,
     answer: {
+      go: 'Responder',
       title: 'Tu respuesta',
-      text: 'Escribe aquí lo que Mercado necesita saber de ti y lo que quieres cambiar',
+      tooLong: (extra: number) => `Tu respuesta es demasiado larga: quita ${extra} caracteres.`,
+      reasonsLabel: 'Motivos frecuentes',
+      reasons: [
+        'No la entiendo',
+        'Gana poco dinero',
+        'Da demasiado trabajo',
+        'No me interesa el tema',
+        'Es demasiado arriesgada',
+      ],
+      text: 'Tu opinión',
+      placeholder: 'Qué te gusta, qué no te convence o qué cambiarías',
       privacy:
         'No pongas datos privados: Mercado los leerá en su próxima búsqueda y pueden aparecer en la propuesta que publique en GitHub.',
       readOnly:
         'Solo lectura. Para responder necesitas una oficina abierta por ti con acceso de operador.',
       choice: {
         interested: 'Me interesa',
-        revise: 'Repetir con cambios',
-        discard: 'Descartar',
+        revise: 'Pedir cambios',
+        discard: 'Rechazar',
       },
       consequence: {
         interested:
@@ -83,15 +108,16 @@ export const es = {
         revise:
           'Mercado tendrá en cuenta tu texto la próxima vez que lo lances. No se lanza solo: cada búsqueda consume parte de tu cuota de Claude.',
         discard:
-          'La idea queda descartada y deja de esperarte. Si vuelves a lanzar a Mercado, sabrá que no la quieres.',
+          'La idea queda rechazada y deja de esperarte. Si vuelves a lanzar a Mercado, sabrá que no la quieres y leerá tu opinión.',
       },
-      reviseNeedsText: 'Para repetir con cambios, escribe antes qué quieres cambiar.',
+      reviseNeedsText:
+        'Para pedir cambios, marca un motivo o escribe tu opinión. Para las otras dos respuestas es opcional.',
       confirm: (choice: string) => `Confirmar: ${choice}`,
       back: 'Volver',
       saving: 'Guardando…',
       saved: 'Respuesta guardada.',
     },
-    recommendation: 'Qué recomienda',
+    recommendation: 'Por qué lo recomienda',
     uncertainty: {
       low: 'Mercado tiene pocas dudas sobre esta recomendación.',
       medium: 'Mercado tiene algunas dudas sobre esta recomendación.',
@@ -115,7 +141,6 @@ export const es = {
     success: 'Sale bien si',
     kill: 'Se para si',
     killCriteria: 'Cuándo abandonar la idea',
-    openQuestions: 'Lo que Mercado necesita saber de ti',
     sources: 'Fuentes',
     sourcesRead: (read: number, total: number) =>
       read === 0
@@ -130,7 +155,6 @@ export const es = {
       assumed: 'suposición sin comprobar',
       unknown: 'sin dato',
     },
-    validUntil: (date: string) => `Válida hasta el ${date}.`,
   },
   agentList: {
     title: 'Agentes de la oficina',

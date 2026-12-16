@@ -36,6 +36,8 @@ export function projectOpportunity(
 ): Omit<OpportunityProposal, 'answer' | 'canAnswer'> {
   return {
     requestRef: brief.requestRef,
+    createdAt: brief.createdAt,
+    plainSummary: brief.plainSummary ?? null,
     validUntil: brief.validUntil,
     verdict: brief.recommendation.verdict,
     uncertainty: brief.recommendation.uncertainty,

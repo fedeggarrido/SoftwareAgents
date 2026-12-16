@@ -24,6 +24,10 @@ Lo que el resumen no dice, el agente no lo ve: si la petición pide comparar
 varias candidatas, se declara con `candidateCount: 2..5` en el front matter. Ese
 número sí llega al agente, y el runtime rechaza un brief con una `portfolio` más
 corta. Cada candidata lleva su tasa base y solo una queda como `selected`.
+Toda ejecución nueva debe incluir `plainSummary` (idea, ejemplo imaginado, dinero, pega y
+decisión) en palabras corrientes y sin códigos internos; si falta, el runtime pide la única
+corrección. Las propuestas anteriores siguen siendo válidas sin él. Las reglas de redacción
+están en `server/src/marketWriting.ts`.
 Conservar `docs/agents/market-analyst.provenance.yaml` en el checkout: el runtime
 lee los referentes para validar la salida, sin enviarlos al prompt ni publicarlos
 en el paquete. No se debe ejecutar desde un proceso gestionado de un agente.

@@ -247,6 +247,8 @@ export interface OpportunityProposal {
   answer: OpportunityAnswer | null;
   canAnswer: boolean;
   requestRef: string;
+  createdAt: string;
+  plainSummary: OpportunityPlainSummary | null;
   validUntil: string;
   verdict: OpportunityVerdict;
   uncertainty: OpportunityUncertainty;
@@ -272,6 +274,14 @@ export interface OpportunityAnswer {
 }
 
 export type OpportunityChoice = 'interested' | 'revise' | 'discard';
+
+export interface OpportunityPlainSummary {
+  idea: string;
+  example: string;
+  money: string;
+  catch: string;
+  decision: string;
+}
 
 export type OpportunityVerdict = 'proceed' | 'proceed_with_changes' | 'test_first' | 'park';
 

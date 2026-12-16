@@ -1,6 +1,10 @@
 import * as contract from '../../core/schemas/market-brief.schema.json';
 import type { MarketBrief } from '../../core/src/marketBrief.js';
-import { MARKET_PROCEED_EVIDENCE_KINDS, MARKET_RUNTIME_FIELDS } from './constants.js';
+import {
+  MARKET_INTERNAL_CODE,
+  MARKET_PROCEED_EVIDENCE_KINDS,
+  MARKET_RUNTIME_FIELDS,
+} from './constants.js';
 import { compileSchema, validateSchema } from './schemaValidation.js';
 
 const validator = compileSchema<MarketBrief>(contract);
@@ -44,11 +48,21 @@ export function validateMarketBrief(raw: unknown): MarketBrief {
   return brief;
 }
 
-/** The request sets how many bets to compare; a shorter portfolio does not answer it. */
-export function requireCandidates(brief: MarketBrief, candidateCount = 0): void {
+/**
+ * What a new run owes the owner beyond a valid document: the bets they asked to compare and a
+ * summary in everyday words. Reports every gap at once, because a run gets a single correction.
+ */
+export function requireOwnerContent(brief: MarketBrief, candidateCount = 0): void {
   const found = brief.portfolio?.length ?? 0;
-  if (found < candidateCount)
-    throw new Error(`portfolio: request needs at least ${candidateCount} candidates, got ${found}`);
+  const gaps = [
+    found < candidateCount &&
+      `portfolio: request needs at least ${candidateCount} candidates, got ${found}`,
+    !brief.plainSummary && 'plainSummary: required, in everyday words for the owner',
+    brief.plainSummary &&
+      Object.values(brief.plainSummary).some((text) => MARKET_INTERNAL_CODE.test(text)) &&
+      'plainSummary: internal codes such as P13, N2 or E1 mean nothing to the owner; say the idea',
+  ].filter(Boolean);
+  if (gaps.length) throw new Error(gaps.join('; '));
 }
 
 /** Strip agent claims to runtime authority before validating, without mutating input. */

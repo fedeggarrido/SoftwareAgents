@@ -137,6 +137,9 @@ it('projects a readable proposal without turning agent text into links', () => {
   });
   brief.evidence[0].source.url = 'https://example.com/a';
   expect(projectOpportunity(brief).sources[0].url).toBe('https://example.com/a');
+  expect(projectOpportunity(brief).plainSummary?.idea).toMatch(/pymes/);
+  delete brief.plainSummary;
+  expect(projectOpportunity(brief).plainSummary).toBeNull();
 });
 
 it('presents only a finished proposal as waiting for the owner', () => {

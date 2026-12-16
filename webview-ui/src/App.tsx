@@ -1,4 +1,5 @@
 import { createElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import type { WorkflowStageId } from '../../core/src/messages.js';
 import { toMajorMinor } from './changelogData.js';
@@ -7,7 +8,7 @@ import { AuditPanel } from './components/AuditPanel.js';
 import { BacklogPanel } from './components/BacklogPanel.js';
 import { BottomToolbar } from './components/BottomToolbar.js';
 import { ChangelogModal } from './components/ChangelogModal.js';
-import { CompanyHud } from './components/CompanyHud.js';
+import { CompanyHud, type CompanyHudHandle } from './components/CompanyHud.js';
 import { ConnectionIndicator } from './components/ConnectionIndicator.js';
 import { DebugView } from './components/DebugView.js';
 import { DecisionsPanel } from './components/DecisionsPanel.js';
@@ -153,6 +154,7 @@ function App() {
     os.selectedAgentId = id;
     os.cameraFollowId = id;
   };
+  const hud = useRef<CompanyHudHandle>(null);
   const actOnInbox = (action: InboxAction) => {
     switch (action.kind) {
       case 'decision':
@@ -166,7 +168,10 @@ function App() {
         focusAgent(action.agentId);
         if (panel.mobile) panel.close();
         return;
-      case 'none':
+      case 'executors':
+        // Closing gives the focus back to the dock in a microtask: move it right after that one.
+        if (panel.mobile) flushSync(panel.close);
+        queueMicrotask(() => hud.current?.openExecutors());
         return;
     }
   };
@@ -601,6 +606,7 @@ function App() {
         <div className="office-panels">
           <div className="office-panel-hud">
             <CompanyHud
+              ref={hud}
               onOpenChange={setIsHudOpen}
               agents={agents}
               officeState={officeState}

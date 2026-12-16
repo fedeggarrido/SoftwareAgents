@@ -43,6 +43,8 @@ describe('owner inbox', () => {
       'Revisión',
       'Reunión',
     ]);
+    expect(entries[0].action).toEqual({ kind: 'executors' });
+    expect(entries.find(({ id }) => id === 'task:SA-1')?.title).toBe('Tarea SA-1 · SA-1');
     expect(entries.find(({ id }) => id === 'agent:3')?.action).toEqual({
       kind: 'agent',
       agentId: 3,

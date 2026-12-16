@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { ReactNode, Ref } from 'react';
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import { PHASE_COLORS, QUOTA_COLORS } from '../constants.js';
@@ -110,6 +110,11 @@ function HudPulse({
   );
 }
 
+/** The inbox leads to the executors, which live folded inside this panel. */
+export interface CompanyHudHandle {
+  openExecutors: () => void;
+}
+
 interface CompanyHudProps {
   onOpenChange?: (open: boolean) => void;
   onOpenDecisions: () => void;
@@ -120,7 +125,7 @@ interface CompanyHudProps {
 }
 
 /** Critical blockers stay outside the collapsible project details in every HUD mode. */
-export function CompanyHud(props: CompanyHudProps) {
+export function CompanyHud({ ref, ...props }: CompanyHudProps & { ref?: Ref<CompanyHudHandle> }) {
   const board = useBoard();
   const executors = useExecutorStore();
   const [open, setOpen] = useState(false);
@@ -136,6 +141,7 @@ export function CompanyHud(props: CompanyHudProps) {
     executorSection.current?.focus({ preventScroll: true });
     executorSection.current?.scrollIntoView({ block: 'nearest' });
   };
+  useImperativeHandle(ref, () => ({ openExecutors }));
   if (!board && !executors.state) return null;
   return (
     <div
@@ -149,7 +155,7 @@ export function CompanyHud(props: CompanyHudProps) {
             <p>{blocker.text}</p>
           </div>
           <Button type="button" onClick={openExecutors}>
-            Ver ejecutores
+            {es.inbox.actions.executors}
           </Button>
         </div>
       ))}

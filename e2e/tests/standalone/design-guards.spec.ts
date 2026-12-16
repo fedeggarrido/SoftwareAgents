@@ -90,6 +90,17 @@ test.describe('Design guards (SA-151)', () => {
         await expect(banner).toBeVisible();
         await toggle.click();
         await expect(guide).toBeVisible();
+        // The inbox leads to the same place, also when its window covers the office.
+        const inbox = page
+          .locator('.bottom-toolbar')
+          .getByRole('button', { name: 'Te necesita', exact: true });
+        await inbox.click();
+        const panel = page.getByTestId('inbox-panel');
+        await panel.getByRole('button', { name: 'Ver ejecutores', exact: true }).click();
+        await expect(hud.locator('.hud-executors')).toBeFocused();
+        await toggle.click();
+        if (await panel.isVisible()) await inbox.click();
+        await expect(panel).toBeHidden();
       }
     } finally {
       await session.cleanup();

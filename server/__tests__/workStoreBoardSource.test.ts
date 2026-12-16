@@ -184,8 +184,8 @@ it('remembers the last work of every role, even after another role takes the Tas
   await run('run-3', first, 'reviewer', '2026-12-03T00:00:00.000Z');
   await poll();
   expect(watcher.build()?.lastWork).toEqual([
-    { role: 'developer', task: first, at: Date.parse('2026-12-02T00:00:00.000Z') },
-    { role: 'reviewer', task: first, at: Date.parse('2026-12-03T00:00:00.000Z') },
+    { role: 'developer', task: first, phase: 'DRAFT', at: Date.parse('2026-12-02T00:00:00.000Z') },
+    { role: 'reviewer', task: first, phase: 'DRAFT', at: Date.parse('2026-12-03T00:00:00.000Z') },
   ]);
 });
 

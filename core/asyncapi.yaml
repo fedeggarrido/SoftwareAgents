@@ -3352,12 +3352,15 @@ components:
     RoleWork:
       type: object
       additionalProperties: false
-      required: [role, task, at]
+      required: [role, task, phase, at]
       properties:
         role:
           type: string
         task:
           type: string
+        phase:
+          type: string
+          description: Current status of that Task. Document Tasks are not board items, so this is where their progress shows.
         at:
           type: number
     AgentRole:

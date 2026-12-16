@@ -38,7 +38,7 @@ interface Snapshot {
   events: EventRow[];
   dependencies: { task_key: string; depends_on_key: string }[];
   decisions: { escalation: string }[];
-  lastWork: { role: string; task: string; at: string }[];
+  lastWork: { role: string; task: string; phase: string; at: string }[];
 }
 export interface WorkStoreBoard {
   items: BoardItem[];
@@ -128,8 +128,10 @@ function readInWorker(): void {
     // SQLite takes the bare columns from the row that holds the MAX.
     const lastWork = db
       .prepare(
-        `SELECT agent_role AS role, task_key AS task, MAX(started_at) AS at FROM executions
-        WHERE project_id = ? AND agent_role IS NOT NULL GROUP BY agent_role ORDER BY agent_role`,
+        `SELECT e.agent_role AS role, e.task_key AS task, t.status AS phase, MAX(e.started_at) AS at
+        FROM executions e JOIN tasks t ON t.project_id = e.project_id AND t.key = e.task_key
+        WHERE e.project_id = ? AND e.agent_role IS NOT NULL
+        GROUP BY e.agent_role ORDER BY e.agent_role`,
       )
       .all(project);
     parentPort.postMessage({ tasks, events, dependencies, decisions, lastWork });

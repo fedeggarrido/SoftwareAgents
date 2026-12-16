@@ -159,8 +159,8 @@ export function TaskDetail({
               <p>Esta tarea puede avanzar sin esperar a otras tareas.</p>
             )}
           </section>
-          <section aria-label="Propuesta de cambios">
-            <h4>Propuesta de cambios</h4>
+          <section aria-label={es.pullRequest.title}>
+            <h4>{es.pullRequest.title}</h4>
             <p>{taskPrDescription(task)}</p>
             {task.prStatus?.failedChecks.map((check) => (
               <p key={check}>{readableStateText(check)}</p>

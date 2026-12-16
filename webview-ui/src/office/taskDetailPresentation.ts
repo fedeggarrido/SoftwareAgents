@@ -14,9 +14,9 @@ export function pullRequestStateLabel(state: string): string {
 }
 
 export function taskPrDescription(item: BoardItem): string {
-  if (!item.prRef) return 'Esta tarea aún no tiene una propuesta de cambios vinculada.';
+  if (!item.prRef) return es.pullRequest.none;
   const status = item.prStatus?.ref === item.prRef ? item.prStatus : undefined;
-  if (!status) return 'Hay una propuesta de cambios vinculada, pendiente de consultar su estado.';
+  if (!status) return es.pullRequest.pending;
   return [
     pullRequestStateLabel(status.state),
     status.isDraft ? es.pullRequest.draft : undefined,

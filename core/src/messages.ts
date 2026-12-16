@@ -1221,6 +1221,7 @@ export interface AutopilotState {
 export interface RoleWork {
   role: string;
   task: string;
+  phase: string;
   at: number;
 }
 

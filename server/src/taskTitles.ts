@@ -1,9 +1,30 @@
 import type { DatabaseSync } from 'node:sqlite';
 
-import type { TaskTitles } from '../../core/src/messages.js';
+import type { TaskTitle, TaskTitles } from '../../core/src/messages.js';
+import type { ProjectConfig } from '../../core/src/project.js';
 import { companyWorkspaceRoot } from './companyControl.js';
+import { MARKET_ROLE } from './constants.js';
+import { readOpportunityBrief } from './opportunityContext.js';
+import { proposalTitle } from './opportunityProposal.js';
 import { loadProjectConfig } from './projectConfig.js';
 import { openReadOnlyWorkStore } from './workstore/readOnlyWorkStore.js';
+
+function proposalTitles(db: DatabaseSync, config: ProjectConfig): TaskTitle[] {
+  return db
+    .prepare(
+      "SELECT key, json_extract(review_ref, '$.sha') AS sha FROM tasks WHERE project_id = ? AND agent_role = ? AND json_type(review_ref, '$.sha') = 'text' ORDER BY key",
+    )
+    .all(config.project.id, MARKET_ROLE)
+    .flatMap((row) => {
+      const key = String(row.key);
+      try {
+        return [{ key, title: proposalTitle(readOpportunityBrief(config, key, String(row.sha))) }];
+      } catch {
+        // One unreadable document keeps its generic title; opening it reports the failure.
+        return [];
+      }
+    });
+}
 
 /** Declared titles for the operator only: the board every viewer receives shows Task keys. */
 export function handleTaskTitlesMessage(
@@ -29,7 +50,10 @@ export function handleTaskTitlesMessage(
       )
       .all(projectId);
     reply({
-      titles: rows.map((row) => ({ key: String(row.key), title: String(row.title) })),
+      titles: [
+        ...rows.map((row) => ({ key: String(row.key), title: String(row.title) })),
+        ...proposalTitles(db, config),
+      ],
       errorCode: null,
     });
   } catch {

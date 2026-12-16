@@ -70,6 +70,8 @@ it('draws free roles apart from the agents: no selection, no seat, nothing persi
   expect(office.team.characters()).toHaveLength(TEAM_ROLES.length);
   const tiles = office.team.characters().map((ch) => `${ch.tileCol},${ch.tileRow}`);
   expect(new Set(tiles).size).toBe(TEAM_ROLES.length);
+  const corner = office.walkableTiles[0];
+  expect(tiles).not.toContain(`${corner.col},${corner.row}`);
   const [first] = office.team.characters();
   expect(office.getCharacterAt(first.x, first.y)).toBeNull();
   expect(office.teamMemberAt(first.x, first.y)).toBe(first.id);

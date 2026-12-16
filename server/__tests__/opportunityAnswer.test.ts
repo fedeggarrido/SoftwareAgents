@@ -90,7 +90,11 @@ async function send(message: Record<string, unknown>, privileged = true) {
 }
 async function read() {
   const { detail } = await send({ type: 'requestTaskDetail' });
-  return detail as { revision: string; opportunity: Record<string, unknown> };
+  return detail as {
+    revision: string;
+    item: { title: string };
+    opportunity: Record<string, unknown>;
+  };
 }
 const answer = async (fields: Record<string, unknown> = {}) => ({
   type: 'answerOpportunity',
@@ -101,6 +105,7 @@ const answer = async (fields: Record<string, unknown> = {}) => ({
 });
 
 it('records the answer once, ends the research and tells Mercado next time', async () => {
+  expect((await read()).item.title).toMatch(/^Propuesta de Mercado: \S/);
   expect((await read()).opportunity).toMatchObject({ answer: null, canAnswer: true });
   const message = await answer({ requestId: 'same' });
   expect(await send(message)).toMatchObject({ type: 'taskChangeResult', errorCode: null });

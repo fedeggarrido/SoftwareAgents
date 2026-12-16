@@ -12,7 +12,7 @@ import { companyWorkspaceRoot } from './companyControl.js';
 import { WORKSTORE_BUSY_TIMEOUT_MS } from './constants.js';
 import { featureIngressActor } from './featureIngress.js';
 import { readOpportunityBrief } from './opportunityContext.js';
-import { projectOpportunity } from './opportunityProposal.js';
+import { projectOpportunity, proposalTitle } from './opportunityProposal.js';
 import { loadProjectConfig } from './projectConfig.js';
 import {
   opportunityAnswerState,
@@ -95,16 +95,18 @@ export async function handleTaskDetailMessage(
     const detail = projectTaskDetail(db, msg.projectId, msg.key);
     const revision = opportunityRevision(db, msg.projectId, msg.key);
     if (!request) {
+      // An unreadable registered document fails the read instead of looking like no proposal.
+      const brief = revision && readOpportunityBrief(config, msg.key, revision);
       send({
         ...base,
         type: 'taskDetailSnapshot',
         detail: {
           ...detail,
+          item: brief ? { ...detail.item, title: proposalTitle(brief) } : detail.item,
           canChange: detail.canChange && featureIngressActor() === 'human',
-          // An unreadable registered document fails the read instead of looking like no proposal.
-          opportunity: revision
+          opportunity: brief
             ? {
-                ...projectOpportunity(readOpportunityBrief(config, msg.key, revision)),
+                ...projectOpportunity(brief),
                 ...opportunityAnswerState(db, msg.projectId, msg.key),
               }
             : null,

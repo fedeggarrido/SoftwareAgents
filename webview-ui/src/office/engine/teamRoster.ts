@@ -44,7 +44,9 @@ export class TeamRoster {
   private spots: Tile[] = [];
 
   relocate(walkable: readonly Tile[]): void {
-    this.spots = teamSpots(walkable, TEAM_ROLES.length);
+    const spots = teamSpots(walkable, TEAM_ROLES.length + 1);
+    // The first place is the top left corner, which the company HUD covers.
+    this.spots = spots.length > TEAM_ROLES.length ? spots.slice(1) : spots;
     for (const [role, ch] of this.members) this.place(ch, TEAM_ROLES.indexOf(role));
   }
 

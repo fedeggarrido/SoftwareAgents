@@ -7,13 +7,13 @@
   "createdAt": "2026-12-12T00:00:00Z",
   "validUntil": "2027-01-12T00:00:00Z",
   "scope": {
-    "question": "?Hay demanda?",
+    "question": "¿Hay demanda?",
     "inScope": [
-      "Espa?a"
+      "España"
     ],
     "outOfScope": [],
     "markets": [
-      "Espa?a"
+      "España"
     ]
   },
   "recommendation": {
@@ -43,7 +43,7 @@
   },
   "buyer": {
     "segment": "Pymes",
-    "payer": "Direcci?n",
+    "payer": "Dirección",
     "channel": "Venta directa",
     "closer": "Operador"
   },
@@ -64,7 +64,7 @@
       "kind": "opinion",
       "source": {
         "docPath": "brain/MARKET.md",
-        "title": "Hip?tesis",
+        "title": "Hipótesis",
         "locator": "Demanda",
         "retrievedAt": "2026-12-12T00:00:00Z"
       },
@@ -74,7 +74,7 @@
       "support": "weak"
     }
   ],
-  "riskiestAssumption": "Alguien pagar?",
+  "riskiestAssumption": "Alguien pagará",
   "killCriteria": [
     "Cero ventas"
   ],

@@ -508,7 +508,7 @@ it('uses one movable office window at 390/1024/1440px, with modal-first Escape a
       if (width === 390) {
         expect(await dock.getByRole('button').allTextContents()).toEqual([
           'Idea',
-          'Trabajo pendiente',
+          'Trabajo',
           'Te necesita',
           'Más',
         ]);

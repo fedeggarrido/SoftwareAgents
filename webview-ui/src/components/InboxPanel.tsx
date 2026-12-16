@@ -31,11 +31,9 @@ export function InboxPanel({ entries, onAct, onOpenDecisions }: InboxPanelProps)
               <span className="inbox-kind">{entry.kindLabel}</span>
               <p>{entry.title}</p>
               {entry.detail && <p className="text-text-muted">{entry.detail}</p>}
-              {entry.action.kind !== 'none' && (
-                <Button size="sm" variant="secondary" onClick={() => onAct(entry.action)}>
-                  {copy.actions[entry.action.kind]}
-                </Button>
-              )}
+              <Button size="sm" variant="secondary" onClick={() => onAct(entry.action)}>
+                {copy.actions[entry.action.kind]}
+              </Button>
             </li>
           ))}
         </ol>

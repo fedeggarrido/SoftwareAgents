@@ -186,7 +186,12 @@ export function BottomToolbar({
   };
 
   const panels = [
-    { id: 'backlog', label: es.common.backlog, title: es.vocabulary.backlogHint },
+    {
+      id: 'backlog',
+      label: es.common.backlog,
+      dockLabel: mobile ? es.common.backlogShort : es.common.backlog,
+      title: es.vocabulary.backlogHint,
+    },
     { id: 'inbox', label: es.inbox.title, title: es.inbox.hint },
     { id: 'summary', label: 'Proyecto', title: 'Resumen del proyecto que se está construyendo' },
     { id: 'features', label: 'Funcionalidades', title: es.vocabulary.featuresHint },
@@ -227,7 +232,7 @@ export function BottomToolbar({
         )}
       </span>
       <span>
-        {entry.label}
+        {'dockLabel' in entry ? entry.dockLabel : entry.label}
         {entry.id === 'inbox' && urgent > 0 && <span className="dock-urgent"> · Urgente</span>}
       </span>
     </button>

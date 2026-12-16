@@ -13,7 +13,7 @@ export type InboxAction =
   | { kind: 'task'; taskKey: string }
   | { kind: 'agent'; agentId: number }
   | { kind: 'meeting' }
-  | { kind: 'none' };
+  | { kind: 'executors' };
 
 export interface InboxEntry {
   id: string;
@@ -52,7 +52,7 @@ export function ownerInbox(sources: InboxSources): InboxEntry[] {
       rank: RANK.blocker,
       kindLabel: copy.kinds.blocker,
       title: blocker.text,
-      action: { kind: 'none' },
+      action: { kind: 'executors' },
     });
   for (const decision of sources.decisions ?? []) {
     if (decision.status !== 'open') continue;
@@ -89,7 +89,7 @@ export function ownerInbox(sources: InboxSources): InboxEntry[] {
       rank: failed ? RANK.failedTask : RANK.task,
       kindLabel:
         copy.kinds[failed ? 'failedTask' : item.phase === 'AWAITING_REVIEW' ? 'review' : 'task'],
-      title: [...new Set([item.id, item.title])].join(' · '),
+      title: [...new Set([item.title, item.id])].join(' · '),
       action: { kind: 'task', taskKey: item.id },
     });
   }

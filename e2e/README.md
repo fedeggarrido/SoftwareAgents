@@ -335,10 +335,10 @@ This section is auto-generated. Do not edit between the markers; CI fails on dri
 ### `@area:design` (5 tests)
 
 - `e2e/standalone/design-guards.spec.ts:48` — critical blockers remain actionable with the HUD collapsed (SA-118) (Design guards (SA-151))
-- `e2e/standalone/design-guards.spec.ts:100` — empty first screen explains the next step at desktop (SA-117) (Design guards (SA-151))
-- `e2e/standalone/design-guards.spec.ts:100` — empty first screen explains the next step at mobile (SA-117) (Design guards (SA-151))
-- `e2e/standalone/design-guards.spec.ts:141` — every screen meets the design rules at desktop (Design guards (SA-151))
-- `e2e/standalone/design-guards.spec.ts:141` — every screen meets the design rules at mobile (Design guards (SA-151))
+- `e2e/standalone/design-guards.spec.ts:111` — empty first screen explains the next step at desktop (SA-117) (Design guards (SA-151))
+- `e2e/standalone/design-guards.spec.ts:111` — empty first screen explains the next step at mobile (SA-117) (Design guards (SA-151))
+- `e2e/standalone/design-guards.spec.ts:152` — every screen meets the design rules at desktop (Design guards (SA-151))
+- `e2e/standalone/design-guards.spec.ts:152` — every screen meets the design rules at mobile (Design guards (SA-151))
 
 ### `@area:pets` (3 tests)
 

@@ -1,7 +1,13 @@
 import { afterEach, expect, it } from 'vitest';
 
 import type { BoardState } from '../../core/src/messages.js';
-import { getBoardState, setBoardState, setTaskTitles } from '../src/office/boardStore.js';
+import {
+  featureTitle,
+  getBoardState,
+  setBoardState,
+  setTaskTitles,
+} from '../src/office/boardStore.js';
+import { lastWorkOf } from '../src/office/team.js';
 
 const quota = { usedPercent: null, resetsAt: null, observedAt: null, status: 'unknown' } as const;
 const board: BoardState = {
@@ -36,7 +42,16 @@ it('names the Tasks of its own Project and survives the next board', () => {
   expect(titles()).toEqual(['Exportar pedidos', 'T2']);
   setBoardState({ ...board, generatedAt: 1 });
   expect(titles()).toEqual(['Exportar pedidos', 'T2']);
+  setTaskTitles({ projectId: 'pedidos', titles: [{ key: 'FEAT-001', title: 'Recibos' }] });
+  expect(featureTitle('FEAT-001')).toBe('Recibos');
+  expect(
+    lastWorkOf('architect', {
+      ...board,
+      lastWork: [{ role: 'architect', task: 'FEAT-001-DESIGN', at: 1 }],
+    })?.title,
+  ).toBe('Diseño de Recibos');
   setBoardState({ ...board, projectId: 'otro' });
+  expect(featureTitle('FEAT-001')).toBe('FEAT-001');
   expect(titles()).toEqual(['T1', 'T2']);
 });
 

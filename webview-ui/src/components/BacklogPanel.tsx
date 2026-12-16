@@ -13,7 +13,7 @@ import {
 } from '../office/backlogGroups.js';
 import { backlogView } from '../office/backlogView.js';
 import type { BoardItem } from '../office/boardStore.js';
-import { useBoard } from '../office/boardStore.js';
+import { featureTitle, useBoard } from '../office/boardStore.js';
 import { characterActivity, characterDisplayName } from '../office/characterActivity.js';
 import { knownText, relativeTime } from '../office/displayText.js';
 import type { OfficeState } from '../office/engine/officeState.js';
@@ -360,8 +360,8 @@ export function BacklogPanel({
             <div className="backlog-epics" data-testid="epic-progress">
               {Object.entries(board.summary.byEpic).map(([epic, count]) => (
                 <span key={epic} className="backlog-epic">
-                  {(epic !== '?' && knownText(epic)) || 'Sin funcionalidad asociada'}: {count.done}/
-                  {count.total} hechas
+                  {(epic !== '?' && knownText(featureTitle(epic))) || 'Sin funcionalidad asociada'}:{' '}
+                  {count.done}/{count.total} hechas
                 </span>
               ))}
             </div>

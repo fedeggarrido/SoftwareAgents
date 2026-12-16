@@ -19,12 +19,13 @@ import { useSyncExternalStore } from 'react';
 
 let received: BoardState | null = null;
 let titles: Pick<TaskTitles, 'projectId' | 'titles'> | null = null;
+let byKey: ReadonlyMap<string, string> = new Map();
 let board: BoardState | null = null;
 const listeners = new Set<() => void>();
 
 /** Titles the operator asked for replace the keys of their own Project's Tasks. */
 function publish(): void {
-  const byKey = new Map(
+  byKey = new Map(
     titles && titles.projectId === received?.projectId
       ? titles.titles.map(({ key, title }) => [key, title])
       : [],
@@ -46,6 +47,9 @@ export function setBoardState(next: BoardState | null): void {
   received = next;
   publish();
 }
+
+/** Features are not Tasks on the board, so whoever names one asks for its title here. */
+export const featureTitle = (key: string): string => byKey.get(key) ?? key;
 
 export function setTaskTitles(next: typeof titles): void {
   if (next === titles) return;

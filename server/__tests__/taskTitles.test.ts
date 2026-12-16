@@ -27,6 +27,9 @@ beforeEach(async () => {
   db.prepare("UPDATE tasks SET declaration = ? WHERE key = 'T1'").run(
     JSON.stringify({ title: 'Exportar pedidos', description: 'private prompt' }),
   );
+  db.exec(
+    "INSERT INTO features(project_id,key,doc_path,git_sha,status,title) VALUES ('pedidos','FEAT-001','spec.md','sha','approved','Recibos'), ('pedidos','FEAT-002','spec.md','sha','approved',NULL)",
+  );
   db.close();
   const config: ProjectConfig = {
     repoRoot: root,
@@ -62,7 +65,10 @@ function ask(projectId: string, privileged: boolean): unknown {
 it('tells the operator the declared titles and nothing else of the declaration', () => {
   const reply = ask('pedidos', true);
   expect(reply).toMatchObject({
-    titles: [{ key: 'T1', title: 'Exportar pedidos' }],
+    titles: [
+      { key: 'FEAT-001', title: 'Recibos' },
+      { key: 'T1', title: 'Exportar pedidos' },
+    ],
     errorCode: null,
   });
   expect(JSON.stringify(reply)).not.toContain('private prompt');

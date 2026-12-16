@@ -2,6 +2,7 @@ import type { BoardItem, BoardState } from '../../../core/src/messages.js';
 import { TEAM_ROLES } from '../constants.js';
 import { es } from '../i18n/es.js';
 import { roleLabel } from '../i18n/roles.js';
+import { featureTitle } from './boardStore.js';
 import type { OfficeAgent } from './officeAgents.js';
 import { taskTitle } from './taskDetailPresentation.js';
 
@@ -20,9 +21,9 @@ function workTitle(task: string, items: readonly BoardItem[]): string {
   const item = items.find((candidate) => candidate.id === task);
   if (item) return taskTitle(item);
   const [, feature, document] = /^(FEAT-\d+)-(DESIGN|REQUIREMENTS)$/.exec(task) ?? [];
-  if (document === 'DESIGN') return es.workingNow.design(feature);
-  if (document === 'REQUIREMENTS') return es.workingNow.requirements(feature);
-  return task;
+  if (document === 'DESIGN') return es.workingNow.design(featureTitle(feature));
+  if (document === 'REQUIREMENTS') return es.workingNow.requirements(featureTitle(feature));
+  return featureTitle(task);
 }
 
 export function lastWorkOf(

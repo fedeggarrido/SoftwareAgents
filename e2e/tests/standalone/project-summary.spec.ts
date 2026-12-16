@@ -122,6 +122,7 @@ test.describe('Standalone / project summary', () => {
       const cards = spectator.getByTestId('backlog-card');
       await expect(cards.filter({ hasText: 'FEAT-001-T02' })).toHaveCount(1);
       await expect(cards.filter({ hasText: 'Enviar recibos' })).toHaveCount(0);
+      await expect(spectator.getByTestId('epic-progress')).toContainText('FEAT-001');
     } finally {
       await context.close();
     }
@@ -168,6 +169,7 @@ test.describe('Standalone / project summary', () => {
         .getByRole('button', { name: 'Ver todo el trabajo pendiente', exact: true })
         .click();
       await expect(backlog.getByTestId('backlog-card')).toHaveCount(3);
+      await expect(backlog.getByTestId('epic-progress')).toContainText('Recibos: 1/3 hechas');
       const project = page.locator('.bottom-toolbar').getByRole('button', {
         name: 'Proyecto',
         exact: true,

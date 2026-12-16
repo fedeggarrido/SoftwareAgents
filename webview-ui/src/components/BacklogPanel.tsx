@@ -151,13 +151,13 @@ interface BacklogPanelProps {
   onFocusAgent: (id: number) => void;
   officeState: OfficeState;
   agentTools: Record<number, ToolActivity[]>;
-  /** Opened from a team member in the office: show the free roles at once. */
-  showTeam?: boolean;
+  /** Clicks on a team member in the office: each one shows the free roles at once. */
+  teamRequests?: number;
 }
 
 /** The company's backlog next to the office: phases, owners and last reports. */
 export function BacklogPanel({
-  showTeam = false,
+  teamRequests = 0,
   agentTools,
   isOpen,
   onClose,
@@ -181,6 +181,9 @@ export function BacklogPanel({
   useEffect(() => {
     if (isOpen && workflowStage) setSelectedTask(null);
   }, [isOpen, workflowStage]);
+  useEffect(() => {
+    if (teamRequests > 0) setSelectedTask(null);
+  }, [teamRequests]);
   useEffect(() => {
     if (!isOpen) return;
     setNow(Date.now());
@@ -292,7 +295,7 @@ export function BacklogPanel({
           agents={officeAgents(officeState, agentTools, board)}
           board={board}
           now={now}
-          showTeam={showTeam}
+          teamRequests={teamRequests}
           onFocusAgent={onFocusAgent}
         />
       )}

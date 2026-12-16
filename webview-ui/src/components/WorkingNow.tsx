@@ -3,24 +3,21 @@ import { es } from '../i18n/es.js';
 import { roleLabel } from '../i18n/roles.js';
 import { relativeTime } from '../office/displayText.js';
 import type { OfficeAgent } from '../office/officeAgents.js';
-import { taskTitle } from '../office/taskDetailPresentation.js';
-import { freeTeamRoles, lastTaskOf } from '../office/team.js';
+import { freeTeamRoles, lastWorkOf } from '../office/team.js';
 import { StatusChip } from './StatusChip.js';
 
 const copy = es.workingNow;
 const PURPOSES: Readonly<Record<string, string>> = copy.purposes;
 
 function FreeRole({ role, board, now }: { role: string; board: BoardState; now: number }) {
-  const last = lastTaskOf(role, board.items);
+  const last = lastWorkOf(role, board);
   return (
     <li className="work-row work-row-static">
       <strong>{roleLabel(role)}</strong>
       <StatusChip state="team_free" />
       <span className="work-row-detail">{PURPOSES[role]}</span>
       <span className="work-row-detail">
-        {last?.lastEvent
-          ? copy.lastTask(taskTitle(last), relativeTime(last.lastEvent.at, now))
-          : copy.neverWorked}
+        {last ? copy.lastTask(last.title, relativeTime(last.at, now)) : copy.neverWorked}
       </span>
     </li>
   );
@@ -31,13 +28,13 @@ export function WorkingNow({
   agents,
   board,
   now,
-  showTeam,
+  teamRequests,
   onFocusAgent,
 }: {
   agents: readonly OfficeAgent[];
   board: BoardState | null;
   now: number;
-  showTeam: boolean;
+  teamRequests: number;
   onFocusAgent: (id: number) => void;
 }) {
   const free = freeTeamRoles(board, agents);
@@ -60,7 +57,7 @@ export function WorkingNow({
         ))}
       </ul>
       {board && free.length > 0 && (
-        <details key={String(showTeam)} open={showTeam} data-testid="free-team">
+        <details key={teamRequests} open={teamRequests > 0} data-testid="free-team">
           <summary>{copy.free(free.length)}</summary>
           <ul className="work-rows">
             {free.map((role) => (

@@ -322,9 +322,9 @@ function App() {
   }, []);
 
   useTeamRoster(getOfficeState());
-  const [showTeam, setShowTeam] = useState(false);
+  const [teamRequests, setTeamRequests] = useState(0);
   const openTeam = () => {
-    setShowTeam(true);
+    setTeamRequests((count) => count + 1);
     setWorkflowStage(null);
     setFocusedTask(null);
     panel.select('backlog');
@@ -700,7 +700,7 @@ function App() {
 
           <BacklogPanel
             hosted
-            showTeam={showTeam}
+            teamRequests={teamRequests}
             agentTools={agentTools}
             isOpen={panel.isOpen && panel.tab === 'backlog'}
             onClose={panel.close}

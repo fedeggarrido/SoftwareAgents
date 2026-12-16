@@ -36,7 +36,7 @@ export const es = {
   workingNow: {
     title: 'Quién trabaja ahora',
     empty:
-      'Ningún agente del equipo está en la oficina. Aparecerán aquí, con su rol y su tarea, cuando empiecen a trabajar.',
+      'Nadie del equipo está trabajando ahora. Cuando alguien empiece, verás aquí su rol y su tarea.',
     noTask: 'Sin tarea asignada',
     ownerSession: 'Conversación abierta por ti, fuera del equipo de agentes',
     ownSession: (provider: string) => `Tu sesión · ${provider}`,
@@ -44,6 +44,8 @@ export const es = {
     lastChange: (when: string) => `Último cambio ${when}`,
     seeAgent: (name: string) => `Ver a ${name}`,
     free: (count: number) => `Equipo libre · ${count}`,
+    design: (feature: string) => `Diseño de ${feature}`,
+    requirements: (feature: string) => `Requisitos de ${feature}`,
     lastTask: (title: string, when: string) => `Última tarea: ${title}, ${when}`,
     neverWorked: 'Todavía no ha trabajado en este proyecto',
     purposes: {

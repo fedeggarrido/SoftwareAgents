@@ -5,7 +5,7 @@ import { TEAM_ROLES } from '../src/constants.js';
 import { OfficeState } from '../src/office/engine/officeState.js';
 import { teamSpots } from '../src/office/engine/teamRoster.js';
 import type { OfficeAgent } from '../src/office/officeAgents.js';
-import { freeTeamRoles, lastTaskOf } from '../src/office/team.js';
+import { freeTeamRoles, lastWorkOf } from '../src/office/team.js';
 
 const board = (workStore: boolean): BoardState => ({
   type: 'boardState',
@@ -51,18 +51,17 @@ it('frees every role but the ones a Session plays, and only in a Project with ta
   expect(freeTeamRoles(board(true), [agent('Mercado')])).not.toContain('market-analyst');
 });
 
-it('finds the latest task each role worked on', () => {
-  const item = (id: string, worker: string, at: number) => ({
-    id,
-    title: id,
-    phase: 'DONE',
-    agentIds: [],
-    owner: { worker, session: '', state: 'DONE', stale: false, heartbeatAt: at },
-    lastEvent: { at, task: id, session: id, phase: 'DONE', state: '', detail: '' },
-  });
-  const items = [item('A', 'qa', 1), item('B', 'qa', 5), item('C', 'developer', 9)];
-  expect(lastTaskOf('qa', items)?.id).toBe('B');
-  expect(lastTaskOf('architect', items)).toBeUndefined();
+it('names the last work of each role, feature documents included', () => {
+  const work = {
+    ...board(true),
+    lastWork: [
+      { role: 'architect', task: 'FEAT-001-DESIGN', at: 5 },
+      { role: 'qa', task: 'T1', at: 7 },
+    ],
+  };
+  expect(lastWorkOf('architect', work)).toEqual({ title: 'Diseño de FEAT-001', at: 5 });
+  expect(lastWorkOf('qa', work)).toEqual({ title: 'T1', at: 7 });
+  expect(lastWorkOf('developer', work)).toBeUndefined();
 });
 
 it('draws free roles apart from the agents: no selection, no seat, nothing persisted', () => {

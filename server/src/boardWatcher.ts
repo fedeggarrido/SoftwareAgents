@@ -17,7 +17,11 @@ import { BOARD_RECENT_EVENTS } from './constants.js';
 import { withoutOperatorToken } from './featureIngress.js';
 import { claudeQuota, codexQuota } from './quotaReader.js';
 import { readRows } from './sqliteReadOnly.js';
-import { type WorkStoreBoard, WorkStoreBoardSource } from './workStoreBoardSource.js';
+import {
+  UNREADABLE_BOARD,
+  type WorkStoreBoard,
+  WorkStoreBoardSource,
+} from './workStoreBoardSource.js';
 
 /**
  * The agent company's backlog, as the office shows it: which task is in which
@@ -224,7 +228,7 @@ export class BoardWatcher {
         );
         this.workBoard = safe
           ? await this.workStoreSource.read(file, selection.project.project.id, this.now())
-          : { items: [], recent: [], decisions: [], readable: false };
+          : UNREADABLE_BOARD;
       } else this.workBoard = null;
       if (generation !== this.generation) return;
     }
@@ -439,6 +443,7 @@ export class BoardWatcher {
       gate: [],
       waiting: [],
       decisions: board.decisions,
+      lastWork: board.lastWork,
       generatedAt: this.now(),
     };
   }

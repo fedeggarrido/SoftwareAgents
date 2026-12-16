@@ -7,6 +7,7 @@ import {
   validOpportunityAnswer,
 } from '../../../core/src/opportunityAnswer.js';
 import { es } from '../i18n/es.js';
+import { opportunityAnswerText } from '../office/opportunityPresentation.js';
 import { StatusChip } from './StatusChip.js';
 import { Button } from './ui/Button.js';
 
@@ -25,11 +26,16 @@ export function OpportunityAnswer({
   onAnswer: (choice: OpportunityChoice, text: string) => void;
 }) {
   const [text, setText] = useState('');
+  const [reasons, setReasons] = useState<readonly string[]>([]);
   const [choice, setChoice] = useState<OpportunityChoice | null>(null);
   const { answer } = proposal;
   if (answer)
     return (
-      <section aria-label={copy.title} data-testid="opportunity-answer">
+      <section
+        aria-label={copy.title}
+        data-testid="opportunity-answer"
+        className="opportunity-answer"
+      >
         <h4>{copy.title}</h4>
         <StatusChip state={`answer_${answer.choice}`} />
         {answer.text && <p className="whitespace-pre-wrap">{answer.text}</p>}
@@ -37,33 +43,56 @@ export function OpportunityAnswer({
       </section>
     );
   if (!proposal.canAnswer) return null;
+  const message = opportunityAnswerText(reasons, text);
+  const disabled = !writable || pending;
+  const toggle = (reason: string) =>
+    setReasons((current) =>
+      current.includes(reason) ? current.filter((item) => item !== reason) : [...current, reason],
+    );
   return (
     <section
       aria-label={copy.title}
       data-testid="opportunity-answer"
-      className="flex flex-col gap-6"
+      className="opportunity-answer"
     >
       <h4>{copy.title}</h4>
       {!writable && <p>{copy.readOnly}</p>}
-      <label className="flex flex-col gap-4">
+      <div className="opportunity-reasons" role="group" aria-label={copy.reasonsLabel}>
+        {copy.reasons.map((reason) => (
+          <button
+            key={reason}
+            type="button"
+            aria-pressed={reasons.includes(reason)}
+            disabled={disabled}
+            onClick={() => toggle(reason)}
+          >
+            {reason}
+          </button>
+        ))}
+      </div>
+      <label>
         {copy.text}
         <textarea
-          rows={5}
+          rows={3}
           maxLength={OPPORTUNITY_ANSWER_MAX_CHARS}
+          placeholder={copy.placeholder}
           value={text}
-          disabled={!writable || pending || choice !== null}
+          disabled={disabled}
           onChange={(event) => setText(event.target.value)}
         />
       </label>
-      <p>{copy.privacy}</p>
+      {message.length > OPPORTUNITY_ANSWER_MAX_CHARS && (
+        <p role="alert">{copy.tooLong(message.length - OPPORTUNITY_ANSWER_MAX_CHARS)}</p>
+      )}
+      <p className="opportunity-note">{copy.privacy}</p>
       {choice ? (
-        <>
+        <div className="opportunity-confirm" role="group" aria-label={copy.choice[choice]}>
           <p>{copy.consequence[choice]}</p>
-          <div className="flex flex-wrap gap-6">
+          <div className="opportunity-choices">
             <Button
               variant="primary"
-              disabled={!writable || pending}
-              onClick={() => onAnswer(choice, text)}
+              disabled={disabled || !validOpportunityAnswer(choice, message)}
+              onClick={() => onAnswer(choice, message)}
             >
               {pending ? copy.saving : copy.confirm(copy.choice[choice])}
             </Button>
@@ -71,21 +100,21 @@ export function OpportunityAnswer({
               {copy.back}
             </Button>
           </div>
-        </>
+        </div>
       ) : (
         <>
-          <div className="flex flex-wrap gap-6">
+          <div className="opportunity-choices">
             {OPPORTUNITY_CHOICES.map((option) => (
               <Button
                 key={option}
-                disabled={!writable || !validOpportunityAnswer(option, text)}
+                disabled={disabled || !validOpportunityAnswer(option, message)}
                 onClick={() => setChoice(option)}
               >
                 {copy.choice[option]}
               </Button>
             ))}
           </div>
-          {writable && !text.trim() && <p>{copy.reviseNeedsText}</p>}
+          {writable && !message && <p className="opportunity-note">{copy.reviseNeedsText}</p>}
         </>
       )}
     </section>

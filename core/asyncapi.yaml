@@ -447,6 +447,23 @@ components:
         killThreshold:
           type: string
 
+    OpportunityPlainSummary:
+      description: What the owner reads first, in everyday words. Untrusted agent output, rendered as plain text.
+      type: object
+      additionalProperties: false
+      required: [idea, example, money, catch, decision]
+      properties:
+        idea:
+          type: string
+        example:
+          type: string
+        money:
+          type: string
+        catch:
+          type: string
+        decision:
+          type: string
+
     OpportunityProposal:
       description: Readable projection of the MarketBrief registered by its Task. Text is untrusted agent output, rendered as plain text. Null sources URL means it is not a web address.
       type: object
@@ -454,6 +471,8 @@ components:
       required:
         [
           requestRef,
+          createdAt,
+          plainSummary,
           validUntil,
           verdict,
           uncertainty,
@@ -482,6 +501,13 @@ components:
           type: boolean
         requestRef:
           type: string
+        createdAt:
+          type: string
+        plainSummary:
+          description: Null in proposals written before the summary existed.
+          oneOf:
+            - $ref: '#/components/schemas/OpportunityPlainSummary'
+            - type: 'null'
         validUntil:
           type: string
         verdict:

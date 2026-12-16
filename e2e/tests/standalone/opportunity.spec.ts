@@ -112,10 +112,20 @@ test('a finished Mercado proposal reaches the owner and reads without raw data @
   await expect(
     page
       .getByTestId('task-detail')
-      .getByRole('heading', { name: 'Propuesta de Mercado: Plantillas' }),
+      .getByRole('heading', { name: 'Propuesta de Mercado', exact: true }),
   ).toBeVisible();
   const proposal = page.getByTestId('opportunity');
   await expect(proposal).toContainText('Recomienda probar antes de invertir');
+  const summary = page.getByTestId('opportunity-summary');
+  await expect(summary).toContainText('Imagina una gestoría');
+  const answer = page.getByTestId('opportunity-answer');
+  // The owner answers without crossing the backing, which stays folded.
+  await expect(proposal.getByTestId('opportunity-candidate').first()).toBeHidden();
+  await page.screenshot({ path: testInfo.outputPath('proposal.png') });
+  await page.getByRole('button', { name: 'Responder', exact: true }).click();
+  await expect(answer.getByRole('button', { name: 'Rechazar' })).toBeInViewport();
+  await proposal.getByText('Ideas comparadas', { exact: true }).click();
+  await expect(proposal.getByTestId('opportunity-candidate').first()).toBeVisible();
   await expect(proposal.getByTestId('opportunity-candidate')).toHaveCount(2);
   await expect(proposal.getByTestId('opportunity-candidate').first()).toContainText('Elegida');
   await expect(proposal).toContainText('Motivo de Informes');
@@ -123,20 +133,22 @@ test('a finished Mercado proposal reaches the owner and reads without raw data @
   await expect(proposal).toContainText('Mercado no abrió ninguna');
   await expect(proposal).not.toContainText('test_first');
   await expect(proposal).not.toContainText('{');
-  await page.screenshot({ path: testInfo.outputPath('proposal.png') });
-  const answer = page.getByTestId('opportunity-answer');
   await answer.scrollIntoViewIfNeeded();
   await page.screenshot({ path: testInfo.outputPath('answer.png') });
   // An office started by an agent may read the proposal but never answer for the owner.
   test.skip('CLAUDECODE' in process.env, 'Answering needs an office opened by a person');
-  await expect(answer.getByRole('button', { name: 'Repetir con cambios' })).toBeDisabled();
+  await expect(answer.getByRole('button', { name: 'Pedir cambios' })).toBeDisabled();
+  await expect(answer.getByRole('button', { name: 'Rechazar' })).toBeEnabled();
+  await answer.getByRole('button', { name: 'No la entiendo' }).click();
   await answer.getByRole('textbox').fill('Conozco la economía');
-  await answer.getByRole('button', { name: 'Repetir con cambios' }).click();
+  await answer.getByRole('button', { name: 'Pedir cambios' }).click();
   await expect(answer).toContainText('No se lanza solo');
-  await answer.getByRole('button', { name: 'Confirmar: Repetir con cambios' }).click();
+  await answer.getByRole('button', { name: 'Confirmar: Pedir cambios' }).click();
   await expect(page.getByTestId('task-detail')).toContainText('Respuesta guardada.');
   await expect(answer).toContainText('Pediste cambios');
+  await expect(answer).toContainText('No la entiendo.');
   await expect(answer).toContainText('Conozco la economía');
   await expect(answer.getByRole('button')).toHaveCount(0);
+  await expect(proposal).toContainText('Qué sector conoces');
   await page.screenshot({ path: testInfo.outputPath('answered.png') });
 });

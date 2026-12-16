@@ -11,6 +11,7 @@ import { es } from '../i18n/es.js';
 import { useOfficeAccess } from '../office/accessStore.js';
 import { decisionOptions } from '../office/decisionOptions.js';
 import { knownText } from '../office/displayText.js';
+import { dateText, newerProposal } from '../office/opportunityPresentation.js';
 import { readableStateText, taskStateExplanation } from '../office/statusPresentation.js';
 import { TaskDetailController } from '../office/taskDetailController.js';
 import { taskPrDescription, taskTitle } from '../office/taskDetailPresentation.js';
@@ -44,6 +45,7 @@ export function TaskDetail({
   const [mode, setMode] = useState<'detail' | 'edit' | 'confirm'>('detail');
   const [text, setText] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
+  const reply = useRef<HTMLDivElement>(null);
   useEffect(() => {
     heading.current?.focus();
   }, []);
@@ -64,6 +66,7 @@ export function TaskDetail({
         (decision.blocks?.includes(item.id) ||
           (!!item.epic && decision.blocks?.includes(item.epic))),
     );
+  const newer = detail?.opportunity && newerProposal(item.id, board.items);
   const impact = detail?.impact ?? taskChangeImpact(item, board.items);
   const description = readableStateText(detail?.description ?? item.note);
   const explanation = taskStateExplanation(task.phase);
@@ -82,9 +85,14 @@ export function TaskDetail({
         <Button onClick={controller.refresh} disabled={view.pending || view.loading}>
           Actualizar
         </Button>
+        {detail?.opportunity?.canAnswer && (
+          <Button variant="primary" onClick={() => reply.current?.focus()}>
+            {es.opportunity.answer.go}
+          </Button>
+        )}
       </div>
       <h3 className="text-lg" tabIndex={-1} ref={heading}>
-        {taskTitle(task)}
+        {detail?.opportunity ? es.opportunity.label : taskTitle(task)}
       </h3>
       {feature && <p>Funcionalidad {feature}</p>}
       {detail?.origin && (
@@ -98,13 +106,29 @@ export function TaskDetail({
       </div>
       {detail?.opportunity ? (
         <>
-          <OpportunityView proposal={detail.opportunity} />
-          <OpportunityAnswer
-            proposal={detail.opportunity}
-            writable={writable}
-            pending={view.pending}
-            onAnswer={controller.answer}
-          />
+          <p className="opportunity-note">
+            {es.opportunity.made(
+              item.id,
+              dateText(detail.opportunity.createdAt),
+              dateText(detail.opportunity.validUntil),
+            )}
+          </p>
+          {newer && (
+            <div className="flex flex-wrap items-center gap-8">
+              <p>{es.opportunity.newer}</p>
+              <Button onClick={() => onSelectTask(newer.id)}>{es.opportunity.openNewer}</Button>
+            </div>
+          )}
+          <OpportunityView proposal={detail.opportunity}>
+            <div className="opportunity-reply" tabIndex={-1} ref={reply}>
+              <OpportunityAnswer
+                proposal={detail.opportunity}
+                writable={writable}
+                pending={view.pending}
+                onAnswer={controller.answer}
+              />
+            </div>
+          </OpportunityView>
         </>
       ) : (
         <>

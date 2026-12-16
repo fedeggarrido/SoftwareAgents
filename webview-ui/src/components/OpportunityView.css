@@ -1,14 +1,122 @@
-.opportunity {
+.opportunity,
+.opportunity-summary,
+.opportunity-answer,
+.opportunity-detail-body {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
   overflow-wrap: anywhere;
+}
+.opportunity {
+  gap: var(--space-5);
+}
+.task-detail .opportunity :is(h4, h5, p, dl, dd, ul) {
+  margin: 0;
+}
+.opportunity h5 {
+  font-size: var(--reading-size);
+  font-weight: 700;
 }
 .opportunity ul {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   padding-inline-start: var(--space-4);
+  list-style: square;
+}
+.opportunity dt {
+  color: var(--color-text-muted);
+}
+.opportunity-note {
+  color: var(--color-text-muted);
+}
+.opportunity-summary {
+  padding: var(--space-4);
+  background: var(--color-bg-dark);
+  border: var(--border-thick) solid var(--color-border);
+}
+.opportunity-idea {
+  font-size: var(--proposal-idea-size);
+  font-weight: 700;
+}
+.opportunity-summary dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--space-4);
+}
+.opportunity-summary dt {
+  font-weight: 700;
+}
+.opportunity-verdict,
+.opportunity-choices,
+.opportunity-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.opportunity-answer {
+  padding: var(--space-4);
+  border: var(--border-thick) solid var(--color-accent-bright);
+}
+.opportunity-answer label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.opportunity-answer .status-chip {
+  align-self: flex-start;
+}
+.opportunity-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.opportunity-reasons button {
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text);
+  background: var(--color-bg-dark);
+  border: var(--border-thin) solid var(--color-border);
+  font: inherit;
+  cursor: pointer;
+}
+.opportunity-reasons button:hover:not(:disabled) {
+  border-color: var(--color-accent-bright);
+}
+.opportunity-reasons button[aria-pressed='true'] {
+  background: var(--color-active-bg);
+  border-color: var(--color-accent-bright);
+}
+.opportunity-reasons button[aria-pressed='true']::before {
+  content: '✓ ' / '';
+}
+.opportunity-reasons button:disabled {
+  cursor: default;
+}
+.opportunity-details {
+  display: flex;
+  flex-direction: column;
+}
+.task-detail .opportunity .opportunity-details > h4 {
+  margin-bottom: var(--space-2);
+}
+.opportunity-detail {
+  border-top: var(--border-thin) solid var(--color-border);
+}
+.opportunity-detail:last-child {
+  border-bottom: var(--border-thin) solid var(--color-border);
+}
+.opportunity-detail > summary {
+  padding-block: var(--space-3);
+  font-weight: 700;
+  cursor: pointer;
+}
+.opportunity-detail > summary:hover,
+.opportunity-detail > summary:active {
+  color: var(--color-accent-bright);
+}
+.opportunity-detail-body {
+  padding-bottom: var(--space-4);
 }
 .opportunity .opportunity-cards {
   padding: 0;
@@ -18,20 +126,19 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-1);
-  padding: var(--space-2);
+  gap: var(--space-2);
+  padding: var(--space-3);
   border: var(--border-thin) solid var(--color-border);
 }
-.opportunity dt {
-  color: var(--color-text-muted);
-}
-.opportunity dd {
-  margin: 0 0 var(--space-2);
+.opportunity-cards dl {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 .opportunity a {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--control-target);
   text-decoration: underline;
 }
 .opportunity a:hover,
@@ -39,6 +146,10 @@
   color: var(--color-accent-bright);
 }
 .opportunity a:focus-visible {
-  outline: 2px solid var(--color-accent-bright);
+  outline: var(--border-thick) solid var(--color-accent-bright);
   outline-offset: 2px;
+}
+/* Reached from «Responder»; the answer's own border already frames it. */
+.opportunity-reply:focus {
+  outline: none;
 }

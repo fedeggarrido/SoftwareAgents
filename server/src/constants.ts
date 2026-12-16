@@ -534,6 +534,8 @@ export const CLICKUP_SECRETS_FILE = 'secrets.json';
 // Market Brief v1alpha1 runtime policy (SA-071).
 export const MARKET_RUNTIME_FIELDS = new Set(['trace', 'retrievalStatus', 'requiresHuman']);
 export const MARKET_PROCEED_EVIDENCE_KINDS = new Set(['behavior', 'commitment', 'market_data']);
+/** References to principles and evidence, useful in the document but not to its reader. */
+export const MARKET_INTERNAL_CODE = /\b[PNE]\d{1,2}\b/;
 export const MARKET_REQUEST_FIELDS = new Set([
   'confidentiality',
   'publicSummary',

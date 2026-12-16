@@ -40,6 +40,32 @@ referents:
   report:
     name: Informe de visión de SoftwareAgents (deep-research-report.md, 2026-10-01; no está en el repo)
     locator: 'Resumido en el doc ClickUp «SoftwareAgents · Roadmap incremental», página «Agente de Mercado (lente emprendedora)», §16'
+  miralles:
+    {
+      name: Fernando Miralles,
+      lens: 'explicar con claridad: idea central, interés del oyente, ejemplos cercanos',
+    }
+
+# Cómo explica Mercado sus propuestas (SA-181, server/src/marketWriting.ts). Solo técnicas, nunca su voz.
+communication:
+  reviewed: 2026-12-16
+  sources:
+    - referent: miralles
+      strength: direct
+      source: 'https://www.youtube.com/watch?v=oraeEm4yEmY'
+      note: Entrevista larga, transcripción automática leída por fragmentos temáticos. Mensaje = cruce entre el interés del oyente y el propio; historias con personajes cercanos, visuales y asociadas a algo conocido; sintetizar exige planificar; datos en lo profesional.
+    - referent: miralles
+      strength: direct
+      source: 'https://www.youtube.com/watch?v=YDOW7wj9XOU'
+      note: Entrevista larga, misma lectura parcial. Tres puntos por respuesta, hablar como a un amigo, quitar el relleno que no interesa al oyente, volver siempre a una idea.
+    - referent: miralles
+      strength: indirect
+      source: 'https://www.merca2.es/2026/01/05/comunicacion-estrategia-previa-2340878/'
+      note: Prensa. Idea central como ancla y cierre con una acción.
+  excluded:
+    - Halagar para abrir puertas, dramatizar, polarizar y repetir por insistencia; chocan con P10 y con decidir con datos.
+    - Sus afirmaciones sobre psicología, lenguaje corporal y porcentajes de eficacia de la voz; no se han contrastado.
+  limits: No se han leído sus libros ni su curso.
 
 principles:
   P1: # Camino de venta

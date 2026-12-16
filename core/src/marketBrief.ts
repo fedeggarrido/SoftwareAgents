@@ -52,6 +52,20 @@ export type MarketExperiment = {
   materials: string[];
 };
 
+/** What the owner reads first, in everyday words. The rest of the brief is its backing. */
+export type MarketPlainSummary = {
+  /** What is sold, to whom and what they get from it. */
+  idea: string;
+  /** An everyday, openly hypothetical scene with a recognisable buyer. */
+  example: string;
+  /** Who pays, how much, and what similar sellers really earn. */
+  money: string;
+  /** The main reason it could fail. */
+  catch: string;
+  /** What the owner is asked to decide and what it commits them to. */
+  decision: string;
+};
+
 export type MarketBrief = {
   schemaVersion: 'v1alpha1';
   type: 'opportunity_check';
@@ -140,6 +154,8 @@ export type MarketBrief = {
     | 'N5'
   )[];
   openQuestions: string[];
+  /** Absent only in proposals written before the summary existed. */
+  plainSummary?: MarketPlainSummary;
   trace?: {
     executionId: string;
     agentTemplateVersion: string;

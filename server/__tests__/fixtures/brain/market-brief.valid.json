@@ -105,5 +105,12 @@
     "N4",
     "N5"
   ],
-  "openQuestions": []
+  "openQuestions": [],
+  "plainSummary": {
+    "idea": "Vender a pymes un informe ya hecho que resume su sector.",
+    "example": "Imagina una gestoría pequeña que pierde una tarde buscando datos. Compra el informe y los tiene en diez minutos.",
+    "money": "Cada informe costaría 20 EUR. Con cinco ventas se llega a 100 EUR. El precio es una suposición.",
+    "catch": "Nadie lo ha comprado todavía.",
+    "decision": "Si dedicar siete días a probarlo, sin gastar dinero."
+  }
 }

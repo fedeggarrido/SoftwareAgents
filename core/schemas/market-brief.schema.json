@@ -430,6 +430,49 @@
       "items": {
         "$ref": "#/definitions/candidate"
       }
+    },
+    "plainSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "idea",
+        "example",
+        "money",
+        "catch",
+        "decision"
+      ],
+      "properties": {
+        "idea": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^(?![\\s\\S]*(?:<[^>]*>|!\\[[^\\]]*\\]\\s*(?:\\(|\\[)))[\\s\\S]*$"
+        },
+        "example": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "^(?![\\s\\S]*(?:<[^>]*>|!\\[[^\\]]*\\]\\s*(?:\\(|\\[)))[\\s\\S]*$"
+        },
+        "money": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "pattern": "^(?![\\s\\S]*(?:<[^>]*>|!\\[[^\\]]*\\]\\s*(?:\\(|\\[)))[\\s\\S]*$"
+        },
+        "catch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "pattern": "^(?![\\s\\S]*(?:<[^>]*>|!\\[[^\\]]*\\]\\s*(?:\\(|\\[)))[\\s\\S]*$"
+        },
+        "decision": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^(?![\\s\\S]*(?:<[^>]*>|!\\[[^\\]]*\\]\\s*(?:\\(|\\[)))[\\s\\S]*$"
+        }
+      }
     }
   },
   "definitions": {

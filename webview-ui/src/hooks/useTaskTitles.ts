@@ -11,8 +11,9 @@ export function useTaskTitles(): void {
   const board = useBoard();
   const privileged = useOfficeAccess()?.privileged === true;
   const projectId = board?.sources.workStore ? board.projectId : undefined;
-  // A new Task brings a title, and so does a Mercado proposal when its Task finishes.
-  const tasks = board?.items.map((item) => `${item.id}:${item.phase}`).join(' ');
+  // A new Task brings a title, and so does a Mercado proposal or a feature document when its work
+  // moves on. Those documents are not board items: only the last work of their role shows them.
+  const work = JSON.stringify([board?.items.map((item) => [item.id, item.phase]), board?.lastWork]);
   useEffect(() => {
     if (!privileged || !projectId) {
       setTaskTitles(null);
@@ -33,5 +34,5 @@ export function useTaskTitles(): void {
       clearTimeout(retry);
       off();
     };
-  }, [privileged, projectId, tasks]);
+  }, [privileged, projectId, work]);
 }

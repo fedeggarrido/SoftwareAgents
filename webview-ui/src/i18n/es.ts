@@ -520,8 +520,8 @@ export const es = {
   },
   pullRequest: {
     labels: {
-      OPEN: 'Propuesta abierta',
-      CLOSED: 'Propuesta cerrada',
+      OPEN: 'Cambio abierto en GitHub',
+      CLOSED: 'Cambio cerrado en GitHub',
       MERGED: 'Cambios integrados',
       pending: 'Pruebas pendientes',
       success: 'Pruebas correctas',
@@ -536,9 +536,10 @@ export const es = {
       '': '',
     },
     draft: 'Borrador',
-    unobserved: (reference: string) => `Propuesta ${reference} · Pruebas no disponibles`,
-    summary: (count: number, states: string) => `Propuestas ${count} · ${states}`,
-    dockStatus: (summary: string, detail: string) => `Estado de propuestas: ${summary}\n${detail}`,
+    unobserved: (reference: string) => `Cambio ${reference} en GitHub · Pruebas no disponibles`,
+    summary: (count: number, states: string) => `Cambios en GitHub ${count} · ${states}`,
+    dockStatus: (summary: string, detail: string) =>
+      `Estado de los cambios en GitHub: ${summary}\n${detail}`,
   },
   pets: {
     fallback: (index: number) => `Mascota ${index + 1}`,

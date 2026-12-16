@@ -69,21 +69,21 @@ describe('PR labels in task details and dock', () => {
   });
   it('shows observed PR, draft, review and CI state', () => {
     expect(taskPullRequestLabel(item('task', pr))).toBe(
-      'Propuesta abierta · Borrador · Pruebas pendientes',
+      'Cambio abierto en GitHub · Borrador · Pruebas pendientes',
     );
     expect(
       taskPullRequestLabel(
         item('task', { ...pr, isDraft: false, reviewDecision: 'APPROVED', ci: 'success' }),
       ),
-    ).toBe('Propuesta abierta · Pruebas correctas · Revisión aprobada');
+    ).toBe('Cambio abierto en GitHub · Pruebas correctas · Revisión aprobada');
     expect(taskPullRequestLabel(item('task', { ...pr, state: 'MERGED', ci: 'failure' }))).toContain(
       'Cambios integrados',
     );
   });
   it('keeps unobserved and mismatched PR references unknown', () => {
-    expect(taskPullRequestLabel(item('task'))).toBe('Propuesta 42 · Pruebas no disponibles');
+    expect(taskPullRequestLabel(item('task'))).toBe('Cambio 42 en GitHub · Pruebas no disponibles');
     expect(taskPullRequestLabel(item('task', { ...pr, ref: '43' }))).toBe(
-      'Propuesta 42 · Pruebas no disponibles',
+      'Cambio 42 en GitHub · Pruebas no disponibles',
     );
     expect(taskPullRequestLabel({})).toBeNull();
   });
@@ -94,9 +94,11 @@ describe('PR labels in task details and dock', () => {
       item('c'),
     ]);
     expect(summary?.label).toBe(
-      'Propuestas 3 · Pruebas pendientes 1 / Pruebas con fallos 1 / Pruebas no disponibles 1',
+      'Cambios en GitHub 3 · Pruebas pendientes 1 / Pruebas con fallos 1 / Pruebas no disponibles 1',
     );
-    expect(summary?.title).toContain('a · Propuesta abierta · Borrador · Pruebas pendientes');
+    expect(summary?.title).toContain(
+      'a · Cambio abierto en GitHub · Borrador · Pruebas pendientes',
+    );
     expect(pullRequestDockSummary([])).toBeNull();
   });
 });

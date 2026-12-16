@@ -145,7 +145,7 @@ it('keeps the same controls and labels when PR observations arrive', async () =>
   });
   const after = renderToStaticMarkup(createElement(BottomToolbar, props));
   expect(after.match(/<button\b/g)).toHaveLength(before.match(/<button\b/g)!.length);
-  expect(after).toContain('Estado de propuestas:');
+  expect(after).toContain('Estado de los cambios en GitHub:');
   expect(after).not.toContain('dock-pr-status');
 });
 

@@ -266,8 +266,9 @@ function CompanyHudContent({
     );
   }
 
-  const total = board.summary?.total ?? board.items.length;
   const by = board.summary?.byPhase ?? {};
+  // Discarded work is neither done nor left to do.
+  const total = (board.summary?.total ?? board.items.length) - (by.CANCELLED ?? 0);
   const done = by.DONE ?? 0;
   const pct = total ? Math.round((done / total) * 100) : 0;
   const ap = board.autopilot;

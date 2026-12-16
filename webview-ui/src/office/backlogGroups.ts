@@ -9,6 +9,7 @@ export const BACKLOG_GROUPS = [
   { id: 'inProgress', label: 'En curso' },
   { id: 'pending', label: 'Pendientes' },
   { id: 'done', label: 'Hechas' },
+  { id: 'discarded', label: 'Descartadas' },
 ] as const;
 export type BacklogGroupId = (typeof BACKLOG_GROUPS)[number]['id'];
 
@@ -23,8 +24,11 @@ const GROUP_OF_PHASE: Readonly<Record<string, BacklogGroupId>> = {
   QA: 'inProgress',
   VERIFIED: 'done',
   DONE: 'done',
-  CANCELLED: 'done',
+  CANCELLED: 'discarded',
 };
+
+/** Finished groups start folded: nothing in them asks for attention. */
+export const FOLDED_GROUPS: ReadonlySet<BacklogGroupId> = new Set(['done', 'discarded']);
 
 /** Phases that are stuck without the human being the next step. */
 const BLOCKED_PHASES: ReadonlySet<string> = new Set([

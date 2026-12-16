@@ -3,11 +3,26 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { TaskTitle, TaskTitles } from '../../core/src/messages.js';
 import type { ProjectConfig } from '../../core/src/project.js';
 import { companyWorkspaceRoot } from './companyControl.js';
-import { MARKET_ROLE } from './constants.js';
+import { MARKET_ROLE, PROPOSAL_TITLE_CACHE_MAX } from './constants.js';
 import { readOpportunityBrief } from './opportunityContext.js';
 import { proposalTitle } from './opportunityProposal.js';
 import { loadProjectConfig } from './projectConfig.js';
 import { openReadOnlyWorkStore } from './workstore/readOnlyWorkStore.js';
+
+/** A commit never changes, so each proposal is read from Git once. Oldest entries leave first. */
+const readTitles = new Map<string, string>();
+
+function committedTitle(config: ProjectConfig, key: string, sha: string): string {
+  const id = `${config.project.id}/${key}@${sha}`;
+  const known = readTitles.get(id);
+  if (known !== undefined) return known;
+  const title = proposalTitle(readOpportunityBrief(config, key, sha));
+  const [oldest] = readTitles.keys();
+  if (readTitles.size >= PROPOSAL_TITLE_CACHE_MAX && oldest !== undefined)
+    readTitles.delete(oldest);
+  readTitles.set(id, title);
+  return title;
+}
 
 function proposalTitles(db: DatabaseSync, config: ProjectConfig): TaskTitle[] {
   return db
@@ -18,7 +33,7 @@ function proposalTitles(db: DatabaseSync, config: ProjectConfig): TaskTitle[] {
     .flatMap((row) => {
       const key = String(row.key);
       try {
-        return [{ key, title: proposalTitle(readOpportunityBrief(config, key, String(row.sha))) }];
+        return [{ key, title: committedTitle(config, key, String(row.sha)) }];
       } catch {
         // One unreadable document keeps its generic title; opening it reports the failure.
         return [];

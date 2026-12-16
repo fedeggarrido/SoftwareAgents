@@ -550,6 +550,8 @@ export const MARKET_DEFAULTS = {
   maxRunsPerDay: 2,
 } satisfies import('../../core/src/project.js').MarketOperatorConfig;
 export const MARKET_ROLE = 'market-analyst';
+/** Proposal titles kept in memory; one more read from Git is the only cost of a miss. */
+export const PROPOSAL_TITLE_CACHE_MAX = 500;
 export const MARKET_PROPOSAL_TITLE = 'Propuesta de negocio de Mercado';
 export const MARKET_BRIEF_VALIDITY_MS = 30 * 24 * 60 * 60 * 1000;
 export const MARKET_VALIDATION_ATTEMPTS = 2;

@@ -419,6 +419,7 @@ export class BoardWatcher {
     const byEpic: BoardState['summary']['byEpic'] = {};
     for (const item of items) {
       byPhase[item.phase] = (byPhase[item.phase] ?? 0) + 1;
+      if (item.phase === 'CANCELLED') continue;
       const epic = item.epic ?? '—';
       byEpic[epic] ??= { done: 0, total: 0 };
       byEpic[epic].total++;

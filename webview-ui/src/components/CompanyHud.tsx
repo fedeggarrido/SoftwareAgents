@@ -15,8 +15,8 @@ import type { OfficeState } from '../office/engine/officeState.js';
 import { useExecutorStore } from '../office/executorStore.js';
 import { transport } from '../transport/index.js';
 import { ExecutorPanel } from './ExecutorPanel.js';
-import { StatusChip as WorkStatusChip } from './StatusChip.js';
 import { Button } from './ui/Button.js';
+import { NoticeIcon } from './ui/NoticeIcon.js';
 
 function clock(epochS: number | null | undefined): string {
   if (!epochS) return '—';
@@ -150,9 +150,10 @@ export function CompanyHud({ ref, ...props }: CompanyHudProps & { ref?: Ref<Comp
     >
       {blockers.map((blocker) => (
         <div className="critical-blocker" key={blocker.id} data-testid="critical-blocker">
+          <NoticeIcon icon="stop" tone="error" />
           <div role="status">
-            <WorkStatusChip state="BLOCKED" />
-            <p>{blocker.text}</p>
+            <strong>{blocker.title}</strong>
+            <p>{blocker.detail}</p>
           </div>
           <Button type="button" onClick={openExecutors}>
             {es.inbox.actions.executors}

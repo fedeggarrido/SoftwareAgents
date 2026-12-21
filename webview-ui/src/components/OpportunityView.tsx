@@ -54,8 +54,11 @@ function Summary({ proposal }: { proposal: OpportunityProposal }) {
       aria-label={copy.summary.title}
       data-testid="opportunity-summary"
     >
-      <h4>{copy.summary.title}</h4>
       <p className="opportunity-idea">{plain?.idea ?? proposal.offer}</p>
+      <div className="opportunity-verdict">
+        <StatusChip state={`verdict_${proposal.verdict}`} />
+        <span>{copy.uncertainty[proposal.uncertainty]}</span>
+      </div>
       <Facts
         facts={
           plain
@@ -73,10 +76,6 @@ function Summary({ proposal }: { proposal: OpportunityProposal }) {
         }
       />
       {!plain && <p className="opportunity-note">{copy.summary.missing}</p>}
-      <div className="opportunity-verdict">
-        <StatusChip state={`verdict_${proposal.verdict}`} />
-        <span>{copy.uncertainty[proposal.uncertainty]}</span>
-      </div>
     </section>
   );
 }

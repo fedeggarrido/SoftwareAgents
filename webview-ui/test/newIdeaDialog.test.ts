@@ -763,7 +763,7 @@ describe('SA-109/110 dialog lifecycle and presentation', () => {
       '<textarea',
       'Tu idea',
       'Siguiente',
-      'shadow-pixel',
+      'modal-window',
       'no inicia ningún trabajo',
     ])
       expect(html).toContain(text);

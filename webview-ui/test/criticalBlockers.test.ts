@@ -15,7 +15,8 @@ describe('critical blockers', () => {
       expect(criticalBlockers(executorSnapshot({ configurationStatus }))).toEqual([
         {
           id: 'executors_disabled',
-          text: 'Nuevas tareas bloqueadas: todos los ejecutores están desactivados.',
+          title: 'No se puede empezar trabajo nuevo',
+          detail: 'Todos los ejecutores están desactivados.',
         },
       ]);
     },
@@ -39,7 +40,7 @@ describe('critical blockers', () => {
       const state = executorSnapshot({ configurationStatus });
       expect(criticalBlockers(state)).toHaveLength(1);
       expect(criticalBlockers(state)[0].id).toBe(configurationStatus);
-      expect(criticalBlockers(state)[0].text).toMatch(/no se lanza nada|executors recover/);
+      expect(criticalBlockers(state)[0].detail).toMatch(/no es válida|executors recover/);
     },
   );
 });

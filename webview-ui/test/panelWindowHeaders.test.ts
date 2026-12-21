@@ -105,7 +105,7 @@ it.each(PANEL_TABS)(
     );
     // The dock is the only panel navigation; the window carries no duplicate tabs.
     expect(html).toContain(`data-panel="${id}"`);
-    expect(html).toContain(`<span class="min-w-0 flex-1">${label}</span>`);
+    expect(html).toContain(`<span class="window-name">${label}</span>`);
     expect(html).not.toContain('role="tab"');
     expect(html.match(/aria-label="Cerrar ventana"/g)).toHaveLength(1);
     if (id === 'backlog') expect(content).toContain('Te necesitan');

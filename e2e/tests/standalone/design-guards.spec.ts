@@ -73,7 +73,7 @@ test.describe('Design guards (SA-151)', () => {
         const guide = page.getByRole('region', { name: 'Guía del proyecto' });
         await expect(guide).toBeVisible();
         await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-        await expect(banner).toContainText('todos los ejecutores están desactivados');
+        await expect(banner).toContainText('Todos los ejecutores están desactivados');
         const action = banner.getByRole('button', { name: 'Ver ejecutores', exact: true });
         await expect(action).toBeVisible();
         const [buttonBox, dockBox] = await Promise.all([
@@ -96,7 +96,7 @@ test.describe('Design guards (SA-151)', () => {
           .getByRole('button', { name: 'Te necesita', exact: true });
         await inbox.click();
         const panel = page.getByTestId('inbox-panel');
-        await panel.getByRole('button', { name: 'Ver ejecutores', exact: true }).click();
+        await panel.getByRole('button', { name: /Ver ejecutores$/ }).click();
         await expect(hud.locator('.hud-executors')).toBeFocused();
         await toggle.click();
         if (await panel.isVisible()) await inbox.click();

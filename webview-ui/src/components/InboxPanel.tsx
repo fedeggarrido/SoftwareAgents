@@ -1,6 +1,20 @@
+import type { StatusDefinition } from '../constants.js';
 import { es } from '../i18n/es.js';
 import type { InboxAction, InboxEntry } from '../office/ownerInbox.js';
+import { DockIcon } from './DockIcon.js';
 import { Button } from './ui/Button.js';
+import { NoticeIcon } from './ui/NoticeIcon.js';
+
+const KIND_ICONS: Readonly<Record<InboxEntry['kind'], Pick<StatusDefinition, 'icon' | 'tone'>>> = {
+  blocker: { icon: 'stop', tone: 'error' },
+  urgentDecision: { icon: 'attention', tone: 'error' },
+  decision: { icon: 'attention', tone: 'attention' },
+  approval: { icon: 'attention', tone: 'attention' },
+  failedTask: { icon: 'stop', tone: 'error' },
+  review: { icon: 'clock', tone: 'attention' },
+  task: { icon: 'clock', tone: 'attention' },
+  meeting: { icon: 'clock', tone: 'attention' },
+};
 
 interface InboxPanelProps {
   entries: readonly InboxEntry[];
@@ -14,7 +28,7 @@ export function InboxPanel({ entries, onAct, onOpenDecisions }: InboxPanelProps)
   const copy = es.inbox;
   return (
     <section
-      className="read-only-panel inbox-panel p-10 flex flex-col gap-8"
+      className="read-only-panel inbox-panel"
       data-testid="inbox-panel"
       role="region"
       aria-label={copy.title}
@@ -25,20 +39,23 @@ export function InboxPanel({ entries, onAct, onOpenDecisions }: InboxPanelProps)
           <p className="text-text-muted">{copy.covers}</p>
         </div>
       ) : (
-        <ol className="inbox-list">
+        <ol className="panel-list">
           {entries.map((entry) => (
-            <li key={entry.id} className="inbox-entry" data-testid="inbox-entry">
-              <span className="inbox-kind">{entry.kindLabel}</span>
-              <p>{entry.title}</p>
-              {entry.detail && <p className="text-text-muted">{entry.detail}</p>}
-              <Button size="sm" variant="secondary" onClick={() => onAct(entry.action)}>
-                {copy.actions[entry.action.kind]}
-              </Button>
+            <li key={entry.id} data-testid="inbox-entry">
+              <button type="button" className="inbox-entry" onClick={() => onAct(entry.action)}>
+                <NoticeIcon {...KIND_ICONS[entry.kind]} />
+                <span className="inbox-text">
+                  <strong>{entry.title}</strong>
+                  <span>{[copy.kinds[entry.kind], entry.detail].filter(Boolean).join(' · ')}</span>
+                </span>
+                <span className="sr-only">{copy.actions[entry.action.kind]}</span>
+                <DockIcon name="forward" />
+              </button>
             </li>
           ))}
         </ol>
       )}
-      <Button size="sm" variant="ghost" onClick={onOpenDecisions}>
+      <Button variant="ghost" className="panel-more" onClick={onOpenDecisions}>
         {copy.allDecisions}
       </Button>
     </section>

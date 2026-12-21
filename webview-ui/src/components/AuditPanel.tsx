@@ -74,7 +74,7 @@ export function AuditPanel({
       role="region"
       aria-label="Auditoría"
       data-testid="audit-panel"
-      className="read-only-panel p-10 flex flex-col gap-8"
+      className="read-only-panel"
     >
       <PanelHeading hosted={hosted} title="Auditoría" onClose={onClose} />
       <p>{AUDIT_EXPLANATION}</p>
@@ -168,7 +168,7 @@ export function AuditPanel({
             return (
               <article
                 key={`${store.requestId}:${entry.line}`}
-                className="bg-bg-dark border-2 border-border p-8 text-xs break-words"
+                className="panel-card text-xs break-words"
               >
                 <p title={date?.utc}>{auditSentence(entry)}</p>
                 <details>

@@ -34,7 +34,7 @@ export function OpportunityAnswer({
       <section
         aria-label={copy.title}
         data-testid="opportunity-answer"
-        className="opportunity-answer"
+        className="opportunity-answer panel-card"
       >
         <h4>{copy.title}</h4>
         <StatusChip state={`answer_${answer.choice}`} />
@@ -53,7 +53,7 @@ export function OpportunityAnswer({
     <section
       aria-label={copy.title}
       data-testid="opportunity-answer"
-      className="opportunity-answer"
+      className="opportunity-answer panel-card"
     >
       <h4>{copy.title}</h4>
       {!writable && <p>{copy.readOnly}</p>}

@@ -1,37 +1,48 @@
 import { useId } from 'react';
 
+import { es } from '../../i18n/es.js';
+
 interface CheckboxProps {
   checked: boolean;
   onChange: () => void;
   label: string;
   help?: string;
-  className?: string;
+  /** Long explanation, one tap away. It still describes the control to a screen reader. */
+  more?: { title: string; text: string };
 }
 
-export function Checkbox({ checked, onChange, label, help, className = '' }: CheckboxProps) {
-  const helpId = useId();
+/** A settings row with an on/off switch at its end. */
+export function Checkbox({ checked, onChange, label, help, more }: CheckboxProps) {
+  const id = useId();
+  const described = [help && `${id}-help`, more && `${id}-more`].filter(Boolean).join(' ');
   return (
-    <button
-      onClick={onChange}
-      role="checkbox"
-      aria-checked={checked}
-      aria-label={label}
-      aria-describedby={help ? helpId : undefined}
-      className={`flex items-center justify-between w-full py-6 px-10 bg-transparent border-none rounded-none cursor-pointer text-left hover:bg-btn-bg ${className}`}
-    >
-      <span>
-        {label}
-        {help && (
-          <span id={helpId} className="setting-help">
-            {help}
-          </span>
-        )}
-      </span>
-      <span
-        className={`w-14 h-14 border-2 border-white/50 rounded-none shrink-0 flex items-center justify-center text-2xs pl-1.5 pb-4 leading-none text-white ${checked ? 'bg-accent' : 'bg-transparent'}`}
+    <div className="setting-item">
+      <button
+        type="button"
+        onClick={onChange}
+        role="checkbox"
+        aria-checked={checked}
+        aria-label={label}
+        aria-describedby={described || undefined}
+        className="setting-row"
       >
-        {checked ? 'x' : ''}
-      </span>
-    </button>
+        <span className="setting-text">
+          {label}
+          {help && (
+            <span id={`${id}-help`} className="setting-help">
+              {help}
+            </span>
+          )}
+        </span>
+        <span className="setting-state">{checked ? es.settings.on : es.settings.off}</span>
+        <span className="setting-switch" aria-hidden="true" />
+      </button>
+      {more && (
+        <details className="setting-more">
+          <summary>{more.title}</summary>
+          <p id={`${id}-more`}>{more.text}</p>
+        </details>
+      )}
+    </div>
   );
 }

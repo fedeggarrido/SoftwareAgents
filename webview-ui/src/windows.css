@@ -1,0 +1,468 @@
+/* Window frame and the pieces every panel is built from (SA-182).
+   Depth comes from lighter surfaces and space; borders only where something is editable. */
+.panel-window,
+.modal-window,
+.pixel-panel,
+.agent-card {
+  background: var(--surface-window);
+  border: 0;
+  /* Outline drawn as four shadows: the corners stay empty, like a drawn pixel frame. */
+  box-shadow:
+    0 -2px 0 var(--outline),
+    0 2px 0 var(--outline),
+    -2px 0 0 var(--outline),
+    2px 0 0 var(--outline),
+    0 12px 32px rgb(0 0 0 / 45%);
+}
+.panel-window {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.panel-window[hidden] {
+  display: none;
+}
+.panel-window-title,
+.modal-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  background: var(--surface-title);
+  box-shadow: inset 0 2px 0 var(--edge-light);
+}
+.panel-window-title {
+  min-height: var(--panel-title-height);
+  padding-inline: var(--space-4) var(--space-1);
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+}
+.window-name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--window-title-size);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.panel-window-title > svg {
+  flex-shrink: 0;
+  color: var(--color-accent-bright);
+}
+.panel-window button,
+.panel-window-title button {
+  min-height: var(--control-target);
+  min-width: var(--control-target);
+}
+.panel-window-title .pixel-button,
+.modal-title .pixel-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.panel-window :focus-visible {
+  outline: var(--window-border) solid var(--color-text);
+  outline-offset: var(--window-focus-offset);
+}
+.panel-window-content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-color: var(--color-border) transparent;
+}
+.panel-window-help {
+  margin: 0;
+  padding: var(--space-3) var(--space-5);
+  background: var(--surface-sunken);
+  color: var(--color-text-muted);
+  font-size: var(--reading-size);
+  line-height: 1.4;
+}
+.panel-window-resize {
+  position: absolute;
+  touch-action: none;
+}
+.panel-window-resize-n,
+.panel-window-resize-s {
+  left: var(--window-resize-corner);
+  right: var(--window-resize-corner);
+  height: var(--window-resize-edge);
+  cursor: ns-resize;
+}
+.panel-window-resize-n {
+  top: 0;
+}
+.panel-window-resize-s {
+  bottom: 0;
+}
+.panel-window-resize-e,
+.panel-window-resize-w {
+  top: var(--window-resize-corner);
+  bottom: var(--window-resize-corner);
+  width: var(--window-resize-edge);
+  cursor: ew-resize;
+}
+.panel-window-resize-e {
+  right: 0;
+}
+.panel-window-resize-w {
+  left: 0;
+}
+.panel-window-resize-ne,
+.panel-window-resize-se,
+.panel-window-resize-sw,
+.panel-window-resize-nw {
+  width: var(--window-resize-corner);
+  height: var(--window-resize-corner);
+}
+.panel-window-resize-ne,
+.panel-window-resize-nw {
+  top: 0;
+}
+.panel-window-resize-se,
+.panel-window-resize-sw {
+  bottom: 0;
+}
+.panel-window-resize-ne,
+.panel-window-resize-se {
+  right: 0;
+}
+.panel-window-resize-nw,
+.panel-window-resize-sw {
+  left: 0;
+}
+.panel-window-resize-ne,
+.panel-window-resize-sw {
+  cursor: nesw-resize;
+}
+.panel-window-resize-nw,
+.panel-window-resize-se {
+  cursor: nwse-resize;
+}
+.panel-window-mobile {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+}
+.panel-window-mobile .panel-window-title {
+  cursor: default;
+  touch-action: auto;
+}
+
+/* ── Dialogs ── */
+.modal-window {
+  min-width: min(320px, calc(100vw - 2 * var(--space-4)));
+}
+.modal-title {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  justify-content: space-between;
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+}
+.modal-window:not(.feature-plan-dialog) > :not(.modal-title) {
+  margin: var(--space-4) var(--space-4) 0;
+}
+.modal-window:not(.feature-plan-dialog) > :last-child {
+  margin-bottom: var(--space-4);
+}
+
+/* ── Panel body ── */
+.panel-window .read-only-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5);
+}
+.read-only-panel p {
+  max-width: var(--measure);
+  text-wrap: pretty;
+}
+/* Quiet utilities sit beside the first block instead of opening an empty row. */
+.panel-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-block: calc(-1 * var(--space-4));
+}
+.panel-card {
+  padding: var(--space-4);
+  background: var(--surface-raised);
+}
+.panel-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.panel-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.panel-count {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+:is(.read-only-panel, .modal-window) :is(input:not([type='checkbox']), select, textarea) {
+  background: var(--surface-sunken);
+  border: var(--border-thin) solid var(--color-border);
+}
+
+/* What happened, then what to do about it. */
+.notice-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+}
+.notice-text strong {
+  color: var(--color-text);
+  font-size: var(--section-size);
+}
+
+/* Nothing to show yet, or not for this viewer: one message, one way out. */
+.panel-notice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3) var(--space-4);
+  align-items: start;
+}
+.panel-notice > .notice-icon {
+  grid-row: span 2;
+}
+.notice-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: var(--surface-hover);
+  color: var(--color-text-muted);
+}
+.notice-icon[data-tone='attention'] {
+  color: var(--tone-attention);
+}
+.notice-icon[data-tone='error'] {
+  color: var(--tone-error);
+}
+
+/* ── Rows: inbox, team, tasks ── */
+/* A list is one surface with hairlines. The whole row acts; the chevron marks where it goes. */
+.panel-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--surface-raised);
+}
+.panel-list > :not(:first-child) {
+  border-top: var(--border-thin) solid var(--line);
+}
+.inbox-entry {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: 72px;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+.inbox-entry:hover {
+  background: var(--surface-hover);
+}
+.inbox-entry:active {
+  background: var(--color-active-bg);
+}
+.inbox-entry > svg {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+}
+.inbox-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--color-text-muted);
+}
+.inbox-text strong {
+  color: var(--color-text);
+  font-size: var(--section-size);
+  font-weight: 600;
+}
+.panel-link {
+  min-height: 56px;
+  font-weight: 600;
+}
+.panel-link > span {
+  flex: 1;
+}
+.panel-more {
+  align-self: flex-start;
+  margin-left: calc(-1 * var(--space-4));
+}
+
+.backlog-card {
+  padding: var(--space-3) var(--space-4);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  align-items: start;
+  font-size: var(--reading-size);
+  line-height: var(--reading-line-height);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+.backlog-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.backlog-card:hover {
+  background: var(--surface-hover);
+}
+.backlog-card:active {
+  background: var(--color-active-bg);
+}
+.backlog-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+}
+.backlog-card-title {
+  flex: 1 1 12rem;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--section-size);
+  font-weight: 600;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.backlog-card-facts,
+.backlog-epic {
+  color: var(--color-text-muted);
+}
+.backlog-late {
+  color: var(--tone-attention);
+}
+
+/* Trabajo: one strip with the three answers, not three boxes. */
+.backlog-project {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.backlog-project a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-target);
+}
+.backlog-pulse {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0;
+}
+.backlog-stat {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+}
+.backlog-stat + .backlog-stat {
+  box-shadow: inset 2px 0 0 var(--surface-window);
+}
+.backlog-stat-value {
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.backlog-stat-label {
+  font-size: var(--reading-size);
+  color: var(--color-text-muted);
+}
+.backlog-stat-attention {
+  background: var(--color-active-bg);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+.backlog-stat-attention .backlog-stat-label {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.backlog-stat-attention:hover,
+.backlog-stat-attention:active {
+  background: var(--color-active-hover);
+}
+.backlog-epics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: var(--space-2) var(--space-5);
+}
+.backlog-epic progress,
+.epic-bar {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-top: var(--space-1);
+  appearance: none;
+  border: 0;
+  background: var(--surface-sunken);
+}
+.epic-bar::-webkit-progress-bar {
+  background: var(--surface-sunken);
+}
+.epic-bar::-webkit-progress-value {
+  background: var(--color-status-success);
+}
+.epic-bar::-moz-progress-bar {
+  background: var(--color-status-success);
+}
+.panel-fold > summary {
+  align-content: center;
+  font-size: var(--section-size);
+  font-weight: 700;
+  cursor: pointer;
+}
+.panel-fold > summary:hover,
+.panel-fold > summary:active {
+  color: var(--color-accent-bright);
+}
+
+@media (max-width: 640px) {
+  .panel-window .read-only-panel {
+    gap: var(--space-4);
+    padding: var(--space-4);
+  }
+  .backlog-stat {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: var(--space-3);
+  }
+}

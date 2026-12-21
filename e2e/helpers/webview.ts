@@ -433,8 +433,7 @@ async function setCheckbox(modal: Locator, label: string, checked: boolean): Pro
   const button = modal.getByRole('checkbox', { name: label, exact: true });
   await expect(button).toBeVisible({ timeout: WEBVIEW_TIMEOUT_MS });
 
-  const indicator = button.locator('span').last();
-  const isChecked = ((await indicator.textContent()) ?? '').trim().toLowerCase() === 'x';
+  const isChecked = (await button.getAttribute('aria-checked')) === 'true';
   if (isChecked !== checked) {
     await button.click();
   }
@@ -509,8 +508,7 @@ export async function getSettingChecked(frame: WebviewSurface, label: string): P
   const settingsModal = await openSettingsModal(frame);
   const button = settingsModal.getByRole('checkbox', { name: label, exact: true });
   await expect(button).toBeVisible({ timeout: WEBVIEW_TIMEOUT_MS });
-  const indicator = button.locator('span').last();
-  const checked = ((await indicator.textContent()) ?? '').trim().toLowerCase() === 'x';
+  const checked = (await button.getAttribute('aria-checked')) === 'true';
   await closeSettingsModal(settingsModal);
   return checked;
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import type { WorkflowStageId } from '../../../core/src/messages.js';
-import { BACKLOG_RECENT_TASKS, PHASE_COLORS, PRIORITY_COLORS } from '../constants.js';
+import { BACKLOG_RECENT_TASKS } from '../constants.js';
 import { es } from '../i18n/es.js';
 import { roleLabel } from '../i18n/roles.js';
 import {
@@ -16,21 +16,27 @@ import { backlogView } from '../office/backlogView.js';
 import type { BoardItem } from '../office/boardStore.js';
 import { featureTitle, useBoard } from '../office/boardStore.js';
 import { characterActivity, characterDisplayName } from '../office/characterActivity.js';
+import { taskLook } from '../office/characterLook.js';
 import { knownText, relativeTime } from '../office/displayText.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 import { officeAgents } from '../office/officeAgents.js';
 import { recentWork } from '../office/recentWork.js';
+import { statusPresentation } from '../office/statusPresentation.js';
 import { taskPrDescription, taskTitle } from '../office/taskDetailPresentation.js';
 import { getAgentRole, getProviderLabel } from '../office/toolUtils.js';
 import type { ToolActivity } from '../office/types.js';
 import { useProjectSummary } from '../office/useProjectSummary.js';
 import { workflowBacklog } from '../office/workflowBacklog.js';
 import { OfficeRecoveryActions } from './OfficeRecoveryActions.js';
+import { Portrait } from './Portrait.js';
 import { StatusChip } from './StatusChip.js';
 import { TaskDetail } from './TaskDetail.js';
 import { Button } from './ui/Button.js';
+import { NoticeIcon } from './ui/NoticeIcon.js';
 import { PanelHeading } from './ui/PanelHeading.js';
 import { WorkingNow } from './WorkingNow.js';
+
+const PRIORITIES: Readonly<Record<string, string>> = es.workingNow.priorities;
 
 function workStatus(
   item: BoardItem,
@@ -78,7 +84,9 @@ function Card({
   }, [focused]);
   const title = taskTitle(item);
   const status = item.owner && workStatus(item, board, officeState);
+  const look = taskLook(item, officeState.characters);
   const facts = [
+    knownText(PRIORITIES[item.priority ?? '']),
     title !== knownText(item.id) && knownText(item.id),
     item.owner && knownText(roleLabel(item.owner.worker)),
     item.lastEvent &&
@@ -89,59 +97,63 @@ function Card({
   return (
     <div
       className="backlog-card"
-      style={{ borderLeftColor: PRIORITY_COLORS[item.priority ?? ''] ?? undefined }}
       onClick={onOpen}
       ref={ref}
       tabIndex={-1}
       data-task-key={item.id}
       data-testid="backlog-card"
     >
-      <div className="backlog-card-head">
-        <button
-          type="button"
-          className="backlog-card-title"
-          onClick={(event) => {
-            event.stopPropagation();
-            onOpen();
-          }}
-        >
-          {title}
-        </button>
-        <StatusChip state={item.phase} />
-      </div>
-      {facts.length > 0 && <p className="backlog-card-facts">{facts.join(' · ')}</p>}
-      {status && (
-        <p style={{ color: item.owner?.stale ? PHASE_COLORS.BLOCKED : undefined }}>{status}</p>
+      {look ? (
+        <Portrait look={look} />
+      ) : (
+        <NoticeIcon icon={statusPresentation(item.phase).icon} tone="muted" />
       )}
-      {item.agentIds.length > 0 && (
-        <div className="flex gap-4 flex-wrap">
-          {item.agentIds.map((id) => {
-            const ch = officeState.characters.get(id);
-            if (!ch) return null;
-            const name = characterDisplayName(ch, getAgentRole(id)?.label, getProviderLabel(id));
-            return (
-              <Button
-                key={id}
-                size="sm"
-                variant="secondary"
-                aria-pressed
-                onClick={(ev) => {
-                  ev.stopPropagation();
-                  onFocusAgent(id);
-                }}
-                title="Ver al agente en la oficina"
-              >
-                {es.workingNow.seeAgent(name)}
-              </Button>
-            );
-          })}
+      <div className="backlog-card-body">
+        <div className="backlog-card-head">
+          <button
+            type="button"
+            className="backlog-card-title"
+            onClick={(event) => {
+              event.stopPropagation();
+              onOpen();
+            }}
+          >
+            {title}
+          </button>
+          <StatusChip state={item.phase} />
         </div>
-      )}
-      {item.prRef && (
-        <p className="backlog-card-facts" data-testid="task-pr-status">
-          {taskPrDescription(item)}
-        </p>
-      )}
+        {facts.length > 0 && <p className="backlog-card-facts">{facts.join(' · ')}</p>}
+        {status && <p className={item.owner?.stale ? 'backlog-late' : undefined}>{status}</p>}
+        {item.agentIds.length > 0 && (
+          <div className="flex gap-4 flex-wrap">
+            {item.agentIds.map((id) => {
+              const ch = officeState.characters.get(id);
+              if (!ch) return null;
+              const name = characterDisplayName(ch, getAgentRole(id)?.label, getProviderLabel(id));
+              return (
+                <Button
+                  key={id}
+                  size="sm"
+                  variant="secondary"
+                  aria-pressed
+                  onClick={(ev) => {
+                    ev.stopPropagation();
+                    onFocusAgent(id);
+                  }}
+                  title="Ver al agente en la oficina"
+                >
+                  {es.workingNow.seeAgent(name)}
+                </Button>
+              );
+            })}
+          </div>
+        )}
+        {item.prRef && (
+          <p className="backlog-card-facts" data-testid="task-pr-status">
+            {taskPrDescription(item)}
+          </p>
+        )}
+      </div>
     </div>
   );
 }
@@ -227,7 +239,7 @@ export function BacklogPanel({
   if (selected && board)
     return (
       <div
-        className="read-only-panel p-8 flex flex-col gap-8"
+        className="read-only-panel"
         data-testid="backlog-panel"
         role="region"
         aria-label={es.common.backlog}
@@ -237,6 +249,7 @@ export function BacklogPanel({
           key={`${board.projectId}-${selected.id}`}
           item={selected}
           board={board}
+          characters={officeState.characters}
           onSelectTask={setSelectedTask}
           onBack={() => {
             setReturnFocus(selected.id);
@@ -246,9 +259,19 @@ export function BacklogPanel({
       </div>
     );
 
+  const team = !workflowStage && (
+    <WorkingNow
+      agents={officeAgents(officeState, agentTools, board)}
+      board={board}
+      now={now}
+      teamRequests={teamRequests}
+      onFocusAgent={onFocusAgent}
+    />
+  );
+
   return (
     <div
-      className="read-only-panel p-8 flex flex-col gap-8"
+      className="read-only-panel"
       data-testid="backlog-panel"
       role="region"
       aria-label={es.common.backlog}
@@ -269,10 +292,6 @@ export function BacklogPanel({
           )}
         </div>
       )}
-      <p>
-        Consulta las tareas y sus decisiones pendientes. Abre una tarea para ver el detalle o pedir
-        un cambio.
-      </p>
       {board && (
         <div className="backlog-project">
           <span>{knownText(board.project)}</span>
@@ -297,19 +316,10 @@ export function BacklogPanel({
         </div>
       )}
 
-      {!workflowStage && (
-        <WorkingNow
-          agents={officeAgents(officeState, agentTools, board)}
-          board={board}
-          now={now}
-          teamRequests={teamRequests}
-          onFocusAgent={onFocusAgent}
-        />
-      )}
-
+      {!board?.sources.board && team}
       {board?.sources.board && (
         <>
-          <div className="backlog-pulse" data-testid="backlog-pulse">
+          <div className="backlog-pulse panel-card" data-testid="backlog-pulse">
             <div className="backlog-stat">
               <span className="backlog-stat-value">{pulse.inProgress}</span>
               <span className="backlog-stat-label">En curso</span>
@@ -335,6 +345,7 @@ export function BacklogPanel({
               <span className="backlog-stat-label">Bloqueadas</span>
             </div>
           </div>
+          {team}
           {!board.sources.workStore && (
             <div className="ui-info text-text-muted">
               Coordinación:{' '}
@@ -361,12 +372,18 @@ export function BacklogPanel({
                 <span key={epic} className="backlog-epic">
                   {(epic !== '?' && knownText(featureTitle(epic))) || 'Sin funcionalidad asociada'}:{' '}
                   {count.done}/{count.total} hechas
+                  <progress
+                    className="epic-bar"
+                    value={count.done}
+                    max={count.total}
+                    aria-hidden="true"
+                  />
                 </span>
               ))}
             </div>
           )}
 
-          <div className="flex flex-col gap-8">
+          <div className="panel-section backlog-groups">
             {groups.map((g) => {
               const cards = g.items.map((item) => (
                 <Card
@@ -380,37 +397,41 @@ export function BacklogPanel({
                   officeState={officeState}
                 />
               ));
-              const heading = `${g.label} · ${g.items.length}`;
+
               if (FOLDED_GROUPS.has(g.id))
                 return (
                   <details
                     key={g.id}
-                    className="flex flex-col gap-4"
+                    className="panel-fold"
                     open={unfolded.has(g.id) || workflowStage !== null}
                     onToggle={(e) => setFold(g.id, e.currentTarget.open)}
                   >
-                    <summary className="text-sm cursor-pointer">{heading}</summary>
-                    <div className="flex flex-col gap-4 mt-4">{cards}</div>
+                    <summary>
+                      {g.label} · {g.items.length}
+                    </summary>
+                    <div className="panel-list">{cards}</div>
                   </details>
                 );
               return (
                 <section
                   key={g.id}
-                  className="flex flex-col gap-4"
+                  className="panel-section"
                   ref={g.id === 'needsYou' ? needsYouRef : undefined}
                   aria-label={g.label}
                 >
-                  <h3 className="text-sm">{heading}</h3>
-                  {cards}
+                  <h3>
+                    {g.label} <span className="panel-count">· {g.items.length}</span>
+                  </h3>
+                  <div className="panel-list">{cards}</div>
                 </section>
               );
             })}
           </div>
 
           {recent.length > 0 && !workflowStage && (
-            <div className="border-t-2 border-border pt-6 flex flex-col gap-4">
-              <h3 className="text-sm">{es.workingNow.recent}</h3>
-              <ul className="work-rows" data-testid="recent-work">
+            <div className="panel-section">
+              <h3>{es.workingNow.recent}</h3>
+              <ul className="panel-list" data-testid="recent-work">
                 {recent.map(({ item, at }) => (
                   <li key={item.id}>
                     <button
@@ -418,6 +439,7 @@ export function BacklogPanel({
                       className="work-row"
                       onClick={() => setSelectedTask(item.id)}
                     >
+                      <NoticeIcon icon={statusPresentation(item.phase).icon} tone="muted" />
                       <strong>{taskTitle(item)}</strong>
                       <StatusChip state={item.phase} />
                       <span className="work-row-detail">

@@ -19,7 +19,7 @@ export interface InboxEntry {
   id: string;
   /** Lower is more urgent. */
   rank: number;
-  kindLabel: string;
+  kind: keyof typeof es.inbox.kinds;
   title: string;
   detail?: string;
   action: InboxAction;
@@ -50,8 +50,9 @@ export function ownerInbox(sources: InboxSources): InboxEntry[] {
     entries.push({
       id: `blocker:${blocker.id}`,
       rank: RANK.blocker,
-      kindLabel: copy.kinds.blocker,
-      title: blocker.text,
+      kind: 'blocker',
+      title: blocker.title,
+      detail: blocker.detail,
       action: { kind: 'executors' },
     });
   for (const decision of sources.decisions ?? []) {
@@ -60,7 +61,7 @@ export function ownerInbox(sources: InboxSources): InboxEntry[] {
     entries.push({
       id: `decision:${decision.id}`,
       rank: urgent ? RANK.urgentDecision : RANK.decision,
-      kindLabel: urgent ? copy.kinds.urgentDecision : copy.kinds.decision,
+      kind: urgent ? 'urgentDecision' : 'decision',
       title: decision.question,
       detail: decision.blocks?.length ? copy.blocks(decision.blocks.join(', ')) : undefined,
       action: { kind: 'decision' },
@@ -70,7 +71,7 @@ export function ownerInbox(sources: InboxSources): InboxEntry[] {
     entries.push({
       id: `agent:${agent.id}`,
       rank: RANK.approval,
-      kindLabel: copy.kinds.approval,
+      kind: 'approval',
       title: copy.approvalTitle(agent.name),
       detail: copy.approvalDetail,
       action: { kind: 'agent', agentId: agent.id },
@@ -87,9 +88,9 @@ export function ownerInbox(sources: InboxSources): InboxEntry[] {
     entries.push({
       id: `task:${item.id}`,
       rank: failed ? RANK.failedTask : RANK.task,
-      kindLabel:
-        copy.kinds[failed ? 'failedTask' : item.phase === 'AWAITING_REVIEW' ? 'review' : 'task'],
-      title: [...new Set([item.title, item.id])].join(' · '),
+      kind: failed ? 'failedTask' : item.phase === 'AWAITING_REVIEW' ? 'review' : 'task',
+      title: item.title,
+      detail: item.title === item.id ? undefined : item.id,
       action: { kind: 'task', taskKey: item.id },
     });
   }
@@ -97,7 +98,7 @@ export function ownerInbox(sources: InboxSources): InboxEntry[] {
     entries.push({
       id: 'meeting',
       rank: RANK.meeting,
-      kindLabel: copy.kinds.meeting,
+      kind: 'meeting',
       title: sources.meetingNeedsOwner.topic,
       action: { kind: 'meeting' },
     });

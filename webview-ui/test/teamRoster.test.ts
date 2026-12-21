@@ -41,6 +41,7 @@ const agent = (role: string): OfficeAgent => ({
   name: 'Ada',
   activity: 'Trabajando',
   state: 'working',
+  look: { palette: 0, hueShift: 0 },
   team: true,
   role,
 });

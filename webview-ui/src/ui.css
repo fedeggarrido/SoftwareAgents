@@ -82,19 +82,6 @@
   max-height: 90dvh;
   overflow-y: auto;
 }
-.setting-help {
-  display: block;
-  font-family: var(--font-reading);
-  font-size: var(--reading-size);
-  line-height: var(--reading-line-height);
-  color: var(--color-text-muted);
-}
-.text-size-setting {
-  padding: var(--space-3);
-}
-.text-size-setting button + button {
-  margin-left: var(--space-2);
-}
 .character-hover-label {
   display: flex;
   align-items: center;
@@ -119,58 +106,10 @@
   border: var(--border-thin) solid currentColor;
   padding-inline: var(--space-1);
 }
-.status-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-thin) solid currentColor;
-  border-radius: var(--radius);
-  font-family: var(--font-reading);
-  font-size: var(--reading-size);
-  line-height: var(--reading-line-height);
-}
-.status-chip svg {
-  flex-shrink: 0;
-}
-.status-chip[data-tone='active'] {
-  color: var(--color-status-active);
-}
-.status-chip[data-tone='attention'] {
-  color: var(--color-warning);
-}
-.status-chip[data-tone='success'] {
-  color: var(--color-status-success);
-}
-.status-chip[data-tone='error'] {
-  color: var(--color-error-border);
-}
-.status-chip[data-tone='muted'] {
-  color: var(--color-text-muted);
-}
 button,
 summary,
 select {
   min-height: var(--control-target);
-}
-button {
-  font-family: var(--font-pixel);
-  font-size: 16px;
-  border-radius: var(--radius);
-}
-h1,
-h2,
-h3,
-h4,
-.pixel-title,
-.panel-window-title {
-  font-family: var(--font-pixel);
-  line-height: var(--reading-line-height);
-}
-h2,
-h3,
-h4 {
-  font-size: 24px;
 }
 :where(p, li, dd, dt) {
   font-size: var(--reading-size);
@@ -203,45 +142,6 @@ button:disabled {
   color: var(--color-text-muted);
   cursor: not-allowed;
 }
-button:active:not(:disabled) {
-  translate: 0 var(--border-thin);
-}
-.pixel-button {
-  border: var(--border-thick) solid transparent;
-  border-radius: var(--radius);
-  padding: var(--space-2) var(--space-3);
-  cursor: pointer;
-}
-.pixel-button-primary,
-.dock-primary {
-  background: var(--color-accent);
-  color: var(--color-text);
-}
-.pixel-button-primary:hover:not(:disabled) {
-  background: var(--color-accent-bright);
-  color: var(--color-bg-dark);
-}
-.pixel-button-secondary {
-  /* Outlined, so it never reads as the filled primary action. */
-  border-color: var(--color-border);
-  background: var(--color-btn-bg);
-  color: var(--color-text);
-}
-.pixel-button-secondary:hover:not(:disabled) {
-  background: var(--color-btn-hover);
-}
-.pixel-button[aria-pressed='true'] {
-  border-color: var(--color-text-muted);
-  background: var(--color-active-bg);
-}
-.pixel-button-ghost {
-  background: transparent;
-  color: var(--color-text-muted);
-}
-.pixel-button-ghost:hover:not(:disabled) {
-  background: var(--color-btn-hover);
-  color: var(--color-text);
-}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -263,76 +163,6 @@ button:active:not(:disabled) {
    belong to the office and stay under it instead of covering the sheet's header. */
 body:has(.panel-window-mobile:not([hidden])) .office-notices {
   z-index: var(--z-office);
-}
-
-/* Trabajo panel (SA-152): project line and three equal stat tiles. The number uses the
-   pixel font; the label stays in the reading font. Only «Te necesitan» with work waiting
-   is interactive and gets the accent edge. */
-.backlog-project {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-.backlog-pulse {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-2);
-}
-.backlog-stat {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
-  min-height: 44px;
-  padding: var(--space-2) var(--space-3);
-  background: var(--color-bg-dark);
-  border: 2px solid var(--color-border);
-  color: var(--color-text);
-  font: inherit;
-  text-align: left;
-}
-.backlog-stat-value {
-  font-family: var(--font-pixel);
-  /* The pixel face draws digits small for its nominal size; 40px reads like a 20px number. */
-  font-size: 40px;
-  line-height: 1;
-}
-.backlog-stat-label {
-  font-size: 14px;
-  color: var(--color-text-muted);
-}
-.backlog-stat-attention {
-  border-color: var(--color-accent-bright);
-  cursor: pointer;
-  transition: background-color var(--duration-fast) var(--ease-out);
-}
-.backlog-stat-attention .backlog-stat-label {
-  color: var(--color-text);
-}
-@media (hover: hover) {
-  .backlog-stat-attention:hover {
-    background: var(--color-btn-hover);
-  }
-}
-.backlog-stat-attention:focus-visible {
-  outline: 2px solid var(--color-accent-bright);
-  outline-offset: 2px;
-}
-.backlog-stat-attention:active {
-  background: var(--color-btn-hover);
-}
-
-.backlog-epics {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.backlog-epic {
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-border);
-  color: var(--color-text-muted);
 }
 
 /* Project HUD (SA-152): reading font for the name and the shared pulse numbers. */
@@ -395,9 +225,8 @@ body:has(.panel-window-mobile:not([hidden])) .office-notices {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2);
-  border: var(--border-thin) solid var(--color-warning);
-  background: var(--color-bg-dark);
+  padding: var(--space-3);
+  background: var(--surface-raised);
   font-family: var(--font-reading);
   font-size: var(--reading-size);
   line-height: var(--reading-line-height);
@@ -605,15 +434,6 @@ body:has(.critical-blocker) .office-notices {
 }
 
 /* Settings keep reading text distinct from the pixel control labels. */
-.settings-dialog section + section {
-  border-top: var(--border-thin) solid var(--color-border);
-  margin-top: var(--space-3);
-  padding-top: var(--space-3);
-}
-.settings-dialog h2 {
-  padding-inline: var(--space-3);
-  font-size: 20px;
-}
 .settings-dialog p,
 .settings-dialog input,
 .settings-dialog summary {
@@ -670,8 +490,8 @@ body:has(.dock-editing) .editor-toolbar {
   overflow-wrap: anywhere;
 }
 .decision-review {
-  padding: var(--space-3);
-  border: var(--border-thick) solid var(--color-warning);
+  padding: var(--space-4);
+  background: var(--color-active-bg);
 }
 .decision-review > * + * {
   margin-top: var(--space-2);
@@ -844,8 +664,8 @@ body:has(.dock-urgent-notice) [role='dialog'][aria-modal='true']:not(.dock-sheet
   overflow-wrap: anywhere;
 }
 .meeting-intervention {
-  border: var(--border-thin) solid var(--color-border);
-  padding: var(--space-3);
+  background: var(--surface-raised);
+  padding: var(--space-4);
 }
 .meeting-intervention > * + *,
 .meeting-lines > li + li {
@@ -945,27 +765,6 @@ body:has(.dock-urgent-notice) [role='dialog'][aria-modal='true']:not(.dock-sheet
   color: var(--color-text);
 }
 
-/* Owner inbox (SA-132). */
-.inbox-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.inbox-entry {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-2);
-  border: var(--border-thin) solid var(--color-border);
-}
-.inbox-entry > button {
-  justify-self: start;
-}
-.inbox-kind {
-  font-size: var(--reading-size);
-  font-weight: 700;
-  color: var(--color-text-muted);
-}
-
 /* Office at a glance (SA-131): who needs you stands out by shape and text, idle recedes. */
 .agent-label[data-activity='needs_you'] .character-hover-label {
   border-color: var(--color-warning);
@@ -996,17 +795,6 @@ body:has(.dock-urgent-notice) [role='dialog'][aria-modal='true']:not(.dock-sheet
 }
 .intro-guide footer {
   flex-wrap: wrap;
-}
-.panel-window-help {
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border-bottom: var(--border-thin) solid var(--color-border);
-  font-size: var(--reading-size);
-  line-height: 1.4;
-}
-.panel-window-title button {
-  min-width: var(--control-target);
-  min-height: var(--control-target);
 }
 /* Hover-only labels: a collapsed label shows just the «!» of a pending need. */
 .agent-label[data-collapsed] .character-hover-label {

@@ -1,63 +1,49 @@
-.working-now {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.work-rows {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+.team-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: var(--space-4) var(--space-5);
+  margin: var(--space-3) 0 0;
   padding: 0;
-  margin: 0;
   list-style: none;
 }
 .work-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--space-1) var(--space-2);
+  align-content: start;
+  gap: var(--space-1) var(--space-3);
   width: 100%;
   min-height: 44px;
-  padding: var(--space-2);
-  border: var(--border-thin) solid var(--color-border);
-  background: var(--color-bg-dark);
   color: var(--color-text);
   font-family: var(--font-reading);
   font-size: var(--reading-size);
+  font-weight: 400;
   line-height: var(--reading-line-height);
   text-align: left;
   overflow-wrap: anywhere;
-  cursor: pointer;
 }
-.working-now summary {
-  min-height: 44px;
-  line-height: 44px;
-  cursor: pointer;
-}
-.working-now summary:hover {
-  color: var(--color-accent-bright);
-}
-.working-now summary:focus-visible {
-  outline: 2px solid var(--color-accent-bright);
-}
-.work-row-static {
-  cursor: default;
-}
-.team-label .agent-name {
-  color: var(--color-text-muted);
-}
-.work-row:not(.work-row-static):hover {
-  background: var(--color-btn-hover);
-}
-.work-row:not(.work-row-static):active {
-  border-color: var(--color-accent-bright);
-}
-.work-row:focus-visible {
-  outline: 2px solid var(--color-accent-bright);
-  outline-offset: 2px;
+.work-row > .portrait {
+  grid-row: 1 / span 3;
+  align-self: start;
 }
 .work-row-detail {
-  grid-column: 1 / -1;
+  grid-column: 2 / -1;
+  color: var(--color-text-muted);
+}
+button.work-row {
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+button.work-row:hover {
+  background: var(--surface-hover);
+}
+button.work-row:active {
+  background: var(--color-active-bg);
+}
+.team-label .agent-name {
   color: var(--color-text-muted);
 }
 /* On a phone eight names cover the office; a tap on any of them opens the team. */

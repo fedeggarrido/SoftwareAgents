@@ -8,6 +8,7 @@ import { build } from 'vite';
 import { expect, it } from 'vitest';
 
 import {
+  PANEL_WINDOW_DEFAULT_WIDTH_PX,
   PANEL_WINDOW_MIN_HEIGHT_PX,
   PANEL_WINDOW_MIN_WIDTH_PX,
   PANEL_WINDOW_MOVE_STEP_PX,
@@ -198,7 +199,7 @@ async function expectCriticalBlockers(page: Page) {
     await banner.waitFor();
     expect(await toggle.getAttribute('aria-expanded')).toBe('false');
     expect(await banner.getByRole('status').textContent()).toContain(
-      'Nuevas tareas bloqueadas: todos los ejecutores están desactivados.',
+      'Todos los ejecutores están desactivados.',
     );
     expect(await banner.locator('svg').count()).toBe(1);
     expect(await hud.getByTestId('executor-panel').count()).toBe(0);
@@ -922,6 +923,9 @@ it('uses one movable office window at 390/1024/1440px, with modal-first Escape a
       expect(await page.getByRole('dialog').count()).toBe(0);
       expect(await windowPanel.count()).toBe(1);
 
+      // Room to move: a window that overlaps the dock is put back above it when reopened.
+      await page.setViewportSize({ width: 1440, height: 1100 });
+      await page.getByRole('button', { name: 'Restablecer posición', exact: true }).click();
       const title = page.locator('.panel-window-title');
       const before = (await windowPanel.boundingBox())!;
       const titleBox = (await title.boundingBox())!;
@@ -1054,7 +1058,7 @@ it('uses one movable office window at 390/1024/1440px, with modal-first Escape a
       await page.getByRole('button', { name: 'Trabajo pendiente', exact: true }).click();
       const box = (await page.locator('[data-testid="panel-window"]:visible').boundingBox())!;
       expect(box.x).toBe(64);
-      expect(box.width).toBe(720);
+      expect(box.width).toBe(PANEL_WINDOW_DEFAULT_WIDTH_PX);
       await page.locator('.panel-window-title').focus();
       await page.keyboard.press('ArrowRight');
       expect((await page.locator('[data-testid="panel-window"]:visible').boundingBox())!.x).toBe(

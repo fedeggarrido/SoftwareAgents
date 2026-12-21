@@ -9,6 +9,14 @@
 .layer-notices {
   z-index: var(--z-notices);
 }
+/* The stack only holds notices: its empty area must not swallow clicks meant for the office
+   or the editor below it. */
+.office-notices {
+  pointer-events: none;
+}
+.office-notices > * {
+  pointer-events: auto;
+}
 .office-shell {
   display: flex;
   flex-direction: column;
@@ -650,10 +658,6 @@ body:has(.dock-urgent-notice) [role='dialog'][aria-modal='true']:not(.dock-sheet
 }
 .office-notices button:focus-visible {
   outline: var(--border-thick) solid var(--color-text);
-}
-
-.office-panel-hud .office-notices {
-  pointer-events: auto;
 }
 
 /* Meetings read like the decisions they can lead to. */

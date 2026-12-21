@@ -252,6 +252,7 @@ export function SettingsModal({
         <div className="setting-list">
           <p className="setting-block" role="status">
             {access.explanation}
+            {access.details && <span className="setting-help">{access.details}</span>}
           </p>
           {isBrowserRuntime && officeAccess?.persistent === false && (
             <p className="setting-block" role="alert">

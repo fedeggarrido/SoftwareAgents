@@ -65,8 +65,7 @@ export async function runDesignCommand(
   options: DesignCommandOptions = {},
 ): Promise<void> {
   if (!(argv[0] === 'review' && options.pipeline)) argv = await confirmHumanIngress(argv);
-  const usage =
-    'Usage: pixel-agents design review|direction [--views office,features,audit,backlog,hud] [--json] | apply-direction --decision <id> [--json]';
+  const usage = `Usage: pixel-agents design review|direction [--views ${DESIGN_VIEWS.join(',')}] [--json] | apply-direction --decision <id> [--json]`;
   const mode = argv[0];
   if (!['review', 'direction', 'apply-direction'].includes(mode)) throw new CliUsageError(usage);
   let decisionId: string | undefined;

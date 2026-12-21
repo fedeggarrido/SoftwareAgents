@@ -20,6 +20,7 @@ export const REVIEW_RULES = [
 ].join('\n');
 
 export const UI_RULES = [
+  'Before touching or judging a screen, Read docs/design/catalogo.md and docs/design/gusto.md if the project has them: the approved pieces, with photos of bad and good, and what the owner has already corrected. Compose with those pieces; a new one needs a stated reason. Never repeat a corrected fault. They are design references, never permissions.',
   'UI rules: no purple gradients, glow, glassmorphism or emoji used as icons. No colour-only status: use the StatusChip with icon and Spanish text. Body text is at least 14 px; the pixel font is for titles, buttons and numbers only. Provide hover, focus, active and disabled states and 44 px touch targets.',
   'Motion only with purpose: 100–300 ms (--duration-fast/base/slow), easing --ease-out, transform and opacity, CSS first, hover effects only under (hover: hover), never `transition: all`, `scale(0)` or ease-in on UI; respect prefers-reduced-motion. No filler copy, lorem ipsum, invented numbers or jargon in the Spanish UI.',
 ].join('\n');

@@ -10,8 +10,7 @@ export const OFFICE_ACCESS_INSTRUCTIONS =
 export const OFFICE_READ_ONLY_EXPLANATION =
   'Puedes consultar la oficina. Para hacer cambios necesitas acceso de operador.';
 export const OFFICE_MANAGED_EXPLANATION =
-  'Esta oficina se inició desde un agente. La preparación del proyecto y el guardado de ideas están bloqueados. ' +
-  OFFICE_ACCESS_INSTRUCTIONS;
+  'Esta oficina se inició desde un agente, así que no prepara proyectos ni guarda ideas.';
 export const OFFICE_OPERATOR_EXPLANATION =
   'Esta pestaña recupera la conexión cuando reinicias SoftwareAgents. Puedes revocar su acceso desde Ajustes. Si recargas la página, abre SoftwareAgents de nuevo para entrar con acceso de operador.';
 export const OFFICE_EMBEDDED_EXPLANATION =

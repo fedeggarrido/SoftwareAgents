@@ -6,16 +6,38 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 import type { DesignValidation } from '../../core/src/designReport.js';
-import type { BoardState, FeatureRow } from '../../core/src/messages.js';
+import type { BoardDecision, BoardState, FeatureRow } from '../../core/src/messages.js';
 import { buildAssetCache } from './assetReload.js';
-import type { CaptureInput, DesignEvidence } from './designCapture.js';
+import type { CaptureInput, DesignEvidence, DesignView } from './designCapture.js';
 import { waitForDesignCanvas } from './designCapture.js';
 import { contrastRatio } from './designer.js';
+import { LAYOUT_CHECK_SCRIPT } from './designLayoutChecks.js';
 
 const VIEW_LABELS = {
   features: 'Funcionalidades',
   audit: 'Auditoría',
   backlog: 'Trabajo pendiente',
+  inbox: 'Te necesita',
+  settings: 'Ajustes',
+};
+type Fixture = 'empty' | 'error' | 'populated';
+/** What each view is shown with. The last one is the fullest and gets the interaction shots. */
+const FIXTURES: Record<DesignView, readonly Fixture[]> = {
+  office: ['empty'],
+  features: ['empty', 'error', 'populated'],
+  audit: ['error', 'empty'],
+  backlog: ['empty', 'populated'],
+  inbox: ['populated'],
+  settings: ['populated'],
+  hud: ['empty'],
+};
+const DECISION: BoardDecision = {
+  id: 'design-demo-decision',
+  question: '¿Guardamos los planos en la nube?',
+  options: ['Sí, en la nube', 'No, solo en este ordenador'],
+  status: 'open',
+  urgency: 'medium',
+  blocks: ['FEAT-105-T05'],
 };
 const VIEWPORTS = [
   { width: 1440, height: 1000 },
@@ -40,7 +62,7 @@ export async function captureInHost(
     void app.close();
   };
   signal?.addEventListener('abort', cancel, { once: true });
-  let state: 'empty' | 'error' | 'populated' = 'empty';
+  let state: Fixture = 'empty';
   const featureFixture: FeatureRow = {
     key: 'FEAT-105',
     title: 'Dirección artística del espacio de trabajo',
@@ -131,15 +153,29 @@ export async function captureInHost(
                       agentIds: [],
                       size: 'M',
                     },
+                    {
+                      id: 'FEAT-105-T02',
+                      title: 'Revisar la paleta de colores de la oficina',
+                      phase: 'REVIEW',
+                      agentIds: [],
+                      size: 'S',
+                    },
+                    {
+                      id: 'FEAT-105-T04',
+                      title: 'Exportar el plano',
+                      phase: 'FAILED_FINAL',
+                      agentIds: [],
+                      size: 'S',
+                    },
                   ]
                 : [],
             recent: [],
             sources: { board: true, claims: true, progress: true },
             quota: { claude: quota('claude'), codex: quota('codex') },
             gate: [],
-            summary: { total: state === 'populated' ? 1 : 0, byPhase: {}, byEpic: {} },
+            summary: { total: state === 'populated' ? 3 : 0, byPhase: {}, byEpic: {} },
             waiting: [],
-            decisions: [],
+            decisions: state === 'populated' ? [DECISION] : [],
             generatedAt: Date.now(),
           } satisfies BoardState);
         } else if (msg.type === 'requestFeatures') {
@@ -182,13 +218,7 @@ export async function captureInHost(
     for (const viewport of VIEWPORTS)
       for (const view of input.views) {
         if (signal?.aborted) throw new Error('Design capture infrastructure: interrupted');
-        for (const fixture of view === 'features' || view === 'audit'
-          ? view === 'features'
-            ? (['empty', 'error', 'populated'] as const)
-            : (['empty', 'error'] as const)
-          : view === 'backlog'
-            ? (['empty', 'populated'] as const)
-            : (['empty'] as const)) {
+        for (const fixture of FIXTURES[view]) {
           state = fixture;
           const context = await browser.newContext({ viewport, reducedMotion: 'reduce' });
           try {
@@ -213,11 +243,21 @@ export async function captureInHost(
               if (!(await entry.isVisible()))
                 await page.getByRole('button', { name: 'Más', exact: true }).click();
               await page.getByRole('button', { name: label, exact: true }).first().click();
+              if (view === 'settings') {
+                await page
+                  .getByRole('dialog', { name: label, exact: true })
+                  .waitFor({ timeout: CAPTURE_WAIT_MS });
+                return;
+              }
               const window = page.getByTestId('panel-window');
               await window.waitFor({ timeout: CAPTURE_WAIT_MS });
               const panel = window.getByTestId(`${view}-panel`);
               await panel.waitFor({ timeout: CAPTURE_WAIT_MS });
-              if (fixture === 'populated')
+              if (view === 'inbox')
+                await panel
+                  .getByText(DECISION.question, { exact: true })
+                  .waitFor({ timeout: CAPTURE_WAIT_MS });
+              else if (fixture === 'populated')
                 await (
                   view === 'features'
                     ? panel.getByTitle(featureFixture.title!, { exact: true })
@@ -255,17 +295,19 @@ export async function captureInHost(
               name: 'Nueva idea',
               exact: true,
             });
-            const panelButton = page.locator('[role="region"] button:enabled').first();
-            // On mobile the window is a full-screen sheet. Exercise the real dock
-            // before reopening the section for panel interactions and contrast.
-            const restoreWindow = viewport.width === 390 && view in VIEW_LABELS;
-            if (restoreWindow)
-              await page.getByRole('button', { name: 'Cerrar ventana', exact: true }).click();
-            for (const [scope, button] of [
-              ['toolbar', toolbarButton],
-              ['panel', panelButton],
-            ] as const) {
-              if (scope === 'panel' && restoreWindow) await openSection();
+            const panelButton = page
+              .locator(
+                '[data-testid="panel-window"] .panel-window-content button:enabled, [role="dialog"] button:enabled:not(.modal-title *)',
+              )
+              .first();
+            // The dock is the same in every view: one set of shots per viewport is enough.
+            const shots =
+              fixture !== FIXTURES[view].at(-1)
+                ? []
+                : view === 'office'
+                  ? ([['toolbar', toolbarButton]] as const)
+                  : ([['panel', panelButton]] as const);
+            for (const [scope, button] of shots) {
               if (!(await button.count()) || !(await button.isVisible())) {
                 validations.push({
                   kind: 'interaction',
@@ -342,6 +384,14 @@ export async function captureInHost(
               ratio: p.fg && p.bg && !p.unsupported ? contrastRatio(p.fg, p.bg) : null,
               threshold: p.large ? 3 : 4.5,
             }));
+            // SAFETY: LAYOUT_CHECK_SCRIPT returns the array of keys it builds.
+            const layout = (await page.evaluate(LAYOUT_CHECK_SCRIPT)) as string[];
+            validations.push({
+              kind: 'layout',
+              tool: 'playwright-layout/v1',
+              result: layout.length ? 'fail' : 'pass',
+              evidence: `${id}: ${layout.join('; ') || 'no ragged actions, wrapped buttons or text blocks'}`,
+            });
             const evidenceFile = `${id}-contrast.json`;
             fs.writeFileSync(
               path.join(input.directory, evidenceFile),

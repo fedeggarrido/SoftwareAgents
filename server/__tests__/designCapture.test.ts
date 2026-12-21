@@ -4,7 +4,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { expect, it } from 'vitest';
 
-import { captureDesign } from '../src/designCapture.js';
+import { captureDesign, DESIGN_VIEWS } from '../src/designCapture.js';
 
 it('captures real standalone SPA desktop/mobile panels and fixture states with runtime contrast', async (context) => {
   let browser;
@@ -28,19 +28,24 @@ it('captures real standalone SPA desktop/mobile panels and fixture states with r
     const evidence = await captureDesign({
       tree,
       directory,
-      views: ['office', 'features', 'audit', 'backlog', 'hud'],
+      views: [...DESIGN_VIEWS],
     });
     expect(
       evidence.images.length,
       JSON.stringify(evidence.validations.filter((v) => v.kind === 'interaction')),
     ).toBeGreaterThan(18);
     expect(evidence.images.some((p) => p.endsWith('features-1440-populated.png'))).toBe(true);
+    // Two viewports: every fixture once, plus hover and focus on the dock and on each full panel.
+    expect(evidence.images.length).toBeLessThanOrEqual(48);
+    expect(evidence.validations.filter((v) => v.kind === 'layout' && v.result === 'fail')).toEqual(
+      [],
+    );
     for (const scope of ['toolbar', 'panel'])
       for (const state of ['hover', 'focus-visible'])
         expect(evidence.images.some((p) => p.endsWith(`${scope}-${state}.png`))).toBe(true);
     for (const png of evidence.images)
       expect(fs.readFileSync(png).subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
-    expect(evidence.validations.filter((v) => v.kind === 'contrast')).toHaveLength(18);
+    expect(evidence.validations.filter((v) => v.kind === 'contrast')).toHaveLength(22);
     for (const validation of evidence.validations.filter((v) => v.kind === 'contrast')) {
       const rows = JSON.parse(
         fs.readFileSync(path.join(directory, validation.evidence.split(';')[0]), 'utf8'),

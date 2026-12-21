@@ -1581,7 +1581,7 @@ si el tope sigue alcanzado, vuelve a bloquear. No activa concurrencia 2 en
 ## Principal Product Designer — SA-105, fase 2
 
 La fuente de verdad del rol es [product-designer.md](agents/product-designer.md).
-El digest estable `phase2/v2.0.0` vive en `server/src/designerPrompt.ts`: incluye
+El digest estable `phase2/v2.2.0` vive en `server/src/designerPrompt.ts`: incluye
 las diez preguntas UX, los antipatrones de la sección 12, rúbrica de aspecto IA,
 WCAG 2.2 AA y la prohibición de inventar validaciones. AgentSpec usa `read_only`
 y capability `review`; Claude recibe solo Read/Glob/Grep (Read abre los PNG).
@@ -1591,7 +1591,7 @@ Ingreso humano explícito, fuera de `feature run`:
 
 ```sh
 pixel-agents design review
-pixel-agents design review --views office,features,audit,backlog,hud --json
+pixel-agents design review --views office,features,audit,backlog,inbox,settings,hud --json
 ```
 
 En el checkout, compilar primero CLI y webview (`node esbuild.js` y
@@ -1603,12 +1603,16 @@ dependencias ni navegadores. No ejecutarlo desde un worker o un Agent.
 El runtime arranca un proceso con HOME/USERPROFILE/APPDATA/TEMP privados, un
 servidor standalone de fixture que sirve la SPA compilada del árbol de la tarea,
 en 127.0.0.1 y puerto efímero. El fixture de protocolo suministra el Project demo,
-HUD y backlog; Features tiene estados vacío/error/poblado y Auditoría vacío/error. No conecta
+HUD y backlog; Features tiene estados vacío/error/poblado, Auditoría vacío/error, y «Te necesita» y
+Ajustes se capturan con datos. No conecta
 WorkStore de producción, watchers, hooks ni handlers de operador. No hay tokens
-en la URL. Captura las cinco vistas a 1440×1000 y 390×844: dieciocho PNGs base
-y capturas adicionales de interacción por defecto.
-Se añaden estados poblados con feature/tarea y capturas hover/focus-visible de
-botones de toolbar y panel. Se verifica el pseudoestado antes de capturarlo;
+en la URL. Captura las siete vistas a 1440×1000 y 390×844: veintidós PNGs base. Las
+capturas hover/focus-visible se hacen una vez en el dock y una en el estado más
+completo de cada panel (SA-183), para gastar la cuota en pantallas y no en repetirlas.
+Las comprobaciones de composición de `designLayoutChecks.ts` quedan como
+validación `layout`; un fallo impide aprobar, igual que un contraste fallido.
+El diseñador compara cada captura con las fotos de [catalogo.md](design/catalogo.md)
+y con [gusto.md](design/gusto.md). Se verifica el pseudoestado antes de capturarlo;
 controles ausentes o estados no activados quedan `not_tested`. Las capturas de
 interacción no acreditan contraste no textual ni accesibilidad completa.
 El servidor y Chromium se cierran en finally; el timeout solicita cancelación y

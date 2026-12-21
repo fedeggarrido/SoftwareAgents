@@ -8,7 +8,7 @@ export const DESIGN_RUBRIC = [
   'antiPatterns',
 ] as const;
 export interface DesignValidation {
-  kind: 'contrast' | 'capture' | 'interaction' | 'accessibility';
+  kind: 'contrast' | 'capture' | 'interaction' | 'accessibility' | 'layout';
   tool: string;
   result: 'pass' | 'fail' | 'not_tested';
   evidence: string;

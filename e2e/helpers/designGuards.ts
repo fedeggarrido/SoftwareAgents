@@ -3,6 +3,8 @@ import path from 'node:path';
 
 import type { Page } from '@playwright/test';
 
+import { LAYOUT_CHECK_SCRIPT } from '../../server/src/designLayoutChecks';
+
 /**
  * SA-151 design guards. One in-page sweep returns stable violation keys
  * (`rule|screen|viewport|detail`) that the spec compares against a reviewed
@@ -207,7 +209,11 @@ export async function sweepDesign(page: Page, options: SweepOptions): Promise<st
       mobile: options.viewport === 'mobile',
     },
   );
-  return [...new Set(raw)].map((key) => `${options.screen}|${options.viewport}|${key}`);
+  // SAFETY: LAYOUT_CHECK_SCRIPT returns the array of keys it builds.
+  const layout = (await page.evaluate(LAYOUT_CHECK_SCRIPT)) as string[];
+  return [...new Set([...raw, ...layout])].map(
+    (key) => `${options.screen}|${options.viewport}|${key}`,
+  );
 }
 
 /** Layer rule: the element at the centre of `selector` is that element (nothing covers it). */

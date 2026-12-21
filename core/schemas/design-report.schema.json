@@ -11,7 +11,7 @@
       "hierarchy": {"$ref": "#/definitions/score"}, "legibility": {"$ref": "#/definitions/score"}, "coherence": {"$ref": "#/definitions/score"}, "accessibilityContrast": {"$ref": "#/definitions/score"}, "density": {"$ref": "#/definitions/score"}, "states": {"$ref": "#/definitions/score"}, "antiPatterns": {"$ref": "#/definitions/score"}
     }},
     "validations": {"type": "array", "maxItems": 500, "items": {"type": "object", "additionalProperties": false, "required": ["kind", "tool", "result", "evidence"], "properties": {
-      "kind": {"enum": ["contrast", "capture", "interaction", "accessibility"]}, "tool": {"$ref": "#/definitions/text"}, "result": {"enum": ["pass", "fail", "not_tested"]}, "evidence": {"$ref": "#/definitions/text"}
+      "kind": {"enum": ["contrast", "capture", "interaction", "accessibility", "layout"]}, "tool": {"$ref": "#/definitions/text"}, "result": {"enum": ["pass", "fail", "not_tested"]}, "evidence": {"$ref": "#/definitions/text"}
     }}}
   },
   "definitions": {"text": {"type": "string", "minLength": 1, "maxLength": 16000}, "score": {"type": "integer", "minimum": 1, "maximum": 5}}

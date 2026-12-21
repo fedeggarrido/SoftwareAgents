@@ -21,7 +21,15 @@ export async function waitForDesignCanvas(page: {
   }
 }
 
-export const DESIGN_VIEWS = ['office', 'features', 'audit', 'backlog', 'hud'] as const;
+export const DESIGN_VIEWS = [
+  'office',
+  'features',
+  'audit',
+  'backlog',
+  'inbox',
+  'settings',
+  'hud',
+] as const;
 export type DesignView = (typeof DESIGN_VIEWS)[number];
 export interface DesignEvidence {
   images: string[];

@@ -47,7 +47,7 @@ export function officeAccessView(access: OfficeAccess | null, embedded: boolean)
         : OFFICE_OPERATOR_LABEL,
     blocked: !privileged || managed,
     pending: false,
-    details: !privileged ? OFFICE_ACCESS_INSTRUCTIONS : undefined,
+    details: !privileged || managed ? OFFICE_ACCESS_INSTRUCTIONS : undefined,
     explanation: managed
       ? OFFICE_MANAGED_EXPLANATION
       : embedded

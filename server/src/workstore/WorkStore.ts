@@ -45,6 +45,12 @@ export interface FeatureRunState {
       approvedSha?: string;
       pending?: boolean;
       pendingEvidenceDirectory?: string;
+      /** SA-184: the designer's plan, drafted once before the first develop. */
+      brief?: import('../designBriefDraft.js').DraftedBrief & { evidenceDirectory: string };
+      /** Set while the plan is being drafted, so a crash is recorded rather than retried. */
+      briefPending?: boolean;
+      /** Why no plan exists; the Developer then builds from the catalogue alone. */
+      briefFailure?: string;
       history: {
         sha: string;
         report: import('../../../core/src/designReport.js').DesignReport;

@@ -5,7 +5,7 @@ import type { ProjectConfig } from '../../core/src/project.js';
 import { AuditLog } from './auditLog.js';
 import { companyAutopilotKey, projectConfigError, readConfig } from './configPersistence.js';
 import { FEATURE_RUN_POLL_MS } from './constants.js';
-import { runDesignGate } from './designPipeline.js';
+import { runDesignBrief, runDesignGate } from './designPipeline.js';
 import { pushDeveloperBranch } from './developer.js';
 import { evalGit } from './evalTasks.js';
 import { withoutOperatorToken } from './featureIngress.js';
@@ -715,6 +715,7 @@ export async function runFeature(
           assertDirectRef(config.repoRoot, branch);
           const head = git(['for-each-ref', '--format=%(objectname)', branch]) || state.head;
           assertTaskDependencies(store, config.repoRoot, task.key, head);
+          await runDesignBrief(config, state, task, save);
         }
         result = await execute(action, task.key, [action, key, '--task', task.key]);
       }

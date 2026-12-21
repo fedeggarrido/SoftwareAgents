@@ -347,9 +347,8 @@ export function NewIdeaDialog({
                     </div>
                   )}
                   <p>
-                    Un documento adjunto se convierte en una lista de hechos: un lector aislado, sin
-                    herramientas, lo lee por ti y ningún agente recibe el texto original. Revisa y
-                    edita antes de guardar. La idea y la entrevista admiten hasta 1 MiB.
+                    Un lector aislado resume el documento en hechos; ningún agente ve el texto
+                    original. Revísalos antes de guardar. Máximo 1 MiB.
                   </p>
                   <label htmlFor="new-idea-text">Tu idea</label>
                   <p id="idea-example">{ideaInterview.ideaExample}</p>

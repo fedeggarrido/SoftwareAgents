@@ -87,7 +87,7 @@ describe('Designer phase 1', () => {
   it('compiles with only read tools and stable versioned instructions', () => {
     const compiled = compileAgent(PRODUCT_DESIGNER_SPEC, 'product-designer', { task: {} });
     expect(compiled.claude.allowedTools).toEqual(['Read', 'Glob', 'Grep']);
-    expect(compiled.systemPrompt).toContain('phase2/v2.2.0');
+    expect(compiled.systemPrompt).toContain('phase2/v2.3.0');
     expect(executorSupportsRole('codex', 'product-designer')).toBe(false);
     expect(
       parse(fs.readFileSync(path.resolve('../agents/templates/product-designer.yaml'), 'utf8')),
@@ -125,6 +125,7 @@ describe('Designer phase 1', () => {
           return {
             cancel() {},
             events: (async function* () {
+              yield { type: 'usage' as const, inputTokens: 10, outputTokens: 5 };
               yield {
                 type: 'finished' as const,
                 exitCode: 0,

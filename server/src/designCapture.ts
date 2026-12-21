@@ -4,6 +4,7 @@ import * as path from 'path';
 
 import type { DesignValidation } from '../../core/src/designReport.js';
 import { DESIGN_CANVAS_READY_TIMEOUT_MS } from './constants.js';
+import type { MockupEvidence, MockupInput } from './designMockup.js';
 import { withoutOperatorToken } from './featureIngress.js';
 
 /** A mounted canvas alone may still be blank before its first animation frame. */
@@ -43,15 +44,31 @@ export interface CaptureInput {
 export const DESIGN_CAPTURE_TIMEOUT_MS = 120_000;
 const CAPTURE_SHUTDOWN_GRACE_MS = 10_000;
 
+/** What the capture process is asked to do; both answers come back as `evidence`. */
+export type CaptureHostRequest = { capture: CaptureInput } | { mockup: MockupInput };
+
+export function captureDesign(input: CaptureInput): Promise<DesignEvidence> {
+  return inCaptureHost(input.tree, input.directory, { capture: input });
+}
+
+/** SA-184: photograph the designer's mock-up in the same isolated process. */
+export function renderMockup(tree: string, input: MockupInput): Promise<MockupEvidence> {
+  return inCaptureHost(tree, input.directory, { mockup: input });
+}
+
 /** Separate process: imports and all profile-dependent state see only the private HOME. */
-export async function captureDesign(input: CaptureInput): Promise<DesignEvidence> {
-  const home = path.join(input.directory, 'home');
+async function inCaptureHost<T>(
+  tree: string,
+  directory: string,
+  request: CaptureHostRequest,
+): Promise<T> {
+  const home = path.join(directory, 'home');
   fs.mkdirSync(home, { recursive: true });
-  const bundled = path.join(input.tree, 'dist', 'cli.js');
+  const bundled = path.join(tree, 'dist', 'cli.js');
   if (!fs.existsSync(bundled))
     throw new Error('Design capture infrastructure: build the task tree CLI first');
   const child = fork(bundled, ['--design-capture-host'], {
-    cwd: input.tree,
+    cwd: tree,
     execArgv: [],
     env: withoutOperatorToken({
       PATH: process.env.PATH,
@@ -67,7 +84,7 @@ export async function captureDesign(input: CaptureInput): Promise<DesignEvidence
     stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
   });
   return new Promise((resolve, reject) => {
-    let result: DesignEvidence | undefined;
+    let result: T | undefined;
     let failure: Error | undefined;
     let shutdown: ReturnType<typeof setTimeout> | undefined;
     const timer = setTimeout(() => {
@@ -79,7 +96,8 @@ export async function captureDesign(input: CaptureInput): Promise<DesignEvidence
       failure = error;
     });
     child.on('message', (message) => {
-      const value = message as { evidence?: DesignEvidence; error?: string };
+      // SAFETY: the capture host answers its own request with { evidence } or { error }.
+      const value = message as { evidence?: T; error?: string };
       if (value.error) failure = new Error(value.error);
       else result = value.evidence;
     });
@@ -90,6 +108,6 @@ export async function captureDesign(input: CaptureInput): Promise<DesignEvidence
         reject(failure ?? new Error('Design capture infrastructure failed'));
       else resolve(result);
     });
-    child.send(input);
+    child.send(request);
   });
 }

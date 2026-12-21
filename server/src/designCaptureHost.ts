@@ -8,10 +8,16 @@ import * as path from 'path';
 import type { DesignValidation } from '../../core/src/designReport.js';
 import type { BoardDecision, BoardState, FeatureRow } from '../../core/src/messages.js';
 import { buildAssetCache } from './assetReload.js';
-import type { CaptureInput, DesignEvidence, DesignView } from './designCapture.js';
+import type {
+  CaptureHostRequest,
+  CaptureInput,
+  DesignEvidence,
+  DesignView,
+} from './designCapture.js';
 import { waitForDesignCanvas } from './designCapture.js';
 import { contrastRatio } from './designer.js';
 import { LAYOUT_CHECK_SCRIPT } from './designLayoutChecks.js';
+import { renderMockupInHost } from './designMockup.js';
 
 const VIEW_LABELS = {
   features: 'Funcionalidades',
@@ -425,11 +431,17 @@ export async function captureInHost(
 
 export function designCaptureHost(): void {
   process.once('message', (input) => {
+    // SAFETY: the parent sends exactly one CaptureHostRequest (designCapture.ts).
     const controller = new AbortController();
     const abort = () => controller.abort();
     process.once('disconnect', abort);
     process.once('message', abort);
-    void captureInHost(input as CaptureInput, controller.signal)
+    const request = input as CaptureHostRequest;
+    void (
+      'mockup' in request
+        ? renderMockupInHost(request.mockup, controller.signal)
+        : captureInHost(request.capture, controller.signal)
+    )
       .then(
         (evidence) => {
           process.send?.({ evidence }, () => process.disconnect?.());

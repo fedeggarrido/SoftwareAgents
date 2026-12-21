@@ -4,6 +4,7 @@ import * as path from 'path';
 
 import type { DesignReport } from '../../core/src/designReport.js';
 import type { ProjectConfig } from '../../core/src/project.js';
+import type { TaskDag } from '../../core/src/taskDag.js';
 import { runDesignCommand } from './commands/design.js';
 import { captureDesign, DESIGN_CAPTURE_TIMEOUT_MS } from './designCapture.js';
 import {
@@ -16,6 +17,66 @@ import { runVerifierCommand } from './evalCriteria.js';
 import { evalGit } from './evalTasks.js';
 import { QaSnapshot } from './qaSnapshot.js';
 import type { FeatureRunState, TaskRecord, WorkStore } from './workstore/WorkStore.js';
+
+/** SA-184: before the first develop of a screen task, the designer plans it and draws a
+ * mock-up. Drafted once; a failure is recorded and the Developer builds from the catalogue. */
+export async function runDesignBrief(
+  config: ProjectConfig,
+  state: FeatureRunState,
+  task: TaskRecord,
+  save: () => Promise<void>,
+  briefCommand = runDesignCommand,
+): Promise<void> {
+  if (!task.declaration) return;
+  // SAFETY: declarations are stored from validated TaskDag tasks (taskDag.ts).
+  const declared = JSON.parse(task.declaration) as TaskDag['tasks'][number];
+  if (!needsDesignReview(declared)) return;
+  const checkpoint = designCheckpoint(state, task.key);
+  if (checkpoint.brief || checkpoint.briefFailure) return;
+  if (checkpoint.briefPending) {
+    // A crash mid-draft is recorded, never drafted again behind the operator's back.
+    checkpoint.briefFailure = 'Design brief interrupted; no plan was drafted';
+    delete checkpoint.briefPending;
+    await save();
+    return;
+  }
+  checkpoint.briefPending = true;
+  await save();
+  const maxTokens = config.operator.orchestrator?.designMaxTokens ?? DESIGN_MAX_TOKENS;
+  try {
+    let drafted: NonNullable<typeof checkpoint.brief> | undefined;
+    await briefCommand(
+      ['brief', '--json'],
+      config.repoRoot,
+      (line) => (drafted = JSON.parse(line)),
+      {
+        config,
+        pipeline: {
+          previousFindings: [],
+          briefFor: {
+            task: { key: task.key, title: declared.title, description: declared.description },
+            tree: config.repoRoot,
+          },
+          maxTokens: maxTokens - checkpoint.tokens,
+          onUsage: async (tokens) => {
+            checkpoint.tokens += tokens;
+            await save();
+          },
+        },
+      },
+    );
+    if (!drafted) throw new Error('Designer returned no brief');
+    checkpoint.brief = drafted;
+  } catch (error) {
+    checkpoint.briefFailure = error instanceof Error ? error.message : String(error);
+  }
+  delete checkpoint.briefPending;
+  await save();
+}
+
+function designCheckpoint(state: FeatureRunState, key: string) {
+  return ((state.designReviews ??= {})[key] ??= { rounds: 0, tokens: 0, history: [] });
+}
 
 /** Called only by the runner after Reviewer approval and before QA. Persist the
  * attempt before execution: a crash cannot silently reset its budget. */
@@ -30,11 +91,7 @@ export async function runDesignGate(
   if (!task.declaration || !needsDesignReview(JSON.parse(task.declaration))) return true;
   const review = task.review_ref;
   if (!review || !task.worktree_ref) throw new Error('Design gate requires task review tree');
-  const checkpoint = ((state.designReviews ??= {})[task.key] ??= {
-    rounds: 0,
-    tokens: 0,
-    history: [],
-  });
+  const checkpoint = designCheckpoint(state, task.key);
   if (checkpoint.approvedSha === review.sha) return true;
   const maxRounds = config.operator.orchestrator?.designMaxRounds ?? DESIGN_MAX_ROUNDS;
   const maxTokens = config.operator.orchestrator?.designMaxTokens ?? DESIGN_MAX_TOKENS;
@@ -138,6 +195,14 @@ export async function runDesignGate(
               throw new Error('Design review task changed; human reconciliation required');
           },
           previousFindings: checkpoint.history.flatMap((h) => h.report.findings),
+          ...(checkpoint.brief
+            ? {
+                brief: {
+                  brief: checkpoint.brief.brief,
+                  mockupImages: checkpoint.brief.mockupImages,
+                },
+              }
+            : {}),
           onEvidence: async (directory) => {
             checkpoint.pendingEvidenceDirectory = directory;
             await save();

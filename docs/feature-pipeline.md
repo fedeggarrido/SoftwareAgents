@@ -1581,7 +1581,7 @@ si el tope sigue alcanzado, vuelve a bloquear. No activa concurrencia 2 en
 ## Principal Product Designer — SA-105, fase 2
 
 La fuente de verdad del rol es [product-designer.md](agents/product-designer.md).
-El digest estable `phase2/v2.2.0` vive en `server/src/designerPrompt.ts`: incluye
+El digest estable `phase2/v2.3.0` vive en `server/src/designerPrompt.ts`: incluye
 las diez preguntas UX, los antipatrones de la sección 12, rúbrica de aspecto IA,
 WCAG 2.2 AA y la prohibición de inventar validaciones. AgentSpec usa `read_only`
 y capability `review`; Claude recibe solo Read/Glob/Grep (Read abre los PNG).
@@ -1639,6 +1639,27 @@ Pruebas desde server: `npx vitest run __tests__/designer.test.ts
 __tests__/designCapture.test.ts` (compilar antes). La prueba de capturas levanta el
 servidor real y Chromium; solo omite con motivo explícito si no puede lanzar el
 navegador. La prueba del comando usa un executor fake y no lanza CLIs de IA.
+
+### Diseñar antes de programar (SA-184)
+
+En `feature run`, antes del primer `develop` de una tarea con pantallas
+(`needsDesignReview`), el diseñador hace la operación `brief`: lee el catálogo y el
+registro de gusto y devuelve `DesignBrief` (propósito, acción principal, cada
+pantalla como regiones de arriba abajo con la pieza del catálogo que las forma, textos
+reales, estados y hasta tres maquetaciones descartadas con su motivo) más un boceto
+HTML+CSS estático (`server/src/designBrief.ts`). El runtime rechaza scripts,
+manejadores, formularios y recursos remotos, y fotografía el boceto en el mismo
+proceso aislado de las capturas, con JavaScript desactivado, la red cortada y a 1440 y
+390 px (`server/src/designMockup.ts`). Mide las mismas reglas de composición que en la
+build; si alguna falla, el diseñador corrige una vez y lo que quede se guarda.
+
+El plano se guarda en el estado de la feature (`designReviews.<tarea>.brief`) con su
+carpeta `<Brain>/design-reviews/<uuid>/` (`brief.json`, `mockup.html`,
+`mockup-*.png`). Se redacta una sola vez y comparte el límite de tokens de la revisión
+de diseño. Si falla, el motivo queda en `briefFailure` y el Developer trabaja solo con
+el catálogo: nunca se reintenta en silencio. El Developer recibe el plano y las fotos
+del boceto en `designBrief`, y la revisión de diseño compara la build con ellos: una
+desviación sin mejor motivo es un finding.
 
 ### Dirección artística y decisión humana (SA-028)
 

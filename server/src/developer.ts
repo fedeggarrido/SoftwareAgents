@@ -237,11 +237,21 @@ export function resetDeveloperWorktree(
     throw new Error('Developer retry reset left changes');
 }
 
+function approvedBrief(
+  state: import('./workstore/WorkStore.js').FeatureRunState | undefined,
+  task: string,
+): import('./designBriefDraft.js').ApprovedBrief | undefined {
+  const drafted = state?.designReviews?.[task]?.brief;
+  return drafted && { brief: drafted.brief, mockupImages: drafted.mockupImages };
+}
+
 export interface DeveloperRequest {
   integrationCatalogPath?: string;
   designReviewHistory?: NonNullable<
     import('./workstore/WorkStore.js').FeatureRunState['designReviews']
   >[string]['history'];
+  /** SA-184: designer's approved plan and mock-up photos for this screen. */
+  designBrief?: import('./designBriefDraft.js').ApprovedBrief;
   key: string;
   approvedSpec: FeatureSpec;
   featureSha: string;
@@ -365,6 +375,7 @@ export function developerRequest(
       : {}),
     previousFailure: lastDeveloperFailure(store, record),
     designReviewHistory: store.getFeatureRun(key)?.state.designReviews?.[record.key]?.history,
+    designBrief: approvedBrief(store.getFeatureRun(key)?.state, record.key),
     retryReason:
       store
         .listDomainEvents(record.key)

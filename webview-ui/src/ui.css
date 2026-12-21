@@ -336,6 +336,12 @@ body:has(.critical-blocker) .office-notices {
   padding-top: 8px;
   border-top: 2px solid var(--color-border);
 }
+/* On a phone the actions stack at one width instead of wrapping into a ragged pile. */
+@media (max-width: 767px) {
+  .idea-dialog-footer > button {
+    flex: 1 1 100%;
+  }
+}
 .idea-dialog button,
 .idea-dialog input {
   min-height: 44px;

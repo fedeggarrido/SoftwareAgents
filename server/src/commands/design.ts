@@ -18,6 +18,12 @@ import {
 } from '../artDirection.js';
 import { type AuditInput, AuditLog } from '../auditLog.js';
 import { CliUsageError } from '../cliErrors.js';
+import { DESIGN_BRIEF_SCHEMA } from '../designBrief.js';
+import {
+  type ApprovedBrief,
+  type DesignBriefRequest,
+  draftDesignBrief,
+} from '../designBriefDraft.js';
 import {
   captureDesign,
   type CaptureInput,
@@ -46,6 +52,10 @@ interface DesignCommandOptions {
     maxTokens: number;
     onUsage: (tokens: number) => Promise<void>;
     onEvidence?: (directory: string) => Promise<void>;
+    /** SA-184: what to plan in mode brief. */
+    briefFor?: DesignBriefRequest;
+    /** SA-184: the approved plan a review compares the build with. */
+    brief?: ApprovedBrief;
     assertRevision?: () => void;
   };
   config?: ProjectConfig;
@@ -64,10 +74,12 @@ export async function runDesignCommand(
   log = console.log,
   options: DesignCommandOptions = {},
 ): Promise<void> {
-  if (!(argv[0] === 'review' && options.pipeline)) argv = await confirmHumanIngress(argv);
+  const pipelineMode = ['review', 'brief'].includes(argv[0]) && !!options.pipeline;
+  if (!pipelineMode) argv = await confirmHumanIngress(argv);
   const usage = `Usage: pixel-agents design review|direction [--views ${DESIGN_VIEWS.join(',')}] [--json] | apply-direction --decision <id> [--json]`;
   const mode = argv[0];
-  if (!['review', 'direction', 'apply-direction'].includes(mode)) throw new CliUsageError(usage);
+  if (!['review', 'brief', 'direction', 'apply-direction'].includes(mode))
+    throw new CliUsageError(usage);
   let decisionId: string | undefined;
   let views: DesignView[] = [...DESIGN_VIEWS];
   let json = false,
@@ -87,7 +99,7 @@ export async function runDesignCommand(
       selected = true;
     } else throw new CliUsageError(usage);
   }
-  if (featureIngressActor() !== 'human' && !(mode === 'review' && options.pipeline))
+  if (featureIngressActor() !== 'human' && !pipelineMode)
     throw new Error('Design review requires human operator ingress');
   const config = options.config ?? loadProjectConfig(cwd, true);
   if (!config) throw new Error('Design review requires a bound Project');
@@ -116,19 +128,6 @@ export async function runDesignCommand(
   });
   audit.append(entry('started'));
   try {
-    options.pipeline?.assertRevision?.();
-    const evidence = await (options.capture ?? captureDesign)({
-      tree: config.repoRoot,
-      directory,
-      views,
-    });
-    fs.writeFileSync(path.join(directory, 'evidence.json'), JSON.stringify(evidence, null, 2));
-    await options.pipeline?.onEvidence?.(directory);
-    if (
-      !evidence.images.length ||
-      !evidence.validations.some((v) => v.kind === 'capture' && v.result === 'pass')
-    )
-      throw new Error('Real runtime capture required');
     const executor =
       options.executor ??
       new ClaudeCliExecutor({
@@ -137,7 +136,12 @@ export async function runDesignCommand(
         runtimeDirectory,
       });
     if (executor.id !== 'claude') throw new Error('Designer requires read-tools-only executor');
+    // One budget for every designer call of this run: a correction does not start a new one.
+    let tokens = 0;
     const execute = async (task: object, outputSchema: Record<string, unknown>) => {
+      if (options.pipeline && tokens >= options.pipeline.maxTokens)
+        throw new Error('Design token cost limit exhausted');
+      const used = tokens;
       const handle = executor.start({
         executionId: id,
         projectId: config.project.id,
@@ -150,11 +154,6 @@ export async function runDesignCommand(
         prompt: '',
         taskData: {
           task: {
-            views,
-            images: evidence.images,
-            validations: evidence.validations,
-            instruction:
-              'Read every runtime PNG and return DesignReport. Leave validations empty; runtime attaches its evidence.',
             // Compiler input is strict JSON: omit absent pipeline context instead of `undefined`.
             ...(options.pipeline?.previousFindings
               ? { previousFindings: options.pipeline.previousFindings }
@@ -165,7 +164,6 @@ export async function runDesignCommand(
         },
       });
       let source: string | undefined;
-      let tokens = 0;
       try {
         for await (const event of handle.events) {
           if (event.type === 'usage' && options.pipeline) {
@@ -186,7 +184,38 @@ export async function runDesignCommand(
         handle.cancel();
       }
       if (!source) throw new Error('Designer returned no report');
+      if (options.pipeline && tokens === used)
+        throw new Error('Design usage unknown; cost budget cannot be verified');
       return source;
+    };
+    if (mode === 'brief') {
+      const request = options.pipeline?.briefFor;
+      if (!request) throw new CliUsageError(usage);
+      const result = await draftDesignBrief(request, directory, (task) =>
+        execute(task, DESIGN_BRIEF_SCHEMA),
+      );
+      fs.writeFileSync(path.join(directory, 'brief.json'), JSON.stringify(result, null, 2));
+      audit.append(entry('brief_ready'));
+      log(JSON.stringify({ ...result, evidenceDirectory: directory }));
+      return;
+    }
+    options.pipeline?.assertRevision?.();
+    const evidence = await (options.capture ?? captureDesign)({
+      tree: config.repoRoot,
+      directory,
+      views,
+    });
+    fs.writeFileSync(path.join(directory, 'evidence.json'), JSON.stringify(evidence, null, 2));
+    await options.pipeline?.onEvidence?.(directory);
+    if (
+      !evidence.images.length ||
+      !evidence.validations.some((v) => v.kind === 'capture' && v.result === 'pass')
+    )
+      throw new Error('Real runtime capture required');
+    const seen = {
+      views,
+      images: [...evidence.images, ...(options.pipeline?.brief?.mockupImages ?? [])],
+      validations: evidence.validations,
     };
     if (mode !== 'review') {
       const store =
@@ -267,6 +296,7 @@ export async function runDesignCommand(
               proposal = validateArtDirection(
                 await execute(
                   {
+                    ...seen,
                     operation: 'direction',
                     instruction:
                       'Read runtime PNGs and repository. Return ArtDirectionProposal: >=3 distinct directions; six scores 1..5. recommendation is a direction id. Explain drawbacks. Do not approve or write.',
@@ -339,6 +369,7 @@ export async function runDesignCommand(
           const { system, contrasts } = validateDirectionSystem(
             await execute(
               {
+                ...seen,
                 operation: 'apply-direction',
                 selectedDirection,
                 instruction:
@@ -378,7 +409,16 @@ export async function runDesignCommand(
     }
     // ESM loaders wrap JSON in a module namespace; the compiler requires the JSON object.
     const schema = ('default' in contract ? contract.default : contract) as Record<string, unknown>;
-    const source = await execute({}, schema);
+    const source = await execute(
+      {
+        ...seen,
+        instruction: options.pipeline?.brief
+          ? 'Read every runtime PNG and the approved mock-up PNGs (mockup-*.png), compare the build with designBrief and return DesignReport. A departure from the brief without a better reason is a finding. Leave validations empty; runtime attaches its evidence.'
+          : 'Read every runtime PNG and return DesignReport. Leave validations empty; runtime attaches its evidence.',
+        ...(options.pipeline?.brief ? { designBrief: options.pipeline.brief.brief } : {}),
+      },
+      schema,
+    );
     options.pipeline?.assertRevision?.();
     const report = validateDesignReport(source, evidence.validations);
     fs.writeFileSync(path.join(directory, 'report.json'), JSON.stringify(report, null, 2));

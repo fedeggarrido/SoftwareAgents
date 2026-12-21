@@ -168,7 +168,9 @@ export function NewIdeaDialog({
               <Button onClick={() => finishClose()}>Descartar borrador</Button>
             </div>
           )}
-          <Button onClick={() => close()}>Cerrar</Button>
+          <Button variant="ghost" className="self-end" onClick={() => close()}>
+            Cerrar
+          </Button>
         </div>
       </Modal>
     );

@@ -21,6 +21,7 @@ import type { AgentHistoryEvent } from '../office/agentHistory.js';
 import { agentElapsed } from '../office/agentHistory.js';
 import { knownText, relativeTime } from '../office/displayText.js';
 import { ContextGauge } from './ContextGauge.js';
+import { DockIcon } from './DockIcon.js';
 import { StatusChip } from './StatusChip.js';
 import { Button } from './ui/Button.js';
 
@@ -129,7 +130,7 @@ export function CharacterDetailPanel({
       data-testid="character-detail-panel"
       data-agent-id={agentId}
       style={style}
-      className={`agent-card character-detail-panel pixel-panel p-10 text-xs ${mobile ? 'agent-card-mobile' : ''}`}
+      className={`agent-card character-detail-panel ${mobile ? 'agent-card-mobile' : ''}`}
     >
       <header className="flex items-start justify-between gap-8">
         <div>
@@ -153,7 +154,7 @@ export function CharacterDetailPanel({
           )}
         </div>
         <Button size="sm" variant="ghost" aria-label="Cerrar ficha del agente" onClick={onClose}>
-          ✕
+          <DockIcon name="close" />
         </Button>
       </header>
       {need && <p className="agent-card-need">{need}</p>}

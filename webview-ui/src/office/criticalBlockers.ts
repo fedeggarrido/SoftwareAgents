@@ -2,7 +2,8 @@ import type { ExecutorState } from '../../../core/src/messages.js';
 
 export interface CriticalBlocker {
   id: 'recovery_required' | 'invalid' | 'executors_disabled';
-  text: string;
+  title: string;
+  detail: string;
 }
 
 /** Project state only; an empty catalog does not prove that every executor is off. */
@@ -13,14 +14,17 @@ export function criticalBlockers(state: ExecutorState | null): CriticalBlocker[]
       return [
         {
           id: 'recovery_required',
-          text: 'Un cambio de disponibilidad no tiene resultado verificado: lanzamientos bloqueados hasta «pixel-agents executors recover».',
+          title: 'No se puede empezar trabajo nuevo',
+          detail:
+            'Quedó un cambio a medias. Ejecuta «pixel-agents executors recover» para cerrarlo.',
         },
       ];
     case 'invalid':
       return [
         {
           id: 'invalid',
-          text: 'Configuración del operador no disponible o inválida: no se lanza nada.',
+          title: 'No se puede empezar trabajo nuevo',
+          detail: 'La configuración del operador falta o no es válida.',
         },
       ];
     case 'ready':
@@ -29,7 +33,8 @@ export function criticalBlockers(state: ExecutorState | null): CriticalBlocker[]
         ? [
             {
               id: 'executors_disabled',
-              text: 'Nuevas tareas bloqueadas: todos los ejecutores están desactivados.',
+              title: 'No se puede empezar trabajo nuevo',
+              detail: 'Todos los ejecutores están desactivados.',
             },
           ]
         : [];

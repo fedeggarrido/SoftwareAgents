@@ -19,11 +19,11 @@ export function MeetingPanel({ onOpenDecisions, onShowRoom }: MeetingPanelProps)
   const [open, setOpen] = useState(true);
   const m = board?.meeting;
   const copy = es.meeting;
-  if (!m) return <p className="meeting-panel p-10">{copy.empty}</p>;
+  if (!m) return <p className="meeting-panel p-24">{copy.empty}</p>;
   const view = meetingPresentation(m, board.decisions);
   return (
     <div
-      className="read-only-panel meeting-panel p-10 flex flex-col gap-8"
+      className="read-only-panel meeting-panel"
       data-testid="meeting-panel"
       role="region"
       aria-label="Reuniones"

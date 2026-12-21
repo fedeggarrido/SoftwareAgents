@@ -8,6 +8,7 @@ import {
   characterActivityLabel,
   characterDisplayName,
 } from './characterActivity.js';
+import type { CharacterLook } from './characterLook.js';
 import type { OfficeState } from './engine/officeState.js';
 import { getAgentRole, getProviderLabel } from './toolUtils.js';
 import type { ToolActivity } from './types.js';
@@ -22,6 +23,8 @@ export interface OfficeAgent {
   /** Spanish role name, even when the agent has a name of its own. */
   role?: string;
   task?: string;
+  /** Which character plays it, so windows can show the same face. */
+  look: CharacterLook;
 }
 
 /** Who is in the office and what they do, the team before the owner's own Sessions. */
@@ -41,6 +44,7 @@ export function officeAgents(
         name: characterDisplayName(ch, role?.label, getProviderLabel(ch.id)),
         activity: characterActivityLabel(ch, agentTools[ch.id]),
         state: characterActivity(ch),
+        look: { palette: ch.palette, hueShift: ch.hueShift },
         team: role !== undefined && role.label !== OWNER_SESSION_ROLE,
         role: role && roleLabel(role.label),
         task: [...new Set([task.title, task.key])].filter(Boolean).join(' · ') || undefined,

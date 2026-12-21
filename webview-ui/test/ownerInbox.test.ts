@@ -20,7 +20,7 @@ const item = (id: string, phase: string): BoardItem => ({
 describe('owner inbox', () => {
   it('gathers every kind of pending item, most urgent first', () => {
     const entries = ownerInbox({
-      blockers: [{ id: 'invalid', text: 'Configuración no válida' }],
+      blockers: [{ id: 'invalid', title: 'Configuración no válida', detail: 'Detalle' }],
       decisions: [
         decision('normal'),
         decision('urgent', { urgency: 'critical' }),
@@ -34,17 +34,17 @@ describe('owner inbox', () => {
       ],
       meetingNeedsOwner: { topic: 'Arquitectura' },
     });
-    expect(entries.map(({ kindLabel }) => kindLabel)).toEqual([
-      'Bloqueo',
-      'Decisión urgente',
-      'Aprobación',
-      'Decisión',
-      'Tarea fallida',
-      'Revisión',
-      'Reunión',
+    expect(entries.map(({ kind }) => kind)).toEqual([
+      'blocker',
+      'urgentDecision',
+      'approval',
+      'decision',
+      'failedTask',
+      'review',
+      'meeting',
     ]);
     expect(entries[0].action).toEqual({ kind: 'executors' });
-    expect(entries.find(({ id }) => id === 'task:SA-1')?.title).toBe('Tarea SA-1 · SA-1');
+    expect(entries.find(({ id }) => id === 'task:SA-1')?.title).toBe('Tarea SA-1');
     expect(entries.find(({ id }) => id === 'agent:3')?.action).toEqual({
       kind: 'agent',
       agentId: 3,

@@ -222,8 +222,7 @@ test.describe('Standalone / hooks consent', () => {
       hasText: 'Detección instantánea (hooks)',
     });
     const isChecked = async (): Promise<boolean> =>
-      ((await hooksCheckbox.locator('span').last().textContent()) ?? '').trim().toLowerCase() ===
-      'x';
+      (await hooksCheckbox.getAttribute('aria-checked')) === 'true';
 
     expect(await isChecked()).toBe(false);
 

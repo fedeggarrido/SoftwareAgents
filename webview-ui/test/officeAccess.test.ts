@@ -52,7 +52,7 @@ describe('SA-116 permanent office mode', () => {
     );
     expect(html).toContain('no sobrevivirá a los reinicios');
     expect(html).toContain('role="alert"');
-    expect(html).toMatch(/<details[^>]*><summary>Detalles<\/summary>/);
+    expect(html).toMatch(/<details[^>]*><summary>Token para la terminal<\/summary>/);
     expect(html).toContain('Copiar token para la terminal');
   });
   it.each([

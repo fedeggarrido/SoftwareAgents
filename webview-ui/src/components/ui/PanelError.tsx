@@ -1,5 +1,6 @@
 import { OfficeRecoveryActions } from '../OfficeRecoveryActions.js';
 import { Button } from './Button.js';
+import { NoticeIcon } from './NoticeIcon.js';
 
 export function PanelError({
   cause,
@@ -12,7 +13,7 @@ export function PanelError({
 }) {
   return (
     <div role="alert" className="panel-error">
-      <span aria-hidden="true">⚠</span>
+      <NoticeIcon icon="attention" tone="error" />
       <p>{cause}</p>
       <Button size="sm" onClick={onRetry} disabled={disabled}>
         Reintentar

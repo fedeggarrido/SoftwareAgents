@@ -8,12 +8,19 @@ import { es } from '../i18n/es.js';
 import { featureCostLabel, featuresReasonText } from '../office/featuresStore.js';
 import type { PanelTab } from '../office/panelWindowState.js';
 import { useProjectSummary } from '../office/useProjectSummary.js';
+import { DockIcon } from './DockIcon.js';
 import { GithubHostingWizard } from './GithubHostingWizard.js';
 import { OperatorOnlyNotice } from './OfficeRecoveryActions.js';
 import { ProjectWorkflow } from './ProjectWorkflow.js';
 import { StatusChip } from './StatusChip.js';
 import { Button } from './ui/Button.js';
 import { PanelHeading } from './ui/PanelHeading.js';
+
+const DETAILS: ReadonlyArray<{ tab: PanelTab; label: string }> = [
+  { tab: 'features', label: 'Ver funcionalidades' },
+  { tab: 'backlog', label: es.navigation.openWork },
+  { tab: 'decisions', label: 'Ver decisiones' },
+];
 
 function SummaryList({
   title,
@@ -204,11 +211,12 @@ export function ProjectSummaryPanel({
       role="region"
       aria-label="Resumen del proyecto"
       data-testid="project-summary-panel"
-      className="read-only-panel project-summary p-10"
+      className="read-only-panel project-summary"
     >
       <PanelHeading hosted={hosted} title="Proyecto" onClose={onClose}>
         <Button
           size="sm"
+          variant="ghost"
           disabled={!projectId || connection !== 'connected' || store.phase === 'loading'}
           onClick={refresh}
         >
@@ -257,16 +265,18 @@ export function ProjectSummaryPanel({
       ) : (
         snapshot.summary && <ProjectSummaryContent summary={snapshot.summary} />
       )}
-      <nav aria-label="Ver detalles del proyecto" className="flex flex-wrap gap-8">
-        <Button size="sm" onClick={() => onNavigate('features')}>
-          Ver funcionalidades
-        </Button>
-        <Button size="sm" onClick={() => onNavigate('backlog')}>
-          {es.navigation.openWork}
-        </Button>
-        <Button size="sm" onClick={() => onNavigate('decisions')}>
-          Ver decisiones
-        </Button>
+      <nav aria-label="Ver detalles del proyecto" className="panel-list">
+        {DETAILS.map(({ tab, label }) => (
+          <button
+            key={tab}
+            type="button"
+            className="inbox-entry panel-link"
+            onClick={() => onNavigate(tab)}
+          >
+            <span>{label}</span>
+            <DockIcon name="forward" />
+          </button>
+        ))}
       </nav>
       {projectId && <GithubHostingWizard key={projectId} projectId={projectId} />}
     </section>

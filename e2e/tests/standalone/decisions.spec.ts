@@ -81,7 +81,7 @@ for (const width of [390, 1440]) {
           }),
         ).toBe(true);
         await inbox.click();
-        await page.getByRole('button', { name: 'Responder', exact: true }).click();
+        await page.getByRole('button', { name: /Responder$/ }).click();
         await expect(inbox).toBeInViewport();
         const box = await inbox.boundingBox();
         expect(box!.height).toBeGreaterThanOrEqual(44);

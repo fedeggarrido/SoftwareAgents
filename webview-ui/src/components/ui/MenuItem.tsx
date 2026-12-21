@@ -1,32 +1,34 @@
 import type { ReactNode } from 'react';
 import { useId } from 'react';
 
+import { DockIcon } from '../DockIcon.js';
+
 interface MenuItemProps {
   onClick: () => void;
   children: ReactNode;
-  right?: ReactNode;
   help?: string;
-  className?: string;
 }
 
-export function MenuItem({ onClick, children, right, help, className = '' }: MenuItemProps) {
-  const helpId = useId();
+/** A settings row that opens something: the whole row is the target and the chevron says so. */
+export function MenuItem({ onClick, children, help }: MenuItemProps) {
+  const id = useId();
   return (
     <button
+      type="button"
       onClick={onClick}
-      aria-labelledby={help ? `${helpId}-label` : undefined}
-      aria-describedby={help ? helpId : undefined}
-      className={`flex items-center justify-between w-full py-6 px-10 bg-transparent border-none rounded-none cursor-pointer text-left hover:bg-btn-bg ${className}`}
+      aria-labelledby={`${id}-label`}
+      aria-describedby={help ? `${id}-help` : undefined}
+      className="setting-row"
     >
-      <span>
-        <span id={help ? `${helpId}-label` : undefined}>{children}</span>
+      <span className="setting-text">
+        <span id={`${id}-label`}>{children}</span>
         {help && (
-          <span id={helpId} className="setting-help">
+          <span id={`${id}-help`} className="setting-help">
             {help}
           </span>
         )}
       </span>
-      {right}
+      <DockIcon name="forward" />
     </button>
   );
 }

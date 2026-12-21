@@ -38,7 +38,7 @@ export function PanelWindow({
   onClose,
   children,
 }: PanelWindowProps) {
-  const label = PANEL_TABS.find((entry) => entry.id === tab)?.label;
+  const panel = PANEL_TABS.find((entry) => entry.id === tab);
   // Help is per tab: opening another panel never shows help nobody asked for.
   const [helpTab, setHelpTab] = useState<PanelTab | null>(null);
   const help = helpTab === tab;
@@ -121,7 +121,7 @@ export function PanelWindow({
   return (
     <section
       ref={windowRef}
-      className={`panel-window pixel-panel ${mobile ? 'panel-window-mobile' : ''}`}
+      className={`panel-window ${mobile ? 'panel-window-mobile' : ''}`}
       style={style}
       role="region"
       aria-label="Panel de la oficina"
@@ -146,7 +146,8 @@ export function PanelWindow({
         onPointerCancel={end}
         onLostPointerCapture={end}
       >
-        <span className="min-w-0 flex-1">{label}</span>
+        {panel && <DockIcon name={panel.icon} />}
+        <span className="window-name">{panel?.label}</span>
         {stale && <StatusChip state="stale" />}
         <Button
           size="sm"
@@ -169,7 +170,7 @@ export function PanelWindow({
           <DockIcon name="recenter" />
         </Button>
         <Button size="sm" variant="ghost" onClick={onClose} aria-label="Cerrar ventana">
-          ✕
+          <DockIcon name="close" />
         </Button>
       </div>
       <p id="office-panel-help" className="panel-window-help" hidden={!help}>

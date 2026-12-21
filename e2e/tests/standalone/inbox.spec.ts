@@ -45,7 +45,7 @@ test('one inbox gathers what needs the owner and leads to it @area:standalone', 
   await expect(entry).toHaveCount(1);
   await expect(entry).toContainText('Aprobación');
   await expect(entry).toContainText('pide permiso para continuar');
-  await entry.getByRole('button', { name: 'Ver agente', exact: true }).click();
+  await entry.getByRole('button', { name: /Ver agente$/ }).click();
   await expect(page.getByTestId('character-detail-panel')).toBeVisible();
 
   // Closing the card returns to the office; decision history is one click away.

@@ -17,7 +17,7 @@ for (const width of [390, 1440]) {
       await label.click();
     } else {
       await openDockAction(page, 'Ajustes');
-      await page.getByRole('button', { name: 'Novedades y acerca de', exact: true }).click();
+      await page.getByRole('button', { name: 'Novedades', exact: true }).click();
     }
     const modal = page.getByRole('dialog', { name: 'Novedades de SoftwareAgents', exact: true });
     await expect(modal).toContainText('apruebas tú');

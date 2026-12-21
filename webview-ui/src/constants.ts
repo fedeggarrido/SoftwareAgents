@@ -283,8 +283,10 @@ export const GREETER_ID = -1_000_000_000;
 /** Standing team members take ids below this one, away from agents and sub-agents. */
 export const TEAM_MEMBER_ID_BASE = -2_000_000_000;
 /** Roles the runtime launches, in the order a feature meets them. */
+/** Who signs the business proposals. */
+export const MARKET_ROLE = 'market-analyst';
 export const TEAM_ROLES: readonly string[] = [
-  'market-analyst',
+  MARKET_ROLE,
   'requirements-analyst',
   'architect',
   'product-designer',
@@ -293,6 +295,9 @@ export const TEAM_ROLES: readonly string[] = [
   'reviewer',
   'qa',
 ];
+/** Portraits show the head and shoulders of a 16-pixel-wide character at a whole zoom. */
+export const PORTRAIT_HEAD_ROWS = 20;
+export const PORTRAIT_ZOOM = { normal: 2, large: 3 } as const;
 /** Intro notices follow the shared scale and remain below modal dialogs. */
 export const INTRO_BUBBLE_Z_INDEX = UI_LAYERS.notices;
 /** The greeter stands this many tiles in from the office's bottom-left corner
@@ -427,13 +432,6 @@ export const EXECUTOR_STATUS_COLORS = {
 };
 /** A toggle with no answer by then is dropped and the snapshot re-requested. */
 export const EXECUTOR_TOGGLE_TIMEOUT_MS = 10_000;
-export const PRIORITY_COLORS: Record<string, string> = {
-  urgent: '#d14249',
-  high: '#ff8d14',
-  normal: '#3794ff',
-  low: '#4a4a6a',
-};
-
 // ── Pets ────────────────────────────────────────────────────────
 /** Walking speed in world pixels per second (matches character walk speed visually but slower). */
 export const PET_WALK_SPEED_PX_PER_SEC = 32;
@@ -482,32 +480,32 @@ export const IDEA_DOCUMENT_MAX_BYTES = 5 * 1024 * 1024;
 export const FEATURE_PLAN_TIMEOUT_MS = 15_000;
 
 // Viewer-local office window geometry, in CSS pixels.
-export const PANEL_WINDOW_STORAGE_KEY = 'pixel-agents.panel-window.v1';
+export const PANEL_WINDOW_STORAGE_KEY = 'pixel-agents.panel-window.v2';
 export const PANEL_MOBILE_BREAKPOINT_PX = 480;
 export const DOCK_MOBILE_BREAKPOINT_PX = 768;
 export const DOCK_ICON_SIZE_PX = 16;
 export const DOCK_SHEET_Z_INDEX = UI_LAYERS.panel;
-export const PANEL_WINDOW_DEFAULT_WIDTH_PX = 720;
-export const PANEL_WINDOW_DEFAULT_HEIGHT_PX = 520;
+export const PANEL_WINDOW_DEFAULT_WIDTH_PX = 864;
+export const PANEL_WINDOW_DEFAULT_HEIGHT_PX = 640;
 export const PANEL_WINDOW_MIN_WIDTH_PX = 320;
 export const PANEL_WINDOW_MIN_HEIGHT_PX = 240;
 export const PANEL_WINDOW_MARGIN_PX = 8;
 export const PANEL_WINDOW_DEFAULT_LEFT_PX = 64;
 export const PANEL_WINDOW_DEFAULT_TOP_PX = 104;
-export const PANEL_WINDOW_TITLE_HEIGHT_PX = 44;
+export const PANEL_WINDOW_TITLE_HEIGHT_PX = 48;
 export const PANEL_WINDOW_MOVE_STEP_PX = 16;
 export const PANEL_WINDOW_RESIZE_STEP_PX = 16;
 export const PANEL_WINDOW_Z_INDEX = UI_LAYERS.panel;
 export const MODAL_Z_INDEX = UI_LAYERS.modal;
 export const OFFICE_HELP_Z_INDEX = UI_LAYERS.notices;
 export const PANEL_TABS = [
-  { id: 'inbox', label: es.inbox.title },
-  { id: 'summary', label: 'Proyecto' },
-  { id: 'backlog', label: es.common.backlog },
-  { id: 'decisions', label: 'Decisiones' },
-  { id: 'audit', label: 'Auditoría' },
-  { id: 'features', label: 'Funcionalidades' },
-  { id: 'meeting', label: 'Reuniones' },
+  { id: 'inbox', label: es.inbox.title, icon: 'inbox' },
+  { id: 'summary', label: 'Proyecto', icon: 'summary' },
+  { id: 'backlog', label: es.common.backlog, icon: 'backlog' },
+  { id: 'decisions', label: 'Decisiones', icon: 'decisions' },
+  { id: 'audit', label: 'Auditoría', icon: 'audit' },
+  { id: 'features', label: 'Funcionalidades', icon: 'features' },
+  { id: 'meeting', label: 'Reuniones', icon: 'agent' },
 ] as const;
 
 export const PROJECT_SUMMARY_REQUEST_TIMEOUT_MS = 15_000;

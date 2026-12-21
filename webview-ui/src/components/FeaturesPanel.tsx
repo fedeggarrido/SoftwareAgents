@@ -90,12 +90,13 @@ export function FeaturesPanel({
       role="region"
       aria-label="Funcionalidades"
       data-testid="features-panel"
-      className="read-only-panel p-10 flex flex-col gap-8"
+      className="read-only-panel"
     >
       <PanelHeading hosted={hosted} title="Funcionalidades" onClose={onClose}>
         {state !== 'read_error' && (
           <Button
             size="sm"
+            variant="ghost"
             disabled={!projectId || connectionState !== 'connected'}
             onClick={refresh}
           >
@@ -171,7 +172,7 @@ export function FeaturesPanel({
             return (
               <article
                 key={feature.key}
-                className="feature-row bg-bg-dark border-2 border-border p-8"
+                className="feature-row panel-card"
                 data-state={presentation.state}
               >
                 <h3 className="feature-heading" title={feature.title ?? feature.key}>

@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 
 import { MODAL_Z_INDEX, UI_LAYERS } from '../../constants.js';
 import { useDismissibleLayer } from '../../hooks/useDismissibleLayer.js';
+import { DockIcon } from '../DockIcon.js';
 import { Button } from './Button.js';
 
 interface ModalProps {
@@ -34,15 +35,15 @@ export function Modal({ isOpen, onClose, title, children, className = '' }: Moda
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={(event) => event.stopPropagation()}
-        className={`fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-bg border-2 border-border rounded-none shadow-pixel p-4 min-w-xs ${className}`}
+        className={`fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 modal-window ${className}`}
         style={{ zIndex: UI_LAYERS.modalContent }}
       >
-        <div className="flex items-center justify-between py-4 px-10 border-b border-border mb-4">
-          <span id={titleId} className="pixel-title text-accent-bright text-2xl">
+        <div className="modal-title">
+          <span id={titleId} className="window-name">
             {title}
           </span>
           <Button variant="ghost" size="icon" onClick={onClose} aria-label="Cerrar">
-            x
+            <DockIcon name="close" />
           </Button>
         </div>
         {children}

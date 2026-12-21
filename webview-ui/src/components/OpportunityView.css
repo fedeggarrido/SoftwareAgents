@@ -1,51 +1,52 @@
 .opportunity,
 .opportunity-summary,
 .opportunity-answer,
+.opportunity-confirm,
 .opportunity-detail-body {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-4);
   overflow-wrap: anywhere;
 }
 .opportunity {
   gap: var(--space-5);
 }
-.task-detail .opportunity :is(h4, h5, p, dl, dd, ul) {
-  margin: 0;
+.opportunity ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: var(--measure);
+  padding-inline-start: var(--space-4);
+  list-style: square;
 }
 .opportunity h5 {
   font-size: var(--reading-size);
   font-weight: 700;
 }
-.opportunity ul {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding-inline-start: var(--space-4);
-  list-style: square;
-}
+.opportunity-note,
 .opportunity dt {
   color: var(--color-text-muted);
 }
-.opportunity-note {
-  color: var(--color-text-muted);
-}
-.opportunity-summary {
-  padding: var(--space-4);
-  background: var(--color-bg-dark);
-  border: var(--border-thick) solid var(--color-border);
-}
+/* The idea is the headline of the window: everything else is read after it. */
 .opportunity-idea {
+  max-width: 40ch;
   font-size: var(--proposal-idea-size);
   font-weight: 700;
+  line-height: 1.3;
+  text-wrap: pretty;
 }
-.opportunity-summary dl {
+.opportunity dl {
+  display: flex;
+  flex-direction: column;
+}
+.opportunity dl > div {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-  gap: var(--space-4);
+  grid-template-columns: 11rem minmax(0, var(--measure));
+  gap: var(--space-1) var(--space-4);
+  padding-block: var(--space-3);
 }
-.opportunity-summary dt {
-  font-weight: 700;
+.opportunity dl > div + div {
+  border-top: var(--border-thin) solid var(--line);
 }
 .opportunity-verdict,
 .opportunity-choices,
@@ -53,29 +54,37 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-2) var(--space-3);
 }
-.opportunity-answer {
-  padding: var(--space-4);
-  border: var(--border-thick) solid var(--color-accent-bright);
+.opportunity-verdict {
+  color: var(--color-text-muted);
+}
+.opportunity-answer > h4,
+.opportunity-details > h4 {
+  font-size: var(--section-size);
 }
 .opportunity-answer label {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
+  font-weight: 600;
+}
+.opportunity-answer textarea {
+  font-weight: 400;
 }
 .opportunity-answer .status-chip {
   align-self: flex-start;
 }
-.opportunity-confirm {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+.opportunity-choices .pixel-button {
+  flex: 1 1 10rem;
+}
+.opportunity-reasons {
+  gap: var(--space-2);
 }
 .opportunity-reasons button {
   padding: var(--space-2) var(--space-3);
   color: var(--color-text);
-  background: var(--color-bg-dark);
+  background: var(--surface-sunken);
   border: var(--border-thin) solid var(--color-border);
   font: inherit;
   cursor: pointer;
@@ -93,22 +102,16 @@
 .opportunity-reasons button:disabled {
   cursor: default;
 }
-.opportunity-details {
-  display: flex;
-  flex-direction: column;
-}
-.task-detail .opportunity .opportunity-details > h4 {
+.opportunity-details > h4 {
   margin-bottom: var(--space-2);
 }
 .opportunity-detail {
-  border-top: var(--border-thin) solid var(--color-border);
-}
-.opportunity-detail:last-child {
-  border-bottom: var(--border-thin) solid var(--color-border);
+  border-top: var(--border-thin) solid var(--line);
 }
 .opportunity-detail > summary {
-  padding-block: var(--space-3);
-  font-weight: 700;
+  align-content: center;
+  padding-block: var(--space-2);
+  font-weight: 600;
   cursor: pointer;
 }
 .opportunity-detail > summary:hover,
@@ -116,9 +119,11 @@
   color: var(--color-accent-bright);
 }
 .opportunity-detail-body {
-  padding-bottom: var(--space-4);
+  padding: var(--space-2) 0 var(--space-5) var(--space-4);
 }
 .opportunity .opportunity-cards {
+  gap: var(--space-5);
+  max-width: none;
   padding: 0;
   list-style: none;
 }
@@ -127,13 +132,9 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-2);
-  padding: var(--space-3);
-  border: var(--border-thin) solid var(--color-border);
 }
 .opportunity-cards dl {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  align-self: stretch;
 }
 .opportunity a {
   display: inline-flex;
@@ -149,7 +150,15 @@
   outline: var(--border-thick) solid var(--color-accent-bright);
   outline-offset: 2px;
 }
-/* Reached from «Responder»; the answer's own border already frames it. */
+/* Reached from «Responder»; the sticky toolbar must not cover its heading. */
+.opportunity-reply {
+  scroll-margin-top: 72px;
+}
 .opportunity-reply:focus {
   outline: none;
+}
+@media (max-width: 640px) {
+  .opportunity dl > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

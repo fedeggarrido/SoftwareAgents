@@ -7,8 +7,10 @@ import {
   taskChangeImpact,
   taskChangePolicy,
 } from '../../../core/src/taskChangePolicy.js';
+import { MARKET_ROLE } from '../constants.js';
 import { es } from '../i18n/es.js';
 import { useOfficeAccess } from '../office/accessStore.js';
+import { type CharacterLook, roleLook, taskLook } from '../office/characterLook.js';
 import { decisionOptions } from '../office/decisionOptions.js';
 import { knownText } from '../office/displayText.js';
 import { dateText, newerProposal } from '../office/opportunityPresentation.js';
@@ -17,19 +19,23 @@ import { TaskDetailController } from '../office/taskDetailController.js';
 import { taskPrDescription, taskTitle } from '../office/taskDetailPresentation.js';
 import { isBrowserRuntime } from '../runtime.js';
 import { transport } from '../transport/index.js';
+import { DockIcon } from './DockIcon.js';
 import { OpportunityAnswer } from './OpportunityAnswer.js';
 import { OpportunityView } from './OpportunityView.js';
+import { Portrait } from './Portrait.js';
 import { StatusChip } from './StatusChip.js';
 import { Button } from './ui/Button.js';
 
 export function TaskDetail({
   item,
   board,
+  characters,
   onBack,
   onSelectTask,
 }: {
   item: BoardItem;
   board: BoardState;
+  characters: ReadonlyMap<number, CharacterLook>;
   onBack: () => void;
   onSelectTask: (key: string) => void;
 }) {
@@ -74,45 +80,52 @@ export function TaskDetail({
   const dependencies = task.dependsOn?.map(
     (key) => board.items.find((candidate) => candidate.id === key) ?? { id: key, title: key },
   );
+  const look = detail?.opportunity ? roleLook(MARKET_ROLE) : taskLook(task, characters);
   return (
-    <section
-      className="task-detail flex flex-col gap-8"
-      data-testid="task-detail"
-      aria-label="Detalle de tarea"
-    >
-      <div className="flex flex-wrap gap-6">
-        <Button onClick={onBack}>{es.navigation.backToWork}</Button>
-        <Button onClick={controller.refresh} disabled={view.pending || view.loading}>
+    <section className="task-detail" data-testid="task-detail" aria-label="Detalle de tarea">
+      <div className="task-toolbar">
+        <Button variant="ghost" className="task-back" onClick={onBack}>
+          <DockIcon name="back" />
+          {es.navigation.backToWork}
+        </Button>
+        <Button
+          variant="ghost"
+          onClick={controller.refresh}
+          disabled={view.pending || view.loading}
+        >
           Actualizar
         </Button>
         {detail?.opportunity?.canAnswer && (
-          <Button variant="primary" onClick={() => reply.current?.focus()}>
-            {es.opportunity.answer.go}
-          </Button>
+          <Button onClick={() => reply.current?.focus()}>{es.opportunity.answer.go}</Button>
         )}
       </div>
-      <h3 className="text-lg" tabIndex={-1} ref={heading}>
-        {detail?.opportunity ? es.opportunity.label : taskTitle(task)}
-      </h3>
-      {feature && <p>Funcionalidad {feature}</p>}
+      <header className="task-header">
+        {look && <Portrait look={look} large />}
+        <div className="task-header-text">
+          <h3 tabIndex={-1} ref={heading}>
+            {detail?.opportunity ? es.opportunity.label : taskTitle(task)}
+          </h3>
+          {feature && <p className="text-text-muted">Funcionalidad {feature}</p>}
+          {detail?.opportunity && (
+            <p className="text-text-muted">
+              {es.opportunity.made(
+                item.id,
+                dateText(detail.opportunity.createdAt),
+                dateText(detail.opportunity.validUntil),
+              )}
+            </p>
+          )}
+        </div>
+        <StatusChip state={task.phase} />
+      </header>
       {detail?.origin && (
         <div>
           <p>Seguimiento de {taskTitle(detail.origin)}</p>
           <Button onClick={() => onSelectTask(detail.origin!.id)}>Ver tarea original</Button>
         </div>
       )}
-      <div className="self-start">
-        <StatusChip state={task.phase} />
-      </div>
       {detail?.opportunity ? (
         <>
-          <p className="opportunity-note">
-            {es.opportunity.made(
-              item.id,
-              dateText(detail.opportunity.createdAt),
-              dateText(detail.opportunity.validUntil),
-            )}
-          </p>
           {newer && (
             <div className="flex flex-wrap items-center gap-8">
               <p>{es.opportunity.newer}</p>
@@ -148,7 +161,7 @@ export function TaskDetail({
           <h4>Decisiones pendientes</h4>
           {decisions.length === 0 && <p>No hay decisiones pendientes para esta tarea.</p>}
           {decisions.map((decision) => (
-            <div key={decision.id} className="border-2 border-border p-8">
+            <div key={decision.id} className="panel-card">
               <p className="whitespace-pre-wrap">{readableStateText(decision.question)}</p>
               <ul>
                 {decisionOptions(decision).map((option) => (

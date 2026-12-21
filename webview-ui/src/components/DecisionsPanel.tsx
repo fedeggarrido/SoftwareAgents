@@ -116,7 +116,7 @@ export function DecisionsPanel({ isOpen, onClose, hosted = false }: DecisionsPan
   };
   return (
     <div
-      className="read-only-panel decisions-panel p-10 flex flex-col gap-8"
+      className="read-only-panel decisions-panel"
       data-testid="decisions-panel"
       role="region"
       aria-label="Decisiones"
@@ -179,10 +179,7 @@ export function DecisionsPanel({ isOpen, onClose, hosted = false }: DecisionsPan
       )}
       {board?.decisions.length === 0 && <p>No hay decisiones pendientes.</p>}
       {board?.decisions.map((d) => (
-        <section
-          key={d.id}
-          className="decision-card bg-bg-dark border-2 border-border p-8 flex flex-col gap-8"
-        >
+        <section key={d.id} className="decision-card panel-card">
           <h3>{d.question}</h3>
           {d.context && <p>{d.context}</p>}
           {d.recommendation && <p>Recomendación: {d.recommendation}</p>}

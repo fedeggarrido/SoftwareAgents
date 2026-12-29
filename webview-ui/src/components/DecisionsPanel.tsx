@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
-import type { HumanDecisionOption } from '../../../core/src/messages.js';
 import { DECISION_REVIEW_ARM_MS } from '../constants.js';
-import { roleLabel } from '../i18n/roles.js';
 import { getBoardState, subscribeBoard, useBoard } from '../office/boardStore.js';
-import { decisionOptions, decisionUrgency } from '../office/decisionOptions.js';
+import { decisionOptions } from '../office/decisionOptions.js';
 import type { DecisionReview } from '../office/decisionReview.js';
 import { reconcileDecisionReview, reviewDecision } from '../office/decisionReview.js';
 import { transport } from '../transport/index.js';
+import { Consequences, DecisionCard, PastDecisions } from './DecisionCard.js';
 import { Button } from './ui/Button.js';
 
 interface DecisionsPanelProps {
@@ -18,21 +17,6 @@ interface DecisionsPanelProps {
 
 const subscribeTransport = (listener: () => void) => transport.onStateChange(listener);
 const transportState = () => transport.state;
-
-function Consequences({ details }: { details?: HumanDecisionOption }) {
-  return details ? (
-    <dl className="decision-consequences">
-      <dt>Beneficio</dt>
-      <dd>{details.benefit || 'Sin beneficio registrado'}</dd>
-      <dt>Coste</dt>
-      <dd>{details.cost || 'Sin coste registrado'}</dd>
-      <dt>Riesgo</dt>
-      <dd>{details.risk || 'Sin riesgo registrado'}</dd>
-    </dl>
-  ) : (
-    <p>Sin consecuencias registradas</p>
-  );
-}
 
 /** Only an explicit human confirmation sends the original option ID. */
 export function DecisionsPanel({ isOpen, onClose, hosted = false }: DecisionsPanelProps) {
@@ -98,6 +82,8 @@ export function DecisionsPanel({ isOpen, onClose, hosted = false }: DecisionsPan
   }, [review.phase]);
   if (!isOpen) return null;
   const currentReview = reconcileDecisionReview(review, board);
+  const decisions = board?.decisions ?? [];
+  const open = decisions.filter((d) => d.status === 'open');
   const change = () => {
     updateReview({ phase: 'choosing' });
   };
@@ -177,66 +163,25 @@ export function DecisionsPanel({ isOpen, onClose, hosted = false }: DecisionsPan
           )}
         </section>
       )}
-      {board?.decisions.length === 0 && <p>No hay decisiones pendientes.</p>}
-      {board?.decisions.map((d) => (
-        <section key={d.id} className="decision-card panel-card">
-          <h3>{d.question}</h3>
-          {d.context && <p>{d.context}</p>}
-          {d.recommendation && <p>Recomendación: {d.recommendation}</p>}
-          {d.impact && <p>Impacto: {d.impact}</p>}
-          {d.urgency && <p>Urgencia: {decisionUrgency(d.urgency)}</p>}
-          {d.requestedBy && <p>Solicita: {roleLabel(d.requestedBy)}</p>}
-          {d.disagreement?.map((position, i) => (
-            <p key={i}>
-              {roleLabel(position.role)}: {position.position}
-            </p>
-          ))}
-          {!!d.blocks?.length && (
-            <div>
-              Bloquea:
-              <ul>
-                {d.blocks.map((key) => (
-                  <li key={key}>
-                    {board.items.find((item) => item.id === key)?.title ??
-                      'Tarea sin título registrado'}{' '}
-                    <span className="text-text-muted">({key})</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {d.status === 'answered' ? (
-            <p>
-              Respondida:{' '}
-              {decisionOptions(d).find((option) => option.id === d.answer)?.label ?? d.answer}
-              {d.answeredBy ? ` / ${roleLabel(d.answeredBy)}` : ' / pendiente de aplicar'}
-            </p>
-          ) : d.status === 'expired' ? (
-            <p>Expirada</p>
-          ) : d.status === 'open' ? (
-            <ul className="decision-options">
-              {decisionOptions(d).map(({ id, label, details }) => (
-                <li key={id}>
-                  <h4>{label}</h4>
-                  <Consequences details={details} />
-                  <Button
-                    disabled={currentReview.phase !== 'choosing' || connection !== 'connected'}
-                    onClick={(event) => {
-                      if (reviewRef.current.phase !== 'choosing') return;
-                      returnFocus.current = event.currentTarget;
-                      if (board) updateReview(reviewDecision(board, d, id));
-                    }}
-                  >
-                    {label}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>Decisión no disponible</p>
-          )}
-        </section>
-      ))}
+      {board && open.length === 0 && <p>No hay decisiones pendientes.</p>}
+      {board &&
+        open.map((d) => (
+          <DecisionCard
+            key={d.id}
+            decision={d}
+            items={board.items}
+            disabled={currentReview.phase !== 'choosing' || connection !== 'connected'}
+            onChoose={(answer, button) => {
+              if (reviewRef.current.phase !== 'choosing') return;
+              returnFocus.current = button;
+              updateReview(reviewDecision(board, d, answer));
+            }}
+          />
+        ))}
+      <PastDecisions
+        decisions={decisions.filter((d) => d.status !== 'open')}
+        items={board?.items ?? []}
+      />
     </div>
   );
 }

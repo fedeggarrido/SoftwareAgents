@@ -110,6 +110,9 @@ for (const width of [390, 1440]) {
         await confirm.focus();
         await page.keyboard.press('Enter');
         await expect(panel).toContainText('Respondida: Esperar revisión');
+        // The reasoning stays one tap away after the answer.
+        await panel.getByText('Respondida: Esperar revisión').click();
+        await expect(panel.getByText('Sería mejor esperar')).toBeVisible();
         expect(sent.map((payload) => JSON.parse(payload))).toEqual([
           { type: 'companyDecision', id: 'receipts', answer: 'wait' },
         ]);

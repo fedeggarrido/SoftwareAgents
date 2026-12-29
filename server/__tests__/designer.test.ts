@@ -121,7 +121,8 @@ describe('Designer phase 1', () => {
         start: vi.fn((req) => {
           compileAgent(req.agentSpec!, req.role!, req.taskData!);
           expect(req.agentSpec?.permissions.profile).toBe('read_only');
-          expect(req.taskData?.task).toMatchObject({ views: ['office'], images: ['office.png'] });
+          expect(req.taskData?.task).toMatchObject({ views: ['office'] });
+          expect(req.images).toEqual(['office.png']);
           return {
             cancel() {},
             events: (async function* () {
@@ -152,6 +153,14 @@ describe('Designer phase 1', () => {
       expect(append.mock.calls.map((c) => c[0].outcome.status)).toEqual(['started', 'approve']);
     },
   );
+
+  it('puts the pictures the executor resolved in the designer context', () => {
+    const compiled = compileAgent(PRODUCT_DESIGNER_SPEC, 'product-designer', {
+      task: { views: ['office'] },
+      images: ['/opt/pixel-agents/runtime/office.png'],
+    });
+    expect(compiled.context).toContain('/opt/pixel-agents/runtime/office.png');
+  });
 
   it.each([
     { name: 'shares one token budget between draft and correction', usage: 60, error: 'exhausted' },

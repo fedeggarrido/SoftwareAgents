@@ -44,6 +44,7 @@ import {
   sandboxContainmentCommand,
   sandboxHostInput,
   sandboxRuntimePath,
+  stageSandboxImages,
 } from './sandboxPaths.js';
 import { sandboxClaudeEfforts } from './sandboxProbes.js';
 
@@ -158,7 +159,12 @@ export class ClaudeCliExecutor implements Executor {
         escalation: { humanRequired: [] },
       },
       req.role,
-      req.taskData ?? { task: { key: req.taskKey, content: req.prompt } },
+      {
+        ...(req.taskData ?? { task: { key: req.taskKey, content: req.prompt } }),
+        ...(req.images
+          ? { images: sandbox ? req.images.map(sandboxRuntimePath) : [...req.images] }
+          : {}),
+      },
     );
     if (!Number.isFinite(req.timeoutMin) || req.timeoutMin <= 0) throw new Error('Invalid timeout');
     const costBudget = req.costBudget ?? req.researchBudget;
@@ -315,11 +321,13 @@ export class ClaudeCliExecutor implements Executor {
             ...(req.effort ? ['--effort', req.effort] : []),
             ...(costBudget ? ['--max-budget-usd', String(costBudget.maxCostUsd)] : []),
           ];
-          if (sandbox)
+          if (sandbox) {
+            stageSandboxImages(req.images ?? [], directory);
             prepareSandboxRuntime(sandbox, directory, {
               context: containment,
               script: containmentScript,
             });
+          }
           const configEnvironment = sandbox ? {} : claudeConfigEnvironment(options.configDir);
           const environment = ['web-scout', 'market-analyst'].includes(req.role)
             ? Object.fromEntries(

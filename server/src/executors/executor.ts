@@ -17,6 +17,8 @@ export interface ExecutionRequest {
   agentSpec?: AgentSpec;
   /** Optional prepared context; legacy Developer requests use prompt as untrusted task data. */
   taskData?: AgentCompilerTask;
+  /** Host paths of runtime-captured PNGs the agent may read (SA-185). */
+  images?: readonly string[];
   worktreePath: string;
   model?: string;
   effort?: string;
@@ -45,6 +47,7 @@ export function snapshotExecutionRequest(req: ExecutionRequest): ExecutionReques
     flags: [...req.flags],
     agentSpec: req.agentSpec ? structuredClone(req.agentSpec) : undefined,
     taskData: req.taskData ? structuredClone(req.taskData) : undefined,
+    images: req.images ? [...req.images] : undefined,
     researchBudget: req.researchBudget ? { ...req.researchBudget } : undefined,
     costBudget: req.costBudget ? { ...req.costBudget } : undefined,
   };

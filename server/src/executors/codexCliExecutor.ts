@@ -117,6 +117,7 @@ export class CodexCliExecutor implements Executor {
   constructor(private readonly options: CodexCliExecutorOptions) {}
   start(req: ExecutionRequest): ExecutionHandle {
     req = snapshotExecutionRequest(req);
+    if (req.images) throw new Error('Execution images need the Claude executor');
     const sandbox = projectSandbox(
       req.projectId,
       'codex',

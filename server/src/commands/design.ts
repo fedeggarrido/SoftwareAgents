@@ -140,7 +140,11 @@ export async function runDesignCommand(
     if (executor.id !== 'claude') throw new Error('Designer requires read-tools-only executor');
     // One budget for every designer call of this run: a correction does not start a new one.
     let tokens = 0;
-    const execute = async (task: object, outputSchema: Record<string, unknown>) => {
+    const execute = async (
+      task: object,
+      outputSchema: Record<string, unknown>,
+      images: readonly string[] = [],
+    ) => {
       if (options.pipeline && tokens >= options.pipeline.maxTokens)
         throw new Error('Design token cost limit exhausted');
       const used = tokens;
@@ -152,6 +156,7 @@ export async function runDesignCommand(
         agentSpec: PRODUCT_DESIGNER_SPEC,
         flags: [],
         worktreePath: config.repoRoot,
+        ...(images.length ? { images } : {}),
         timeoutMin: 10,
         prompt: '',
         taskData: {
@@ -223,11 +228,8 @@ export async function runDesignCommand(
       !evidence.validations.some((v) => v.kind === 'capture' && v.result === 'pass')
     )
       throw new Error('Real runtime capture required');
-    const seen = {
-      views,
-      images: [...evidence.images, ...(options.pipeline?.brief?.mockupImages ?? [])],
-      validations: evidence.validations,
-    };
+    const images = [...evidence.images, ...(options.pipeline?.brief?.mockupImages ?? [])];
+    const seen = { views, validations: evidence.validations };
     if (mode !== 'review') {
       const store =
         options.store ??
@@ -314,6 +316,7 @@ export async function runDesignCommand(
                     reexplore: attempt > 0,
                   },
                   ART_DIRECTION_SCHEMA,
+                  images,
                 ),
               );
               break;
@@ -387,6 +390,7 @@ export async function runDesignCommand(
                   'Return DirectionSystem. colorSystem must describe harmony, HEX + OKLCH palettes, semantic roles, tonal scales, prohibited combinations. designSystem must document typography, layout, components and interaction states. Read webview-ui/src/index.css and supply existing :root CSS token names (this project uses --color-*), never invent unused tokens. Supply all approved token pairs with usage normal/large/non-text. Runtime checks HEX contrast. Never write files or logic.',
               },
               DIRECTION_SYSTEM_SCHEMA,
+              images,
             ),
           );
           const tree = treeFor(id);
@@ -429,6 +433,7 @@ export async function runDesignCommand(
         ...(options.pipeline?.brief ? { designBrief: options.pipeline.brief.brief } : {}),
       },
       schema,
+      images,
     );
     options.pipeline?.assertRevision?.();
     const report = validateDesignReport(source, evidence.validations);

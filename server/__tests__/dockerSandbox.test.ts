@@ -26,6 +26,7 @@ import {
   prepareSandboxRuntime,
   sandboxContainmentCommand,
   sandboxHostInput,
+  stageSandboxImages,
 } from '../src/executors/sandboxPaths.js';
 import { sandboxConfig } from '../src/sandboxConfig.js';
 
@@ -229,6 +230,18 @@ describe('Docker sandbox policy', () => {
     expect(mounts.filter((mount) => mount.endsWith(',readonly'))).toHaveLength(2);
   });
 
+  it('stages only the named regular PNGs into the read-only runtime directory', () => {
+    const review = path.join(root, 'review');
+    const runtime = path.join(root, 'staged');
+    for (const dir of [review, runtime]) fs.mkdirSync(dir);
+    fs.writeFileSync(path.join(review, 'office.png'), 'png');
+    fs.writeFileSync(path.join(review, 'private.json'), '{}');
+    fs.mkdirSync(path.join(review, 'folder.png'));
+    stageSandboxImages([path.join(review, 'office.png')], runtime);
+    expect(fs.readdirSync(runtime)).toEqual(['office.png']);
+    for (const refused of ['private.json', 'folder.png', 'office.png'])
+      expect(() => stageSandboxImages([path.join(review, refused)], runtime)).toThrow();
+  });
   it('writes Brain research paths with POSIX separators for the Linux hook', () => {
     const directory = path.join(root, 'runtime-research');
     fs.mkdirSync(directory);

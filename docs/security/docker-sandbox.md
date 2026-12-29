@@ -64,6 +64,9 @@ bloquea el proyecto; no provoca una ejecución local como alternativa.
   `/opt/pixel-agents/hooks`, ambos de solo lectura. El hook usa Node de la imagen.
   El tripwire del host traduce `/work` al worktree real para conservar realpath y
   las comprobaciones de rutas protegidas. Los flags sandbox de Codex siguen activos.
+- Capturas del diseñador (SA-185): solo los PNG de esa revisión se copian al directorio
+  privado de ejecución, montado en `/opt/pixel-agents/runtime`, y el agente recibe esas
+  rutas en `images`. Se rechazan enlaces y otros tipos de archivo. El Brain no se monta.
 - Entorno: solo LANG, LC_ALL y TZ del host, más HOME y CODEX_HOME internos.
   Nunca se reenvían el token del operador, claves API ni rutas de perfiles del host.
 - CPU/RAM/pids se aplican mediante Docker. El timeout de la Execution y su deadline

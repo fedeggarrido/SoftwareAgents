@@ -259,19 +259,45 @@ body:has(.critical-blocker) .office-notices {
   z-index: var(--z-hud);
 }
 
-.executor-toggle {
-  min-width: 108px;
+.executor-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.executor-panel > .setting-list {
+  width: 100%;
+}
+.executor-panel .setting-row,
+.executor-panel .setting-more {
+  padding-inline: var(--space-3);
+}
+.executor-panel .setting-more p {
+  margin-bottom: var(--space-1);
+}
+.executor-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0 var(--space-3) var(--space-2);
+}
+.executor-level {
   min-height: 44px;
-  font-size: 14px;
+  padding: 0 var(--space-3);
+  background: var(--surface-sunken);
+  color: var(--color-text-muted);
+  text-decoration: line-through;
 }
-
-.executor-toggle:focus-visible {
-  outline: 2px solid var(--color-text);
-  outline-offset: 2px;
+.executor-level[aria-checked='true'] {
+  background: var(--color-active-bg);
+  color: var(--color-text);
+  text-decoration: none;
 }
-
-.executor-toggle:active:not(:disabled) {
+.executor-level:hover:not(:disabled) {
   background: var(--color-btn-hover);
+}
+.executor-level:focus-visible {
+  outline: var(--border-thick) solid var(--color-text);
 }
 
 /* The guide occupies only its controls, leaving the office interactive. */

@@ -216,6 +216,8 @@ async function expectCriticalBlockers(page: Page) {
     expect(await hud.getByRole('switch').count()).toBe(2);
     if (hudBoard) {
       expect(await hud.textContent()).toContain('Capacidad estimada · sin datos fiables todavía');
+      const described = await hud.getByRole('switch').first().getAttribute('aria-describedby');
+      expect(await hud.locator(`[id="${described}"]`).textContent()).toContain('cuota');
       expect(await hud.textContent()).not.toMatch(/estimated|unknown|Fuente:|Confianza:|Reset/);
     }
     expect(await action.isVisible()).toBe(true);

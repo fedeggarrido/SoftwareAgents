@@ -32,7 +32,15 @@ button.setting-row {
   cursor: pointer;
   transition: background-color var(--duration-fast) var(--ease-out);
 }
-button.setting-row:hover {
+/* The words stay readable when the switch cannot be used; only the switch fades. */
+button.setting-row:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+}
+button.setting-row:disabled > .setting-switch {
+  opacity: 0.5;
+}
+button.setting-row:hover:not(:disabled) {
   background: var(--surface-hover);
 }
 button.setting-row:active {

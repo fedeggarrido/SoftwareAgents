@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 
 import type { ModelTier } from '../../../core/src/messages.js';
 import { es } from '../i18n/es.js';
+import { capacityDetails, type capacityView } from '../office/capacityView.js';
 import { executorPanelView } from '../office/executorPanelView.js';
 import {
   sendExecutorCommand,
@@ -13,11 +14,26 @@ import { transport } from '../transport/index.js';
 import { OfficeRecoveryActions } from './OfficeRecoveryActions.js';
 import { Button } from './ui/Button.js';
 
+export type QuotaViews = Readonly<Record<string, ReturnType<typeof capacityView>>>;
+
+/** Diagnosis lines, one tap away. Two of them can read the same, so position is their key. */
+export function ExecutorDetails({ label, lines }: { label: string; lines: readonly string[] }) {
+  return (
+    <details className="setting-more">
+      <summary>Detalles de {label}</summary>
+      {lines.map((line, index) => (
+        <p key={index}>{line}</p>
+      ))}
+    </details>
+  );
+}
+
 /**
  * «Ejecutores para nuevas tareas» (SA-091). The switch is the Operator's choice and
  * changes only when the server confirms it; the text is current eligibility.
  */
-export function ExecutorPanel() {
+export function ExecutorPanel({ quotas }: { quotas?: QuotaViews }) {
+  const id = useId();
   const store = useExecutorStore();
   const [connection, setConnection] = useState(transport.state);
   useEffect(() => {
@@ -45,91 +61,94 @@ export function ExecutorPanel() {
 
   return (
     <section
-      className="flex flex-col gap-4"
+      className="executor-panel"
       aria-label={`Ejecutores para nuevas tareas de ${view.projectId}`}
       data-testid="executor-panel"
     >
-      <div className="flex flex-wrap justify-between gap-x-8 text-2xs">
-        <span className="text-text">Ejecutores para nuevas tareas</span>
-        <span className="text-text-muted">Asignación: automática por política</span>
-      </div>
-      {view.rows.map((row) => (
-        <div
-          key={row.executorId}
-          className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-8 text-2xs leading-tight"
-          data-testid={`executor-row-${row.executorId}`}
-        >
-          <button
-            type="button"
-            role="switch"
-            aria-checked={row.checked}
-            aria-label={row.ariaLabel}
-            disabled={row.disabled}
-            onClick={() => toggle(row.executorId, !row.checked)}
-            className={`executor-toggle self-start border border-border px-4 py-3 leading-none ${
-              row.checked ? 'bg-active-bg text-text' : 'bg-bg-dark text-text-muted'
-            } ${row.disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer hover:bg-btn-hover'}`}
-          >
-            {row.checked ? es.common.enabled : es.common.disabled}
-          </button>
-          <span className="min-w-0">
-            <span className="text-text">{row.label}</span>{' '}
-            <span style={{ color: row.color }}>● {row.status}</span>
-            {row.levelControls && (
-              <span
-                className="flex flex-wrap gap-4 mt-2"
-                role="group"
-                aria-label={`Niveles permitidos de ${row.label}`}
+      <h4>Ejecutores para nuevas tareas</h4>
+      <div className="setting-list">
+        {view.rows.map((row) => {
+          const quota = quotas?.[row.executorId];
+          return (
+            <div key={row.executorId} data-testid={`executor-row-${row.executorId}`}>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={row.checked}
+                aria-label={row.ariaLabel}
+                aria-describedby={quota ? `${id}-${row.executorId}` : undefined}
+                disabled={row.disabled}
+                onClick={() => toggle(row.executorId, !row.checked)}
+                className="setting-row"
               >
-                {row.levelControls.map((level) => (
-                  <button
-                    key={level.tier}
-                    type="button"
-                    role="checkbox"
-                    aria-checked={level.allowed}
-                    aria-label={level.ariaLabel}
-                    disabled={row.disabled}
-                    onClick={() => toggleLevel(row.executorId, level.tier, !level.allowed)}
-                    className={`border border-border px-4 py-1 leading-none ${
-                      level.allowed
-                        ? 'bg-active-bg text-text'
-                        : 'bg-bg-dark text-text-muted line-through'
-                    } ${row.disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer hover:bg-btn-hover'}`}
+                <span className="setting-text">
+                  {row.label}
+                  <span
+                    className="setting-help"
+                    style={row.checked ? { color: row.color } : undefined}
                   >
-                    {level.label}
-                  </button>
-                ))}
-              </span>
-            )}
-            {row.details.map((line, i) => (
-              <span key={i} className="block text-text-muted mt-2">
-                {line}
-              </span>
-            ))}
-            {row.error && (
-              <span className="block mt-2" role="alert">
-                {row.error}
-                {connection === 'connected' ? (
-                  <>
-                    <Button
-                      size="sm"
-                      onClick={() =>
-                        transport.send({ type: 'requestExecutorState', projectId: view.projectId })
-                      }
+                    {row.status}
+                  </span>
+                  {quota && (
+                    <span id={`${id}-${row.executorId}`} className="setting-help">
+                      {quota.summary}
+                    </span>
+                  )}
+                </span>
+                <span className="setting-switch" aria-hidden="true" />
+              </button>
+              {row.levelControls && (
+                <div
+                  className="executor-levels"
+                  role="group"
+                  aria-label={`Niveles permitidos de ${row.label}`}
+                >
+                  {row.levelControls.map((level) => (
+                    <button
+                      key={level.tier}
+                      type="button"
+                      role="checkbox"
+                      aria-checked={level.allowed}
+                      aria-label={level.ariaLabel}
+                      disabled={row.disabled}
+                      onClick={() => toggleLevel(row.executorId, level.tier, !level.allowed)}
+                      className="executor-level"
                     >
-                      Reintentar
-                    </Button>
-                    <OfficeRecoveryActions />
-                  </>
-                ) : null}
-              </span>
-            )}
-          </span>
-        </div>
-      ))}
-      <div className="text-2xs text-text-muted">
-        {view.readOnlyNotice ?? es.vocabulary.executorPolicy}
+                      {level.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {row.error && (
+                <div className="setting-block" role="alert">
+                  <p>{row.error}</p>
+                  {connection === 'connected' && (
+                    <>
+                      <Button
+                        size="sm"
+                        onClick={() =>
+                          transport.send({
+                            type: 'requestExecutorState',
+                            projectId: view.projectId,
+                          })
+                        }
+                      >
+                        Reintentar
+                      </Button>
+                      <OfficeRecoveryActions />
+                    </>
+                  )}
+                </div>
+              )}
+              <ExecutorDetails
+                label={row.label}
+                lines={[...row.details, ...(quota ? capacityDetails(quota) : [])]}
+              />
+            </div>
+          );
+        })}
       </div>
+      <p className="text-text-muted">{view.readOnlyNotice ?? es.vocabulary.executorPolicy}</p>
       {view.readOnlyNotice && <OfficeRecoveryActions />}
       <div className="sr-only" aria-live="polite">
         {view.live}

@@ -74,7 +74,7 @@ describe('office without a board', () => {
   );
   it('selects the minimal HUD with unknown provider capacity', () => {
     const state = board('project');
-    expect(capacityHudView(state)).toEqual({ minimal: true, title: 'Capacidad observada' });
+    expect(capacityHudView(state)).toEqual({ minimal: true });
     for (const provider of ['claude', 'codex'] as const) {
       expect(state.quota![provider].provider).toBe(provider);
       expect(capacityView(state.quota![provider], 0)).toMatchObject({

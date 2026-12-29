@@ -5,16 +5,21 @@ import { flushSync } from 'react-dom';
 import { PHASE_COLORS, QUOTA_COLORS } from '../constants.js';
 import { es } from '../i18n/es.js';
 import { backlogPulse } from '../office/backlogGroups.js';
-import type { ProviderQuota } from '../office/boardStore.js';
 import { useBoard, useCompanyNotice } from '../office/boardStore.js';
-import { capacityHudView, capacityView, visibleProviderCounts } from '../office/capacityView.js';
+import {
+  capacityDetails,
+  capacityHudView,
+  capacityView,
+  visibleProviderCounts,
+} from '../office/capacityView.js';
 import { characterActivity } from '../office/characterActivity.js';
 import { criticalBlockers } from '../office/criticalBlockers.js';
 import { decisionsHudView } from '../office/decisionsHudView.js';
 import type { OfficeState } from '../office/engine/officeState.js';
+import { EXECUTOR_LABELS } from '../office/executorPanelView.js';
 import { useExecutorStore } from '../office/executorStore.js';
 import { transport } from '../transport/index.js';
-import { ExecutorPanel } from './ExecutorPanel.js';
+import { ExecutorDetails, ExecutorPanel, type QuotaViews } from './ExecutorPanel.js';
 import { Button } from './ui/Button.js';
 import { NoticeIcon } from './ui/NoticeIcon.js';
 
@@ -27,30 +32,27 @@ function clock(epochS: number | null | undefined): string {
   });
 }
 
-export function QuotaRow({
-  name,
-  q,
-  running,
-}: {
-  name: string;
-  q: ProviderQuota;
-  running: number;
-}) {
-  const d = capacityView(q, running);
+/** Quota without an executor switch: hosts that send no executor state. */
+function QuotaList({ quotas }: { quotas: QuotaViews }) {
   return (
-    <div className="grid grid-cols-[52px_minmax(0,1fr)] gap-x-8 text-2xs leading-tight">
-      <span className="text-text-muted">{name}</span>
-      <span>
-        <span style={{ color: d.color }}>● {d.status}</span>
-        <span className="block text-text-muted mt-2">{d.detail}</span>
-        <span className="block text-text-muted mt-2">{d.provenance}</span>
-        {d.windows.map((text, i) => (
-          <span key={i} className="block text-text-muted mt-2">
-            {text}
-          </span>
-        ))}
-      </span>
-    </div>
+    <section className="executor-panel" aria-label="Cuota de los ejecutores">
+      <div className="setting-list">
+        {Object.entries(quotas).map(([executorId, quota]) => {
+          const label = EXECUTOR_LABELS[executorId] ?? executorId;
+          return (
+            <div key={executorId}>
+              <div className="setting-row">
+                <span className="setting-text">
+                  {label}
+                  <span className="setting-help">{quota.summary}</span>
+                </span>
+              </div>
+              <ExecutorDetails label={label} lines={capacityDetails(quota)} />
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
@@ -165,7 +167,7 @@ export function CompanyHud({ ref, ...props }: CompanyHudProps & { ref?: Ref<Comp
           {...props}
           open={open}
           onToggle={() => setOpen((value) => !value)}
-          executorPanel={
+          executorPanel={(quotas) => (
             <div
               className="hud-executors"
               ref={executorSection}
@@ -173,9 +175,13 @@ export function CompanyHud({ ref, ...props }: CompanyHudProps & { ref?: Ref<Comp
               role="group"
               aria-label="Configuración de ejecutores"
             >
-              <ExecutorPanel />
+              {executors.state ? (
+                <ExecutorPanel quotas={quotas} />
+              ) : (
+                quotas && <QuotaList quotas={quotas} />
+              )}
             </div>
-          }
+          )}
         />
       </div>
     </div>
@@ -192,7 +198,11 @@ function CompanyHudContent({
   open,
   onToggle,
   executorPanel,
-}: CompanyHudProps & { open: boolean; onToggle: () => void; executorPanel: ReactNode }) {
+}: CompanyHudProps & {
+  open: boolean;
+  onToggle: () => void;
+  executorPanel: (quotas?: QuotaViews) => ReactNode;
+}) {
   const board = useBoard();
   const notice = useCompanyNotice();
   const executors = useExecutorStore();
@@ -215,7 +225,7 @@ function CompanyHudContent({
         >
           {open ? '▾' : '▸'} {executors.state.projectId}
         </button>
-        {open && executorPanel}
+        {open && executorPanel()}
       </>
     );
   }
@@ -238,6 +248,10 @@ function CompanyHudContent({
     </button>
   );
   const counts = visibleProviderCounts(agents);
+  const quotas = board.quota && {
+    claude: capacityView(board.quota.claude, counts.claude),
+    codex: capacityView(board.quota.codex, counts.codex),
+  };
   const workingSessions = agents.filter((id) => {
     const character = officeState.characters.get(id);
     return character !== undefined && characterActivity(character) === 'working';
@@ -262,13 +276,7 @@ function CompanyHudContent({
           sessions={agents.length}
           working={workingSessions}
         />
-        {open && executorPanel}
-        {open && board.quota && (
-          <>
-            <QuotaRow name="Claude" q={board.quota.claude} running={counts.claude} />
-            <QuotaRow name="Codex" q={board.quota.codex} running={counts.codex} />
-          </>
-        )}
+        {open && executorPanel(quotas)}
       </>
     );
   }
@@ -368,14 +376,7 @@ function CompanyHudContent({
             )}
             {ap?.enabled && !ap.running && <span>Proceso del piloto no activo</span>}
           </div>
-          {executorPanel}
-          {board.quota && (
-            <div className="flex flex-col gap-4">
-              <div className="text-2xs text-text-muted">{capacity.title}</div>
-              <QuotaRow name="Claude" q={board.quota.claude} running={counts.claude} />
-              <QuotaRow name="Codex" q={board.quota.codex} running={counts.codex} />
-            </div>
-          )}
+          {executorPanel(quotas)}
         </div>
       )}
     </>

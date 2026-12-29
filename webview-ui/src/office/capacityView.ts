@@ -99,8 +99,12 @@ function describeQuota(
 
 /** Presentation only: no React, transport or browser dependencies. */
 export function capacityView(q: ProviderQuota, running: number, now = new Date()) {
+  const quota = describeQuota(q, now);
+  const measured = q.status === 'allowed' || q.status === 'warning';
   return {
-    ...describeQuota(q, now),
+    ...quota,
+    /** One line that reads alone, next to the executor's name. */
+    summary: measured ? `Cuota: ${quota.detail}` : quota.detail,
     provenance:
       running +
       (running === 1 ? ' agente en marcha · ' : ' agentes en marcha · ') +
@@ -127,7 +131,13 @@ export function capacityView(q: ProviderQuota, running: number, now = new Date()
   };
 }
 
+/** Where the reading comes from and each window: the part shown folded. */
+export const capacityDetails = (quota: ReturnType<typeof capacityView>): string[] => [
+  quota.provenance,
+  ...quota.windows,
+];
+
 /** Select the minimal HUD when the board source is unavailable. */
 export function capacityHudView(board: BoardState) {
-  return { minimal: !board.sources.board, title: 'Capacidad observada' };
+  return { minimal: !board.sources.board };
 }

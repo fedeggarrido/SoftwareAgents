@@ -7,7 +7,7 @@ import type { ExecutorStore } from './executorStore.js';
 // UX section). The switch is the Operator's choice; the status text is current
 // eligibility. Unknown is never shown as available. DOM-free for unit tests.
 
-const LABELS: Record<string, string> = { claude: 'Claude', codex: 'Codex' };
+export const EXECUTOR_LABELS: Record<string, string> = { claude: 'Claude', codex: 'Codex' };
 
 /** SA-092: one level the Operator may allow or disallow for this Executor. */
 export interface ExecutorLevelView {
@@ -135,7 +135,7 @@ export function executorPanelView(
   const nowS = nowMs / 1000;
   const rows = state.executors.map((e): ExecutorRowView => {
     const pending = store.pending[e.executorId];
-    const label = LABELS[e.executorId] ?? e.executorId;
+    const label = EXECUTOR_LABELS[e.executorId] ?? e.executorId;
     const status = pending
       ? { text: 'Guardando…', color: EXECUTOR_STATUS_COLORS.unknown }
       : executorStatus(e, nowS);

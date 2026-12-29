@@ -77,7 +77,7 @@ it('welcomes empty offices, reuses Nueva idea, dismisses, hides after work, and 
     await browserExpect(page.getByTestId('hud-pulse')).toHaveText(
       'Nadie trabajando · nada espera tu revisión',
     );
-    await browserExpect(page.getByTestId('company-hud')).not.toContainText('Capacidad observada');
+    await browserExpect(page.getByTestId('company-hud')).not.toContainText('Cuota');
     await browserExpect(page.getByTestId('company-hud')).not.toContainText('Claude 0');
     // Open sessions are activity even when the board has no work yet.
     await page.evaluate('window.setStartSessions([1])');

@@ -496,7 +496,7 @@ export const es = {
     backlogHint: glossary.Backlog.explanation,
     featuresHint: 'Funcionalidades de solo lectura',
     showExecutors: 'Ver ejecutores del proyecto',
-    executorPolicy: `Tú eliges qué ejecutores y niveles pueden usarse. ${glossary.executor.explanation} El programa decide quién hace cada tarea. Desactivar deja terminar las ejecuciones en curso.`,
+    executorPolicy: `Tú eliges qué ejecutores y niveles pueden usarse. ${glossary.executor.explanation} El programa decide quién hace cada tarea. Al apagar uno, termina lo que ya esté haciendo.`,
     repositoryFolder: `${glossary.checkout.label} vinculada a esta oficina`,
     pendingIdeas: 'Ideas pendientes · sin especificación',
     pendingIdeasHelp: glossary.FeatureSpec.explanation,

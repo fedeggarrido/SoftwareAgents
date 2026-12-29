@@ -99,6 +99,8 @@ export interface AgentCompilerTask {
   /** Contents already read with pathGuard by the caller. The compiler performs no I/O. */
   brainContents?: Readonly<Record<string, string>>;
   outputSchema?: Record<string, unknown>;
+  /** Runtime pictures, by the path the agent can Read; the executor fills it in. */
+  images?: readonly string[];
   /** SA-163: detected by the caller; every field comes from a fixed vocabulary. */
   testProfile?: TestProfile | null;
 }
@@ -293,6 +295,7 @@ export function compileAgent(spec: AgentSpec, role: string, data: AgentCompilerT
           content: Object.hasOwn(data.brainContents ?? {}, path) ? data.brainContents![path] : null,
         })),
       repository: data.repository ?? null,
+      ...(data.images ? { images: data.images } : {}),
       task: data.task,
     },
   );

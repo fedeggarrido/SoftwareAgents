@@ -14,6 +14,16 @@ export function sandboxRuntimePath(file: string): string {
   return path.posix.join(SANDBOX_RUNTIME, path.basename(file));
 }
 
+/** Copy only the named pictures into the private runtime directory, the one Docker mounts
+ * read-only. Links are refused: a picture must be the file the runtime captured. */
+export function stageSandboxImages(images: readonly string[], directory: string): void {
+  for (const image of images) {
+    if (path.extname(image) !== '.png' || !fs.lstatSync(image).isFile())
+      throw new Error('Execution images must be regular PNG files');
+    fs.copyFileSync(image, path.join(directory, path.basename(image)), fs.constants.COPYFILE_EXCL);
+  }
+}
+
 /** Host tripwires retain realpath/symlink checks against the actual assigned worktree. */
 export function sandboxHostInput(input: unknown, root: string): unknown {
   if (typeof input === 'string') return input.replace(/\/work(?=\/|\b)/g, root.replace(/\\/g, '/'));

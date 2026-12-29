@@ -25,6 +25,8 @@ export async function runDesignBrief(
   state: FeatureRunState,
   task: TaskRecord,
   save: () => Promise<void>,
+  /** Durable operator-visible progress for this step. */
+  report: (status: string) => void,
   briefCommand = runDesignCommand,
 ): Promise<void> {
   if (!task.declaration) return;
@@ -33,16 +35,22 @@ export async function runDesignBrief(
   if (!needsDesignReview(declared)) return;
   const checkpoint = designCheckpoint(state, task.key);
   if (checkpoint.brief || checkpoint.briefFailure) return;
-  if (checkpoint.briefPending) {
-    // A crash mid-draft is recorded, never drafted again behind the operator's back.
-    checkpoint.briefFailure = 'Design brief interrupted; no plan was drafted';
+  const maxTokens = config.operator.orchestrator?.designMaxTokens ?? DESIGN_MAX_TOKENS;
+  const fail = async (reason: string) => {
+    checkpoint.briefFailure = reason;
     delete checkpoint.briefPending;
     await save();
-    return;
+    report(`failed: ${reason}; the Developer builds from the catalogue alone`);
+  };
+  if (checkpoint.briefPending) {
+    // A crash mid-draft is recorded, never drafted again behind the operator's back.
+    // What it spent is unknown, so the shared budget counts as used until a human looks.
+    checkpoint.tokens = Math.max(checkpoint.tokens, maxTokens);
+    return fail('Design brief interrupted; no plan was drafted');
   }
   checkpoint.briefPending = true;
   await save();
-  const maxTokens = config.operator.orchestrator?.designMaxTokens ?? DESIGN_MAX_TOKENS;
+  report('started');
   try {
     let drafted: NonNullable<typeof checkpoint.brief> | undefined;
     await briefCommand(
@@ -68,10 +76,11 @@ export async function runDesignBrief(
     if (!drafted) throw new Error('Designer returned no brief');
     checkpoint.brief = drafted;
   } catch (error) {
-    checkpoint.briefFailure = error instanceof Error ? error.message : String(error);
+    return fail(error instanceof Error ? error.message : String(error));
   }
   delete checkpoint.briefPending;
   await save();
+  report('ready');
 }
 
 function designCheckpoint(state: FeatureRunState, key: string) {

@@ -715,7 +715,9 @@ export async function runFeature(
           assertDirectRef(config.repoRoot, branch);
           const head = git(['for-each-ref', '--format=%(objectname)', branch]) || state.head;
           assertTaskDependencies(store, config.repoRoot, task.key, head);
-          await runDesignBrief(config, state, task, save);
+          await runDesignBrief(config, state, task, save, (status) =>
+            append('design-brief', task.key, status),
+          );
         }
         result = await execute(action, task.key, [action, key, '--task', task.key]);
       }

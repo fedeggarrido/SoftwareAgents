@@ -2,6 +2,7 @@ import type { BoardDecision, BoardItem } from '../../../core/src/messages.js';
 import { es } from '../i18n/es.js';
 import { backlogGroupOf } from './backlogGroups.js';
 import type { CriticalBlocker } from './criticalBlockers.js';
+import { relativeTime } from './displayText.js';
 
 /**
  * SA-132: everything that waits for the owner, in one list ordered by urgency.
@@ -43,7 +44,7 @@ const RANK = {
   meeting: 6,
 } as const;
 
-export function ownerInbox(sources: InboxSources): InboxEntry[] {
+export function ownerInbox(sources: InboxSources, now = Date.now()): InboxEntry[] {
   const copy = es.inbox;
   const entries: InboxEntry[] = [];
   for (const blocker of sources.blockers ?? [])
@@ -90,7 +91,14 @@ export function ownerInbox(sources: InboxSources): InboxEntry[] {
       rank: failed ? RANK.failedTask : RANK.task,
       kind: failed ? 'failedTask' : item.phase === 'AWAITING_REVIEW' ? 'review' : 'task',
       title: item.title,
-      detail: item.title === item.id ? undefined : item.id,
+      // Two items can share a title: the key and the date tell them apart.
+      detail:
+        [
+          item.title === item.id ? null : item.id,
+          item.lastEvent && relativeTime(item.lastEvent.at, now),
+        ]
+          .filter(Boolean)
+          .join(' · ') || undefined,
       action: { kind: 'task', taskKey: item.id },
     });
   }

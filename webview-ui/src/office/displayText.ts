@@ -20,5 +20,6 @@ export function relativeTime(at: number, now = Date.now()): string {
   if (delta < RELATIVE_MINUTE_MS) return `hace ${Math.floor(delta / RELATIVE_SECOND_MS)} s`;
   if (delta < RELATIVE_HOUR_MS) return `hace ${Math.floor(delta / RELATIVE_MINUTE_MS)} min`;
   if (delta < RELATIVE_DAY_MS) return `hace ${Math.floor(delta / RELATIVE_HOUR_MS)} h`;
-  return `hace ${Math.floor(delta / RELATIVE_DAY_MS)} días`;
+  const days = Math.floor(delta / RELATIVE_DAY_MS);
+  return days === 1 ? 'hace 1 día' : `hace ${days} días`;
 }

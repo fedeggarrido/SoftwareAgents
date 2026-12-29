@@ -80,7 +80,8 @@ export function GithubHostingWizard({ projectId }: { projectId: string }) {
             : 'Reconecta la oficina para continuar.'}
         </p>
       )}
-      {state.step === 'idle' && (
+      {/* The text above says who can do it; a button that can never work adds nothing. */}
+      {state.step === 'idle' && !access.blocked && (
         <Button disabled={blocked} onClick={load}>
           Configurar GitHub
         </Button>

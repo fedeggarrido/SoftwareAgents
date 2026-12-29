@@ -398,10 +398,14 @@ export async function runFeatureCommand(
               d.blocks.some((block) => resultTaskKeys.has(block)),
           ),
       };
+      const unplanned = Object.entries(result.orchestrator?.designReviews ?? {})
+        .filter(([, review]) => review.briefFailure)
+        .map(([task, review]) => `\nSin plano de diseño: ${task}: ${review.briefFailure}`)
+        .join('');
       log(
         rest[0] === '--json'
           ? JSON.stringify(result, null, 2)
-          : `${key}: ${feature.status}\n${JSON.stringify(document.spec.title)}\nBranch: ${document.branch}\nDocument: ${feature.doc_path}\nSHA: ${feature.git_sha}${result.design ? `\nDesign: ${result.design.doc_path}\nDesign SHA: ${result.design.git_sha}` : ''}\nTasks: ${JSON.stringify(result.tasks.map(({ key, status, review_ref, review_reports, test_reports, defect_context, last_review_failure, last_developer_failure }) => ({ key, status, review_ref, review_reports, test_reports, defect_context, last_review_failure, last_developer_failure })))}`,
+          : `${key}: ${feature.status}\n${JSON.stringify(document.spec.title)}\nBranch: ${document.branch}\nDocument: ${feature.doc_path}\nSHA: ${feature.git_sha}${result.design ? `\nDesign: ${result.design.doc_path}\nDesign SHA: ${result.design.git_sha}` : ''}\nTasks: ${JSON.stringify(result.tasks.map(({ key, status, review_ref, review_reports, test_reports, defect_context, last_review_failure, last_developer_failure }) => ({ key, status, review_ref, review_reports, test_reports, defect_context, last_review_failure, last_developer_failure })))}${unplanned}`,
       );
     }
   } catch (error) {

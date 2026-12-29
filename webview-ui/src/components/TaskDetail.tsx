@@ -219,7 +219,8 @@ export function TaskDetail({
               oficina abierta por ti con acceso de operador.
             </p>
           )}
-          {mode === 'detail' && (
+          {/* Without operator access the step can never happen: the text says so, no dead button. */}
+          {mode === 'detail' && operator && (
             <Button
               disabled={!writable || view.pending}
               onClick={() => {

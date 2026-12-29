@@ -8,6 +8,7 @@ import type { ProjectConfig } from '../../core/src/project.js';
 import { validateDesignBrief } from '../src/designBrief.js';
 import { draftDesignBrief } from '../src/designBriefDraft.js';
 import { runDesignBrief } from '../src/designPipeline.js';
+import { DESIGN_MAX_TOKENS } from '../src/designReviewLoop.js';
 import type { FeatureRunState, TaskRecord } from '../src/workstore/WorkStore.js';
 
 const MOCKUP =
@@ -67,21 +68,21 @@ describe('runDesignBrief (SA-184)', () => {
     const state = { designReviews: {} } as FeatureRunState;
     const task = { key: 'T1', declaration: JSON.stringify(declaration) } as TaskRecord;
     const config = { repoRoot: 'repo', operator: { orchestrator: {} } } as ProjectConfig;
-    return { state, task, config, save: vi.fn(async () => {}) };
+    return { state, task, config, save: vi.fn(async () => {}), report: vi.fn() };
   };
   const screen = { title: 'Lista', description: 'Ver tareas', changeZones: ['webview-ui/src/'] };
 
   it('skips tasks without screens', async () => {
     const f = fixture({ title: 'x', description: 'y', changeZones: ['server/src/'] });
     const command = vi.fn();
-    await runDesignBrief(f.config, f.state, f.task, f.save, command);
+    await runDesignBrief(f.config, f.state, f.task, f.save, f.report, command);
     expect(command).not.toHaveBeenCalled();
   });
 
   it('drafts once and keeps the plan for the developer', async () => {
     const f = fixture(screen);
     const drafted = { brief: brief(), mockupImages: ['m.png'], layout: [], evidenceDirectory: 'd' };
-    const command: Parameters<typeof runDesignBrief>[4] = vi.fn(
+    const command: Parameters<typeof runDesignBrief>[5] = vi.fn(
       async (args, _cwd, log, options) => {
         expect(args[0]).toBe('brief');
         expect(options!.pipeline!.briefFor!.task.title).toBe('Lista');
@@ -89,8 +90,8 @@ describe('runDesignBrief (SA-184)', () => {
         log!(JSON.stringify(drafted));
       },
     );
-    await runDesignBrief(f.config, f.state, f.task, f.save, command);
-    await runDesignBrief(f.config, f.state, f.task, f.save, command);
+    await runDesignBrief(f.config, f.state, f.task, f.save, f.report, command);
+    await runDesignBrief(f.config, f.state, f.task, f.save, f.report, command);
     expect(command).toHaveBeenCalledTimes(1);
     expect(f.state.designReviews!.T1).toMatchObject({ tokens: 50, brief: drafted });
   });
@@ -100,20 +101,22 @@ describe('runDesignBrief (SA-184)', () => {
     const command = vi.fn(async () => {
       throw new Error('Design token cost limit exhausted');
     });
-    await runDesignBrief(f.config, f.state, f.task, f.save, command);
-    await runDesignBrief(f.config, f.state, f.task, f.save, command);
+    await runDesignBrief(f.config, f.state, f.task, f.save, f.report, command);
+    await runDesignBrief(f.config, f.state, f.task, f.save, f.report, command);
     expect(command).toHaveBeenCalledTimes(1);
     expect(f.state.designReviews!.T1.briefFailure).toBe('Design token cost limit exhausted');
+    expect(f.report).toHaveBeenLastCalledWith(expect.stringContaining('limit exhausted'));
   });
 
   it('records a crash mid-draft instead of drafting again', async () => {
     const f = fixture(screen);
     f.state.designReviews = { T1: { rounds: 0, tokens: 0, history: [], briefPending: true } };
     const command = vi.fn();
-    await runDesignBrief(f.config, f.state, f.task, f.save, command);
+    await runDesignBrief(f.config, f.state, f.task, f.save, f.report, command);
     expect(command).not.toHaveBeenCalled();
     expect(f.state.designReviews.T1).toMatchObject({
       briefFailure: 'Design brief interrupted; no plan was drafted',
+      tokens: DESIGN_MAX_TOKENS,
     });
     expect(f.state.designReviews.T1.briefPending).toBeUndefined();
   });

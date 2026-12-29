@@ -152,6 +152,60 @@ describe('Designer phase 1', () => {
       expect(append.mock.calls.map((c) => c[0].outcome.status)).toEqual(['started', 'approve']);
     },
   );
+
+  it.each([
+    { name: 'shares one token budget between draft and correction', usage: 60, error: 'exhausted' },
+    { name: 'refuses a draft whose usage is unknown', usage: 0, error: 'usage unknown' },
+  ])('brief $name', async ({ usage, error }) => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'designer-brief-'));
+    dirs.push(root);
+    const config = {
+      project: { id: 'demo' },
+      repoRoot: root,
+      paths: { brain: root },
+      operator: { allowedExecutors: ['claude'], autonomyLevel: 'A0' },
+    } as ProjectConfig;
+    const brief = {
+      purpose: 'Ver tareas',
+      primaryAction: 'Abrir',
+      screens: [
+        {
+          id: 'tasks',
+          title: 'Tareas',
+          regions: [{ name: 'Lista', piece: 'Lista', content: 'Tareas' }],
+          copy: [],
+          states: [{ state: 'vacío', shows: 'Mensaje' }],
+        },
+      ],
+      rejected: [{ option: 'Tarjetas', reason: 'Desalineadas' }],
+      mockup: '<div role="dialog">Tareas</div>',
+    };
+    const start = vi.fn<Executor['start']>(() => ({
+      cancel() {},
+      events: (async function* () {
+        if (usage) yield { type: 'usage' as const, inputTokens: usage, outputTokens: 0 };
+        yield { type: 'finished' as const, exitCode: 0, resultSummary: JSON.stringify(brief) };
+      })(),
+    }));
+    const onUsage = vi.fn(async (_tokens: number) => {});
+    await expect(
+      runDesignCommand(['brief', '--json'], root, vi.fn(), {
+        config,
+        executor: { id: 'claude', start },
+        renderMockup: async () => ({ images: [], layout: ['1440|ragged-actions|ul|2'] }),
+        audit: { append: vi.fn() },
+        runtimeDirectory: path.join(root, 'runtime'),
+        pipeline: {
+          previousFindings: [],
+          maxTokens: 100,
+          onUsage,
+          briefFor: { task: { key: 'T1', title: 'Lista', description: 'Ver' }, tree: root },
+        },
+      }),
+    ).rejects.toThrow(error);
+    expect(start).toHaveBeenCalledTimes(usage ? 2 : 1);
+    expect(onUsage.mock.calls).toEqual(usage ? [[60], [60]] : [[100]]);
+  });
 });
 vi.mock('os', async (original) => ({
   ...(await original<typeof import('os')>()),

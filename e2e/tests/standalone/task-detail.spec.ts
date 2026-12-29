@@ -132,7 +132,7 @@ test.describe('Standalone / task detail', () => {
       await expect(detail.getByText(/Editarás la especificación/)).toBeVisible();
       await expect(
         detail.getByRole('button', { name: 'Pedir un cambio', exact: true }),
-      ).toBeDisabled();
+      ).toHaveCount(0);
       expect(inspect(standalone.workspaceDir, 'SELECT * FROM human_decisions')).toHaveLength(0);
     } finally {
       await context.close();

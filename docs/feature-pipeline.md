@@ -1656,9 +1656,10 @@ build; si alguna falla, el diseñador corrige una vez y lo que quede se guarda.
 El plano se guarda en el estado de la feature (`designReviews.<tarea>.brief`) con su
 carpeta `<Brain>/design-reviews/<uuid>/` (`brief.json`, `mockup.html`,
 `mockup-*.png`). Se redacta una sola vez y comparte el límite de tokens de la revisión
-de diseño. Si falla, el motivo queda en `briefFailure` y el Developer trabaja solo con
-el catálogo: nunca se reintenta en silencio. El Developer recibe el plano y las fotos
-del boceto en `designBrief`, y la revisión de diseño compara la build con ellos: una
+de diseño; una llamada que no informa de su gasto reserva todo lo que quedaba. Si falla,
+el motivo queda en `briefFailure`, en la auditoría, en el progreso de `feature run` y en
+`feature show`, y el Developer trabaja solo con el catálogo: nunca se reintenta en
+silencio. El Developer recibe el plano con el HTML del boceto en `designBrief`, y la revisión de diseño compara la build con ellos: una
 desviación sin mejor motivo es un finding.
 
 ### Dirección artística y decisión humana (SA-028)

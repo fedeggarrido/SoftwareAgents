@@ -160,7 +160,6 @@ export function NewIdeaDialog({
                 ? `${OFFICE_READ_ONLY_LABEL}. ${OFFICE_ACCESS_INSTRUCTIONS}`
                 : access.explanation}
           </p>
-          <OfficeRecoveryActions />
           {confirmDiscard && (
             <div role="alertdialog" aria-label="Descartar borrador" className="flex flex-col gap-8">
               <p>El borrador tiene contenido sin guardar. ¿Quieres descartarlo?</p>
@@ -168,9 +167,12 @@ export function NewIdeaDialog({
               <Button onClick={() => finishClose()}>Descartar borrador</Button>
             </div>
           )}
-          <Button variant="ghost" className="self-end" onClick={() => close()}>
-            Cerrar
-          </Button>
+          <div className="flex items-center justify-between gap-8">
+            <OfficeRecoveryActions />
+            <Button variant="ghost" onClick={() => close()}>
+              Cerrar
+            </Button>
+          </div>
         </div>
       </Modal>
     );

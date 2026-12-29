@@ -30,6 +30,7 @@ import {
   DESIGN_VIEWS,
   type DesignEvidence,
   type DesignView,
+  renderMockup,
 } from '../designCapture.js';
 import { validateDesignReport } from '../designer.js';
 import { ClaudeCliExecutor } from '../executors/claudeCliExecutor.js';
@@ -61,6 +62,7 @@ interface DesignCommandOptions {
   config?: ProjectConfig;
   executor?: Executor;
   capture?: (input: CaptureInput) => Promise<DesignEvidence>;
+  renderMockup?: typeof renderMockup;
   audit?: Pick<AuditLog, 'append'>;
   runtimeDirectory?: string;
   store?: WorkStore;
@@ -164,6 +166,7 @@ export async function runDesignCommand(
         },
       });
       let source: string | undefined;
+      let usageUnknown = false;
       try {
         for await (const event of handle.events) {
           if (event.type === 'usage' && options.pipeline) {
@@ -182,17 +185,25 @@ export async function runDesignCommand(
         }
       } finally {
         handle.cancel();
+        // A started call that reported nothing may have spent anything: reserve what is left.
+        if (options.pipeline && tokens === used) {
+          tokens = options.pipeline.maxTokens;
+          await options.pipeline.onUsage(tokens - used);
+          usageUnknown = true;
+        }
       }
       if (!source) throw new Error('Designer returned no report');
-      if (options.pipeline && tokens === used)
-        throw new Error('Design usage unknown; cost budget cannot be verified');
+      if (usageUnknown) throw new Error('Design usage unknown; cost budget cannot be verified');
       return source;
     };
     if (mode === 'brief') {
       const request = options.pipeline?.briefFor;
       if (!request) throw new CliUsageError(usage);
-      const result = await draftDesignBrief(request, directory, (task) =>
-        execute(task, DESIGN_BRIEF_SCHEMA),
+      const result = await draftDesignBrief(
+        request,
+        directory,
+        (task) => execute(task, DESIGN_BRIEF_SCHEMA),
+        options.renderMockup,
       );
       fs.writeFileSync(path.join(directory, 'brief.json'), JSON.stringify(result, null, 2));
       audit.append(entry('brief_ready'));

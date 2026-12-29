@@ -60,6 +60,25 @@ describe('owner inbox', () => {
     expect(entries[0].detail).toContain('SA-9');
   });
 
+  it('tells apart two items with the same title by key and date', () => {
+    const now = 10 * 86_400_000;
+    const proposal = (id: string, days: number): BoardItem => ({
+      ...item(id, 'AWAITING_REVIEW'),
+      title: 'Propuesta',
+      lastEvent: {
+        at: now - days * 86_400_000,
+        session: '',
+        phase: '',
+        state: '',
+        detail: '',
+        task: id,
+      },
+    });
+    expect(
+      ownerInbox({ items: [proposal('OPP-1', 2), proposal('OPP-2', 1)] }, now).map((e) => e.detail),
+    ).toEqual(['OPP-1 · hace 2 días', 'OPP-2 · hace 1 día']);
+  });
+
   it('is empty when nothing waits, and the tab title carries the count', () => {
     expect(ownerInbox({})).toEqual([]);
     expect(inboxTitle('SoftwareAgents', 0)).toBe('SoftwareAgents');

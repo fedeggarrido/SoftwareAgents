@@ -540,30 +540,73 @@ body:has(.dock-editing) .editor-toolbar {
   outline: var(--border-thick) solid var(--color-text);
   outline-offset: var(--space-1);
 }
-.decision-options {
+.decision-card {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  list-style: none;
-  padding: 0;
 }
-.decision-options li {
-  border-top: var(--border-thin) solid var(--color-border);
-  padding-top: var(--space-2);
-}
-.decision-options button {
-  margin-top: var(--space-2);
-  min-height: var(--control-target);
-  white-space: normal;
-}
-.decision-consequences {
+.decision-facts {
+  display: grid;
+  gap: var(--space-2);
   margin: 0;
 }
-.decision-consequences dt {
-  font-weight: bold;
+.decision-facts > div {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  column-gap: var(--space-4);
 }
-.decision-consequences dd {
-  margin: 0 0 var(--space-2);
+.decision-facts dt {
+  color: var(--color-text-muted);
+}
+.decision-facts:empty {
+  display: none;
+}
+.decision-facts dd {
+  margin: 0;
+}
+.decision-facts dd::first-letter {
+  text-transform: uppercase;
+}
+/* The answers sit inside a card, so they sink instead of rising. */
+.decision-card > .decision-options {
+  background: var(--surface-sunken);
+}
+.decision-consequences {
+  display: flex;
+  flex-direction: column;
+}
+.decisions-past > h3 {
+  margin-bottom: var(--space-2);
+}
+.decisions-past li {
+  padding: 0 var(--space-4);
+  overflow-wrap: anywhere;
+}
+.decisions-past summary {
+  position: relative;
+  justify-content: center;
+  min-height: 60px;
+  padding: var(--space-3) var(--space-5) var(--space-3) 0;
+  cursor: pointer;
+}
+.decisions-past summary::after {
+  content: '▸';
+  position: absolute;
+  right: 0;
+}
+.decisions-past [open] > summary::after {
+  content: '▾';
+}
+.decisions-past details[open] {
+  padding-bottom: var(--space-3);
+}
+.decisions-past details > p {
+  margin-bottom: var(--space-3);
+}
+@media (max-width: 640px) {
+  .decision-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 /* The reserved dock band remains reachable even below an open panel. */
 .bottom-toolbar:has(#dock-decisions-pending) {

@@ -184,6 +184,9 @@ function performDecision(id: string, answer: string, result: { status: string })
   }
   const decision = data.decisions?.find((d) => d.id === id);
   if (!decision) return `No existe la decisión ${id}.`;
+  // The first answer stands: a second one, sent from an older screen, must not replace it.
+  if (decision.status !== undefined && decision.status !== 'open')
+    return 'Esta decisión ya estaba resuelta. Tu respuesta no se ha guardado.';
   const options = Array.isArray(decision.options) ? (decision.options as string[]) : [];
   if (!options.includes(answer)) return 'La respuesta debe ser una de las opciones listadas.';
   decision.answer = answer;
@@ -191,7 +194,7 @@ function performDecision(id: string, answer: string, result: { status: string })
   decision.answeredAt = new Date().toISOString();
   writeJsonAtomic(file, data);
   result.status = 'success';
-  return `${id}: «${answer}» guardada. El manager la aplicará en su próxima ronda.`;
+  return 'Respuesta guardada. El coordinador la aplicará en su próxima ronda.';
 }
 
 /** Policy comes from authenticated ingress, never from a client payload. */

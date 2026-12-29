@@ -334,6 +334,18 @@ describe('companyControl authorization and containment', () => {
     },
   );
 
+  it('keeps the first answer when a second one arrives late', () => {
+    const file = path.join(workspace, 'decisions.json');
+    fs.writeFileSync(
+      file,
+      JSON.stringify({ decisions: [{ id: 'D1', status: 'open', options: ['yes', 'no'] }] }),
+    );
+    expect(answerDecision('D1', 'yes')).toContain('guardada');
+    const before = fs.readFileSync(file, 'utf8');
+    expect(answerDecision('D1', 'no')).toContain('ya estaba resuelta');
+    expect(fs.readFileSync(file, 'utf8')).toBe(before);
+  });
+
   it('accepts only listed decision options', () => {
     const file = path.join(workspace, 'decisions.json');
     fs.writeFileSync(file, JSON.stringify({ decisions: [{ id: 'D1', options: ['yes', 'no'] }] }));
